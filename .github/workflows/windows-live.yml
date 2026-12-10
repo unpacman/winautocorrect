@@ -37,6 +37,9 @@ jobs:
       - name: GUI screenshots
         shell: pwsh
         continue-on-error: true
+        env:
+          USE_MESA: "1"
+          GH_TOKEN: ${{ github.token }}
         run: ./scripts/ci/gui_shots.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
       - name: Live keyboard-hook test
         shell: pwsh

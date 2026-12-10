@@ -61,14 +61,27 @@ fn main() -> ExitCode {
                     }
                 },
             };
-            let code =
-                match ac_gui::run_settings_window_at(std::sync::Arc::clone(&service), section) {
-                    Ok(()) => ExitCode::SUCCESS,
-                    Err(e) => {
-                        eprintln!("GUI error: {}", e);
-                        ExitCode::from(1)
-                    }
-                };
+            let code = match ac_gui::run_settings_window_at(
+                std::sync::Arc::clone(&service),
+                section,
+            ) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("GUI error: {}", e);
+                    #[cfg(windows)]
+                        background::show_error_blocking(
+                            "WinAutoCorrect - Settings could not open",
+                            &format!(
+                                "{e}\n\nAutocorrect itself keeps running. The Settings window needs \
+                                 OpenGL 2.0 or newer, which is missing in Remote Desktop sessions, some \
+                                 virtual machines and with outdated graphics drivers.\n\nYou can still \
+                                 manage everything from a terminal with the command-line interface, for \
+                                 example: AutoCorrect status, AutoCorrect toggle off, AutoCorrect --help."
+                            ),
+                        );
+                    ExitCode::from(1)
+                }
+            };
             service.shutdown();
             code
         }

@@ -19,7 +19,9 @@ use crossbeam_channel::{unbounded, RecvTimeoutError};
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
 use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
 use windows_sys::Win32::System::Threading::CreateMutexW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONINFORMATION, MB_OK};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    MessageBoxW, MB_ICONERROR, MB_ICONINFORMATION, MB_OK,
+};
 
 use ac_os::traits::{StartupRegistrar, TrayMenuAction};
 use ac_os::windows_impl::{
@@ -112,6 +114,23 @@ pub fn spawn_settings(root: &Path, section: Option<&str>) -> std::io::Result<Chi
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
+}
+
+/// Modal error box for a failed Settings launch. The Settings process is started by the tray with
+/// stdio detached, so without this a failure (for example no OpenGL 2.0 under Remote Desktop or in
+/// a VM) looked like "nothing happens".
+pub fn show_error_blocking(title: &str, body: &str) {
+    let t: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
+    let b: Vec<u16> = body.encode_utf16().chain(std::iter::once(0)).collect();
+    // SAFETY: valid NUL-terminated strings that outlive the blocking call.
+    unsafe {
+        MessageBoxW(
+            ptr::null_mut(),
+            b.as_ptr(),
+            t.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
 }
 
 fn message_box(title: &str, body: String) {

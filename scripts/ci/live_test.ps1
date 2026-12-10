@@ -32,15 +32,46 @@ function TypeText([string]$s) {
     else { throw "unsupported char $ch" }
   }
 }
-function WithTarget([bool]$pw, [scriptblock]$body) {
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class Fg2 { [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); }
+"@
+function Chord([int]$mod, [int]$vk) {
+  [Kb]::keybd_event($mod, 0, 0, $TAG); [Kb]::keybd_event($vk, 0, 0, $TAG)
+  [Kb]::keybd_event($vk, 0, 2, $TAG); [Kb]::keybd_event($mod, 0, 2, $TAG); Start-Sleep -Milliseconds 120
+}
+function Focus([IntPtr]$h) {
+  [Kb]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [Kb]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+  [void][Fg2]::SetForegroundWindow($h); Start-Sleep -Milliseconds 700
+}
+# kind: notepad | form | password. Returns the text the target ended up containing.
+function WithTarget([string]$kind, [scriptblock]$body) {
+  if ($kind -eq 'notepad') {
+    Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Process notepad.exe | Out-Null
+    $np = $null
+    for ($i=0; $i -lt 40 -and -not $np; $i++) { Start-Sleep -Milliseconds 500; $np = Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
+    if (-not $np) { throw 'notepad window not found' }
+    Focus $np.MainWindowHandle
+    Press 0x7E   # warm-up key (F15) so the first real key is not swallowed by window activation
+    & $body
+    Start-Sleep -Milliseconds 800
+    Chord 0x11 0x41; Chord 0x11 0x43   # Ctrl+A, Ctrl+C
+    $txt = Get-Clipboard -Raw
+    Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+    return $txt
+  }
   $out = Join-Path $Work ("out_" + [guid]::NewGuid().ToString('N') + ".txt")
   $done = "$out.done"; $ready = "$out.ready"
+  $host_exe = Join-Path $Work 'TargetForm.exe'   # renamed copy: powershell.exe is on the default "terminal" block list
+  if (-not (Test-Path $host_exe)) { Copy-Item "$PSHOME\powershell.exe" $host_exe -ErrorAction SilentlyContinue; if (-not (Test-Path $host_exe)) { Copy-Item (Get-Command powershell.exe).Source $host_exe } }
   $args = @('-NoProfile','-STA','-File',(Join-Path $PSScriptRoot 'target_form.ps1'),'-Out',$out,'-DoneFlag',$done,'-ReadyFlag',$ready)
-  if ($pw) { $args += '-Password' }
-  $p = Start-Process powershell -ArgumentList $args -PassThru
-  for ($i=0; $i -lt 60 -and -not (Test-Path $ready); $i++) { Start-Sleep -Milliseconds 250 }
+  if ($kind -eq 'password') { $args += '-Password' }
+  $p = Start-Process $host_exe -ArgumentList $args -PassThru
+  for ($i=0; $i -lt 80 -and -not (Test-Path $ready); $i++) { Start-Sleep -Milliseconds 250 }
   if (-not (Test-Path $ready)) { throw 'target window never became ready' }
   Start-Sleep -Milliseconds 800
+  Press 0x7E
   & $body
   Start-Sleep -Milliseconds 800
   Set-Content $done 'x'
@@ -77,14 +108,17 @@ $cases = [ordered]@{
 }
 foreach ($k in $cases.Keys) {
   $typed = $cases[$k][0]; $want = $cases[$k][1]
-  $got = WithTarget $false { TypeText $typed }
+  $got = WithTarget 'notepad' { TypeText $typed }
   $results["case_$k"] = [ordered]@{ typed = $typed; expected = $want; got = $got; pass = ($null -eq $want) -or ($got -eq $want) }
 }
 # undo: type typo, then Backspace right after the correction should restore the original
-$got = WithTarget $false { TypeText 'teh '; Start-Sleep -Milliseconds 600; Press 0x08 }
+$got = WithTarget 'notepad' { TypeText 'teh '; Start-Sleep -Milliseconds 600; Press 0x08 }
 $results.case_undo_backspace = [ordered]@{ typed = 'teh <BS>'; got = $got; note = 'informational: expect original typed word back' }
+# the same typo in a plain custom window (not notepad) and a blocked terminal-class exe
+$got = WithTarget 'form' { TypeText 'teh ' }
+$results.case_plain_form_window = [ordered]@{ typed = 'teh '; expected = 'the '; got = $got; pass = ($got -eq 'the ') }
 # password field must never be rewritten
-$got = WithTarget $true { TypeText 'teh ' }
+$got = WithTarget 'password' { TypeText 'teh ' }
 $results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; got = $got; pass = ($got -eq 'teh ') }
 
 # --- screenshots of the whole desktop while the engine is running
