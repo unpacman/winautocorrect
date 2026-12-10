@@ -2,6 +2,9 @@ name: wikipedia-data
 # One explicit, manual network step: fetch Wikipedia typo lists, compile the en-US-msp pack, collect stats.
 on:
   workflow_dispatch:
+  push:
+    branches: ["release/**"]
+    paths: [".github/workflows/wikipedia-data.yml"]
 permissions:
   contents: read
 jobs:
