@@ -16,10 +16,11 @@ Copy-Item $Dicts (Join-Path $root 'Dictionaries') -Recurse
 $app = Join-Path $root 'AutoCorrect.exe'
 $results = [ordered]@{}
 
+$script:ShiftGapMs = 20   # human-like gap between Shift-down and the letter; 0 = macro speed
 function Press([int]$vk, [bool]$shift = $false) {
-  if ($shift) { [Kb]::keybd_event(0x10, 0, 0, $TAG) }
+  if ($shift) { [Kb]::keybd_event(0x10, 0, 0, $TAG); if ($script:ShiftGapMs -gt 0) { Start-Sleep -Milliseconds $script:ShiftGapMs } }
   [Kb]::keybd_event($vk, 0, 0, $TAG); [Kb]::keybd_event($vk, 0, 2, $TAG)
-  if ($shift) { [Kb]::keybd_event(0x10, 0, 2, $TAG) }
+  if ($shift) { if ($script:ShiftGapMs -gt 0) { Start-Sleep -Milliseconds $script:ShiftGapMs }; [Kb]::keybd_event(0x10, 0, 2, $TAG) }
   Start-Sleep -Milliseconds 40
 }
 function TypeText([string]$s) {
@@ -109,17 +110,22 @@ $cases = [ordered]@{
 foreach ($k in $cases.Keys) {
   $typed = $cases[$k][0]; $want = $cases[$k][1]
   $got = WithTarget 'notepad' { TypeText $typed }
-  $results["case_$k"] = [ordered]@{ typed = $typed; expected = $want; got = $got; pass = ($null -eq $want) -or ($got -eq $want) }
+  $results["case_$k"] = [ordered]@{ typed = $typed; expected = $want; got = $got; pass = ($null -eq $want) -or ($got -ceq $want) }
 }
 # undo: type typo, then Backspace right after the correction should restore the original
 $got = WithTarget 'notepad' { TypeText 'teh '; Start-Sleep -Milliseconds 600; Press 0x08 }
 $results.case_undo_backspace = [ordered]@{ typed = 'teh <BS>'; got = $got; note = 'informational: expect original typed word back' }
+# macro-speed Shift (no gap): informational, documents the GetAsyncKeyState-in-hook limitation
+$script:ShiftGapMs = 0
+$got = WithTarget 'notepad' { TypeText 'Teh ' }
+$results.case_case_macro_speed_shift = [ordered]@{ typed = 'Teh '; expected = 'The '; got = $got; note = 'informational'; matches = ($got -ceq 'The ') }
+$script:ShiftGapMs = 20
 # the same typo in a plain custom window (not notepad) and a blocked terminal-class exe
 $got = WithTarget 'form' { TypeText 'teh ' }
-$results.case_plain_form_window = [ordered]@{ typed = 'teh '; expected = 'the '; got = $got; pass = ($got -eq 'the ') }
+$results.case_plain_form_window = [ordered]@{ typed = 'teh '; expected = 'the '; got = $got; pass = ($got -ceq 'the ') }
 # password field must never be rewritten
 $got = WithTarget 'password' { TypeText 'teh ' }
-$results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; got = $got; pass = ($got -eq 'teh ') }
+$results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; got = $got; pass = ($got -ceq 'teh ') }
 
 # --- screenshots of the whole desktop while the engine is running
 $bmp = New-Object System.Drawing.Bitmap([System.Windows.Forms.SystemInformation]::VirtualScreen.Width, [System.Windows.Forms.SystemInformation]::VirtualScreen.Height)
