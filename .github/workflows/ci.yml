@@ -46,7 +46,7 @@ jobs:
       - name: Build release exe
         run: cargo build --release -p ac-app
       - name: Package portable release (unsigned)
-        run: python scripts/package_release.py --exe target/release/AutoCorrect.exe --version 0.1.0 --out dist
+        run: python scripts/package_release.py --exe target/release/AutoCorrect.exe --version 0.1.0 --out dist --optional-dir Dictionaries/Optional
       - name: Upload logs and exe
         if: always()
         uses: actions/upload-artifact@v4

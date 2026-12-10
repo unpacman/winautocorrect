@@ -18,6 +18,11 @@ ROOT = Path(__file__).resolve().parent.parent
 BAD_CORE = ("-SA", "-NC", "GPL", "SHARE")
 
 
+DOCS_ALLOWLIST = [
+    "UserGuide.md", "QuickStart.md", "INSTALL.md", "UPDATING.md", "SIGNING.md", "PUBLISHING_UPDATES.md", "MCP.md",
+    "DATA_SOURCES.md", "ARCHITECTURE.md", "WINDOWS_TEST_CHECKLIST.md", "LIVE_TEST_GUIDE.md", "RELEASE_REPORT.md", "reports",
+]
+
 def pack_meta(path: Path) -> dict:
     with path.open("rb") as f:
         h = f.read(40)
@@ -88,7 +93,16 @@ def main(argv=None):
             if data_dir.is_dir():
                 shutil.copytree(data_dir, dest / "Dictionaries" / "Optional" / p.stem)
     shutil.copytree(ROOT / "LICENSES", dest / "LICENSES")
-    shutil.copytree(ROOT / "docs", dest / "docs", ignore=shutil.ignore_patterns("agent_prompts"))
+    # User-facing documentation only: development handoffs, conversation logs and agent prompts are not shipped.
+    (dest / "docs").mkdir()
+    for name_ in DOCS_ALLOWLIST:
+        src = ROOT / "docs" / name_
+        if src.is_dir():
+            shutil.copytree(src, dest / "docs" / name_)
+        elif src.is_file():
+            shutil.copy2(src, dest / "docs" / name_)
+    if (ROOT / "SECURITY.md").is_file():
+        shutil.copy2(ROOT / "SECURITY.md", dest / "SECURITY.md")
     shutil.copy2(ROOT / "README.md", dest / "README.md")
     (dest / "START_HERE.txt").write_text(
         "WinAutoCorrect (portable)\n\n"
