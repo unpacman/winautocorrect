@@ -1,0 +1,98 @@
+# Live end-to-end test on a Windows runner: starts the real background engine (keyboard hook,
+# built with --features ci-inject), types into a real window with keybd_event, and reads back
+# what the window contains. Also samples idle CPU/RAM. Writes results to $Work\results.json.
+param([string]$Exe, [string]$Dicts, [string]$Work)
+$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices;
+public static class Kb { [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte sc, uint fl, UIntPtr ex); }
+"@
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+$TAG = [UIntPtr]0xC11E57
+$root = Join-Path $Work 'portable'
+New-Item -ItemType Directory -Force $root | Out-Null
+Copy-Item $Exe (Join-Path $root 'AutoCorrect.exe')
+Copy-Item $Dicts (Join-Path $root 'Dictionaries') -Recurse
+$app = Join-Path $root 'AutoCorrect.exe'
+$results = [ordered]@{}
+
+function Press([int]$vk, [bool]$shift = $false) {
+  if ($shift) { [Kb]::keybd_event(0x10, 0, 0, $TAG) }
+  [Kb]::keybd_event($vk, 0, 0, $TAG); [Kb]::keybd_event($vk, 0, 2, $TAG)
+  if ($shift) { [Kb]::keybd_event(0x10, 0, 2, $TAG) }
+  Start-Sleep -Milliseconds 40
+}
+function TypeText([string]$s) {
+  foreach ($ch in $s.ToCharArray()) {
+    if ($ch -eq ' ') { Press 0x20 }
+    elseif ($ch -match '[a-z]') { Press ([int][char]$ch.ToString().ToUpper()) }
+    elseif ($ch -match '[A-Z]') { Press ([int][char]$ch) $true }
+    elseif ($ch -eq '.') { Press 0xBE }
+    elseif ($ch -eq ',') { Press 0xBC }
+    else { throw "unsupported char $ch" }
+  }
+}
+function WithTarget([bool]$pw, [scriptblock]$body) {
+  $out = Join-Path $Work ("out_" + [guid]::NewGuid().ToString('N') + ".txt")
+  $done = "$out.done"; $ready = "$out.ready"
+  $args = @('-NoProfile','-STA','-File',(Join-Path $PSScriptRoot 'target_form.ps1'),'-Out',$out,'-DoneFlag',$done,'-ReadyFlag',$ready)
+  if ($pw) { $args += '-Password' }
+  $p = Start-Process powershell -ArgumentList $args -PassThru
+  for ($i=0; $i -lt 60 -and -not (Test-Path $ready); $i++) { Start-Sleep -Milliseconds 250 }
+  if (-not (Test-Path $ready)) { throw 'target window never became ready' }
+  Start-Sleep -Milliseconds 800
+  & $body
+  Start-Sleep -Milliseconds 800
+  Set-Content $done 'x'
+  $p.WaitForExit(15000) | Out-Null
+  if (-not (Test-Path $out)) { throw 'target did not write output' }
+  return [IO.File]::ReadAllText($out)
+}
+
+# --- start engine
+Start-Process $app -ArgumentList @('--portable-root', $root) | Out-Null
+Start-Sleep -Seconds 6
+$proc = Get-Process AutoCorrect -ErrorAction SilentlyContinue | Select-Object -First 1
+$results.engine_running = [bool]$proc
+if (-not $proc) { $results | ConvertTo-Json | Set-Content (Join-Path $Work 'results.json'); throw 'engine did not start' }
+
+# --- idle resources (10 s window)
+$p0 = (Get-Process -Id $proc.Id).TotalProcessorTime.TotalMilliseconds
+Start-Sleep -Seconds 10
+$pr = Get-Process -Id $proc.Id
+$results.idle_cpu_ms_per_10s = [math]::Round($pr.TotalProcessorTime.TotalMilliseconds - $p0, 1)
+$results.idle_working_set_mb = [math]::Round($pr.WorkingSet64 / 1MB, 1)
+$results.idle_handles = $pr.HandleCount
+$results.idle_threads = $pr.Threads.Count
+
+# --- typing cases: name -> typed text, expected window text
+$cases = [ordered]@{
+  typo_the        = @('teh ', 'the ')
+  typo_receive    = @('recieve ', 'receive ')
+  case_preserved  = @('Teh ', 'The ')
+  sentence        = @('i recieve teh book. ', 'i receive the book. ')
+  valid_untouched = @('bus house ', 'bus house ')
+  hinglish_valid  = @('kal meeting hai ', 'kal meeting hai ')
+  hinglish_typo   = @('nahin ', $null)   # informational: record whatever comes out
+}
+foreach ($k in $cases.Keys) {
+  $typed = $cases[$k][0]; $want = $cases[$k][1]
+  $got = WithTarget $false { TypeText $typed }
+  $results["case_$k"] = [ordered]@{ typed = $typed; expected = $want; got = $got; pass = ($null -eq $want) -or ($got -eq $want) }
+}
+# undo: type typo, then Backspace right after the correction should restore the original
+$got = WithTarget $false { TypeText 'teh '; Start-Sleep -Milliseconds 600; Press 0x08 }
+$results.case_undo_backspace = [ordered]@{ typed = 'teh <BS>'; got = $got; note = 'informational: expect original typed word back' }
+# password field must never be rewritten
+$got = WithTarget $true { TypeText 'teh ' }
+$results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; got = $got; pass = ($got -eq 'teh ') }
+
+# --- screenshots of the whole desktop while the engine is running
+$bmp = New-Object System.Drawing.Bitmap([System.Windows.Forms.SystemInformation]::VirtualScreen.Width, [System.Windows.Forms.SystemInformation]::VirtualScreen.Height)
+$g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(0,0,0,0,$bmp.Size); $bmp.Save((Join-Path $Work 'desktop_with_engine.png'))
+
+& $app --portable-root $root status *> (Join-Path $Work 'status.txt')
+Stop-Process -Id $proc.Id -Force
+$results.all_pass = -not ($results.GetEnumerator() | Where-Object { $_.Value -is [System.Collections.IDictionary] -and $_.Value.Contains('pass') -and -not $_.Value.pass })
+$results | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $Work 'results.json')
+Get-Content (Join-Path $Work 'results.json')

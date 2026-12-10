@@ -245,6 +245,8 @@ unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LP
                     return;
                 }
                 if let Some(producer) = HOOK_PRODUCER.get() {
+                    #[cfg(feature = "ci-inject")]
+                    let injected = injected && kb.dwExtraInfo != crate::traits::CI_INJECT_TAG;
                     if let Some(kind) = classify_hook_key(kb, injected) {
                         let _ = producer.push_from_hook(kind, tick_ms());
                     }

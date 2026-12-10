@@ -1,0 +1,54 @@
+name: windows-live
+on:
+  push:
+    branches: ["audit/**"]
+  workflow_dispatch:
+concurrency:
+  group: live-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      # This repository uses the SHA-256 git object format, which actions/checkout cannot fetch.
+      - name: checkout (sha256 object format)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.extraheader=AUTHORIZATION: basic $AUTH" fetch --depth=1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build (ci-inject test seam; never shipped)
+        run: cargo build --release -p ac-app --features ci-inject
+      - name: Display info
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::AllScreens | ForEach-Object { "$($_.DeviceName) $($_.Bounds)" }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\work" | Out-Null
+      - name: GUI screenshots
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/ci/gui_shots.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
+      - name: Live keyboard-hook test
+        shell: pwsh
+        continue-on-error: true
+        run: ./scripts/ci/live_test.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-live-evidence
+          path: |
+            ${{ runner.temp }}/work/shots
+            ${{ runner.temp }}/work/*.png
+            ${{ runner.temp }}/work/*.json
+            ${{ runner.temp }}/work/*.txt
+            ${{ runner.temp }}/work/*.err

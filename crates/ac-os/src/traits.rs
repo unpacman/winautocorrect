@@ -12,6 +12,8 @@ use thiserror::Error;
 /// Sentinel value placed in `KEYBDINPUT.dwExtraInfo` on synthetic keystrokes
 /// so the low-level keyboard hook immediately ignores our own injected events.
 pub const SYNTHETIC_EVENT_TAG: usize = 0xAC00_7E57;
+/// Only honoured when built with the `ci-inject` feature (CI live tests).
+pub const CI_INJECT_TAG: usize = 0xC1_1E57;
 
 #[derive(Debug, Error)]
 pub enum OsError {
