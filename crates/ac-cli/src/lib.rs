@@ -554,8 +554,9 @@ fn execute_inner(
         Commands::UpdateStatus => {
             let st = service.update_state();
             let packs = service.language_packs();
+            let aux = service.auxiliary_packs();
             emit(
-                &serde_json::json!({"state": st, "mounted": packs}),
+                &serde_json::json!({"state": st, "mounted": packs, "auxiliary": aux}),
                 json_mode,
                 || {
                     let mut out = format!(

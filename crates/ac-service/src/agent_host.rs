@@ -171,6 +171,8 @@ impl AgentHost for AppService {
             "autocorrect_enabled": st.enabled,
             "aggressiveness": cfg.engine.aggressiveness.label(),
             "languages": self.language_packs().into_iter().map(|(c, v, l)| json!({"code": c, "revision": v, "license": l})).collect::<Vec<_>>(),
+            "pack_problems": self.pack_problems(),
+            "auxiliary_packs": self.auxiliary_packs().into_iter().map(|a| json!({"code": a.code, "revision": a.revision, "license": a.license, "extends": a.parent_language})).collect::<Vec<_>>(),
             "personal_words": st.user_words_count,
             "personal_rules": st.user_rules_count,
             "protected_spellings": st.user_exceptions_count,

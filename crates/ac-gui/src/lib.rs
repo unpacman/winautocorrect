@@ -368,6 +368,20 @@ impl eframe::App for AutoCorrectGuiApp {
                         ui.label(format!("{code}: revision {rev} - licence: {lic}"))
                             .on_hover_text("A language dictionary that is loaded right now. The revision increases with each installed update.");
                     }
+                    let aux = self.service.auxiliary_packs();
+                    if !aux.is_empty() {
+                        ui.add_space(4.0);
+                        ui.label("Extra spelling lists (not languages)");
+                        for a in aux {
+                            ui.label(format!(
+                                "{}: extends {} - licence: {}",
+                                a.code,
+                                a.parent_language.as_deref().unwrap_or("-"),
+                                a.license
+                            ))
+                            .on_hover_text("Helper list that protects real words of its language from wrong corrections. It is never used to correct text.");
+                        }
+                    }
                     let st = self.service.update_state();
                     ui.small(format!(
                         "Last update check: {} - {}",

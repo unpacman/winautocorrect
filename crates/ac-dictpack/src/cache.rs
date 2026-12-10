@@ -471,6 +471,20 @@ impl MultiPackManager {
         self.packs.write().remove(language_code).is_some()
     }
 
+    /// Mounted packs with their role: `(metadata, protect_only)`, sorted by language code.
+    /// Protect-only packs are auxiliary resources (they protect valid words but are never a
+    /// correction source) and must not be presented as user-selectable languages.
+    pub fn all_pack_info(&self) -> Vec<(PackMetadata, bool)> {
+        let mut v: Vec<(PackMetadata, bool)> = self
+            .packs
+            .read()
+            .values()
+            .map(|p| (p.metadata().clone(), p.is_protect_only()))
+            .collect();
+        v.sort_by(|a, b| a.0.language_code.cmp(&b.0.language_code));
+        v
+    }
+
     /// Metadata of every mounted pack, sorted by language code.
     pub fn all_metadata(&self) -> Vec<PackMetadata> {
         let mut v: Vec<PackMetadata> = self

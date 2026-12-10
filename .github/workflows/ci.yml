@@ -17,10 +17,13 @@ jobs:
       # This repository uses the SHA-256 git object format, which actions/checkout cannot fetch.
       - name: checkout (sha256 object format)
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git init --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}"
-          git fetch --depth=1 origin "${{ github.sha }}"
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.extraheader=AUTHORIZATION: basic $AUTH" fetch --depth=1 origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
@@ -49,10 +52,13 @@ jobs:
       # This repository uses the SHA-256 git object format, which actions/checkout cannot fetch.
       - name: checkout (sha256 object format)
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git init --object-format=sha256 .
           git remote add origin "https://github.com/${{ github.repository }}"
-          git fetch --depth=1 origin "${{ github.sha }}"
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.extraheader=AUTHORIZATION: basic $AUTH" fetch --depth=1 origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - uses: dtolnay/rust-toolchain@stable
         with: { components: "rustfmt, clippy" }

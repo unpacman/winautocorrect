@@ -50,6 +50,34 @@ pub enum ServiceError {
 
 pub type ServiceResult<T> = Result<T, ServiceError>;
 
+/// Whether a mounted pack is a language the user can select or an auxiliary resource.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PackRole {
+    /// A correction-capable language dictionary (for example `en-US`, `hi-Latn`).
+    Language,
+    /// A protect-only spelling tier that extends a language (for example `hi-Latn-ext`).
+    Auxiliary,
+}
+
+/// A mounted pack as shown to users, the CLI, the GUI and agents.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LoadedPackInfo {
+    pub code: String,
+    pub display_name: String,
+    pub revision: String,
+    pub license: String,
+    pub role: PackRole,
+    /// For auxiliary packs: the language they extend, e.g. `hi-Latn` for `hi-Latn-ext`.
+    pub parent_language: Option<String>,
+}
+
+/// `hi-Latn-ext` -> `hi-Latn` (language-script prefix of a three-part auxiliary code).
+pub fn auxiliary_parent(code: &str) -> Option<String> {
+    let parts: Vec<&str> = code.split('-').collect();
+    (parts.len() >= 3).then(|| parts[..2].join("-"))
+}
+
 /// An optional community pack found in `Dictionaries/Optional/`.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct OptionalPackInfo {
@@ -59,6 +87,8 @@ pub struct OptionalPackInfo {
     pub vocab_words: usize,
     pub rules: usize,
     pub enabled: bool,
+    /// Protect-only helper list (not a language the user selects).
+    pub auxiliary: bool,
 }
 
 /// Combined resource view for the CLI/GUI.
@@ -122,6 +152,9 @@ pub struct AppService {
     pub compat: Arc<CompatManager>,
     pub diagnostics: Arc<Mutex<DiagnosticsLog>>,
     pub dict_packs: Arc<MultiPackManager>,
+    /// Always-on (independent of the opt-in diagnostics log) record of packs that failed to
+    /// load: file name and error only, never typed text. Shown by `status`.
+    pack_problems: Mutex<Vec<String>>,
     mcp_server: Mutex<Option<OneShotMcpServer>>,
     shutting_down: AtomicBool,
     /// Fingerprint of the on-disk settings/dictionary files as last loaded, used by
@@ -202,11 +235,17 @@ impl AppService {
         let mut diag =
             DiagnosticsLog::new(config.diagnostics.enabled, config.diagnostics.max_events);
         let dict_packs = Arc::new(MultiPackManager::new());
+        let mut pack_problems: Vec<String> = Vec::new();
         if let Ok(entries) = std::fs::read_dir(&paths.dict_languages_dir) {
             for entry in entries.flatten() {
                 let p = entry.path();
                 if p.extension().and_then(|e| e.to_str()) == Some("acpack") {
                     if let Err(e) = dict_packs.mount(&p, DEFAULT_CACHE_BUDGET_BYTES) {
+                        pack_problems.push(format!(
+                            "{}: {}",
+                            p.file_name().and_then(|n| n.to_str()).unwrap_or("?"),
+                            e
+                        ));
                         diag.record(
                             DiagnosticSeverity::Warn,
                             DiagnosticCategory::Dictionary,
@@ -239,6 +278,7 @@ impl AppService {
             engine: Arc::new(RwLock::new(engine)),
             compat: Arc::new(CompatManager::new()),
             diagnostics: Arc::new(Mutex::new(diag)),
+            pack_problems: Mutex::new(pack_problems),
             dict_packs,
             mcp_server: Mutex::new(None),
             shutting_down: AtomicBool::new(false),
@@ -459,6 +499,7 @@ impl AppService {
                 license: m.license.clone(),
                 vocab_words: m.total_vocab_words,
                 rules: m.total_rules,
+                auxiliary: p.is_protect_only(),
             });
         }
         out.sort_by(|a, b| a.code.cmp(&b.code));
@@ -482,12 +523,52 @@ impl AppService {
         self.dict_packs.is_valid_in_any_pack(word)
     }
 
-    /// Language packs currently mounted (code, version, licence).
+    /// User-selectable language packs currently mounted (code, version, licence).
+    /// Auxiliary (protect-only) packs such as `hi-Latn-ext` are NOT languages and are listed
+    /// separately by [`AppService::auxiliary_packs`].
     pub fn language_packs(&self) -> Vec<(String, String, String)> {
-        self.dict_packs
-            .all_metadata()
+        self.loaded_pack_infos()
             .into_iter()
-            .map(|m| (m.language_code, m.pack_version, m.license))
+            .filter(|i| i.role == PackRole::Language)
+            .map(|i| (i.code, i.revision, i.license))
+            .collect()
+    }
+
+    /// Packs that were rejected at start-up (file name and reason), even when diagnostics are off.
+    pub fn pack_problems(&self) -> Vec<String> {
+        self.pack_problems.lock().clone()
+    }
+
+    /// Auxiliary resource packs currently mounted (protect-only spelling tiers).
+    pub fn auxiliary_packs(&self) -> Vec<LoadedPackInfo> {
+        self.loaded_pack_infos()
+            .into_iter()
+            .filter(|i| i.role == PackRole::Auxiliary)
+            .collect()
+    }
+
+    /// Every mounted pack with its role and, for auxiliary packs, the language it extends.
+    pub fn loaded_pack_infos(&self) -> Vec<LoadedPackInfo> {
+        self.dict_packs
+            .all_pack_info()
+            .into_iter()
+            .map(|(m, protect_only)| {
+                let role = if protect_only {
+                    PackRole::Auxiliary
+                } else {
+                    PackRole::Language
+                };
+                LoadedPackInfo {
+                    parent_language: (protect_only)
+                        .then(|| auxiliary_parent(&m.language_code))
+                        .flatten(),
+                    display_name: m.display_name,
+                    code: m.language_code,
+                    revision: m.pack_version,
+                    license: m.license,
+                    role,
+                }
+            })
             .collect()
     }
 
@@ -1081,7 +1162,18 @@ impl AppService {
             })
     }
 
+    /// Unloads a pack. Unloading a language also unloads the auxiliary packs that extend it
+    /// (an auxiliary tier is meaningless without its language).
     pub fn unload_language_pack(&self, language_code: &str) -> bool {
+        let aux: Vec<String> = self
+            .auxiliary_packs()
+            .into_iter()
+            .filter(|a| a.parent_language.as_deref() == Some(language_code))
+            .map(|a| a.code)
+            .collect();
+        for code in aux {
+            self.dict_packs.unload(&code);
+        }
         self.dict_packs.unload(language_code)
     }
 
