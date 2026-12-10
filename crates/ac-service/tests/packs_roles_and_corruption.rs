@@ -311,3 +311,45 @@ fn mounting_a_corrupt_pack_through_the_service_keeps_the_existing_one() {
     assert_eq!(svc.loaded_language_packs(), before);
     assert!(svc.dict_packs_valid("hello"));
 }
+
+#[test]
+fn concurrent_mount_unload_and_lookups_never_panic_or_lose_the_stable_pack() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    let d = tempfile::tempdir().expect("tmp");
+    let stable = d.path().join("stable.acpack");
+    let churn = d.path().join("churn.acpack");
+    let bad = d.path().join("bad.acpack");
+    small_pack(&stable, "xx-stable", false);
+    small_pack(&churn, "yy-churn", false);
+    std::fs::write(&bad, b"corrupt").expect("w");
+    let mgr = Arc::new(MultiPackManager::new());
+    mgr.mount(&stable, 64 * 1024).expect("mount");
+    let stop = Arc::new(AtomicBool::new(false));
+    let mut readers = vec![];
+    for _ in 0..4 {
+        let (m, s) = (mgr.clone(), stop.clone());
+        readers.push(std::thread::spawn(move || {
+            let mut n = 0u32;
+            while !s.load(Ordering::Relaxed) {
+                for w in WORDS {
+                    assert!(m.is_valid_in_any_pack(w), "stable pack word '{w}' vanished");
+                }
+                let _ = m.all_pack_info();
+                n += 1;
+            }
+            n
+        }));
+    }
+    for _ in 0..300 {
+        let _ = mgr.mount(&churn, 64 * 1024);
+        let _ = mgr.mount(&bad, 64 * 1024);
+        mgr.unload("yy-churn");
+        mgr.unload("nonexistent");
+    }
+    stop.store(true, Ordering::Relaxed);
+    for r in readers {
+        assert!(r.join().expect("reader must not panic") > 0);
+    }
+    assert_eq!(mgr.loaded_languages(), vec!["xx-stable"]);
+}

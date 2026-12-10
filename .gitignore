@@ -6,3 +6,4 @@
 /target/**/Exports
 /target/**/Diagnostics
 *.tmp
+__pycache__/

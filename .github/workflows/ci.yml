@@ -30,9 +30,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with: { components: "rustfmt, clippy" }
       - uses: Swatinem/rust-cache@v2
-      - name: verify.ps1 (fmt, clippy, tests, CLI smoke)
-        shell: powershell
-        run: powershell -ExecutionPolicy Bypass -File scripts\verify.ps1
+      - name: fmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        timeout-minutes: 25
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: tests (debug, real Win32 code paths compiled)
+        timeout-minutes: 25
+        run: cargo test --workspace --no-fail-fast -- --nocapture --test-threads=2
+      - name: pack gate (release)
+        timeout-minutes: 15
+        run: cargo test -p ac-dictpack --release
       - name: Python tests
         run: python -m unittest discover -s scripts/tests -v
       - name: Build release exe
@@ -43,7 +51,6 @@ jobs:
         with:
           name: windows-verify
           path: |
-            verify_logs/
             target/release/*.exe
   linux:
     runs-on: ubuntu-latest
