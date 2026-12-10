@@ -41,11 +41,11 @@ foreach ($s in $sections) {
     continue
   }
   [void][W]::SetForegroundWindow($h); Start-Sleep -Seconds 2
-  $r = New-Object W+R; [void][W]::GetWindowRect($h, [ref]$r)
-  $w = $r.Rt - $r.L; $ht = $r.B - $r.T
-  $bmp = New-Object System.Drawing.Bitmap($w, $ht)
-  $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($r.L, $r.T, 0, 0, $bmp.Size)
-  $bmp.Save((Join-Path $shots "$s.png"))
+  # winit exposes a tiny helper window as MainWindowHandle, so capture the whole desktop instead.
+  $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+  $bmp = New-Object System.Drawing.Bitmap($vs.Width, $vs.Height)
+  $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.Left, $vs.Top, 0, 0, $bmp.Size)
+  $bmp.Save((Join-Path $shots "$s.png")); $w = $vs.Width; $ht = $vs.Height
   $pr = Get-Process -Id $p.Id
   $report += "$s : ok ${w}x${ht} ws=$([math]::Round($pr.WorkingSet64/1MB,1))MB"
   Stop-Process -Id $p.Id -Force

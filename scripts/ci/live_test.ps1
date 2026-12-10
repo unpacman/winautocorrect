@@ -125,6 +125,7 @@ $results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; go
 $bmp = New-Object System.Drawing.Bitmap([System.Windows.Forms.SystemInformation]::VirtualScreen.Width, [System.Windows.Forms.SystemInformation]::VirtualScreen.Height)
 $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(0,0,0,0,$bmp.Size); $bmp.Save((Join-Path $Work 'desktop_with_engine.png'))
 
+if (Test-Path (Join-Path $root 'ci_trace.log')) { Copy-Item (Join-Path $root 'ci_trace.log') (Join-Path $Work 'ci_trace.txt') }
 & $app --portable-root $root status *> (Join-Path $Work 'status.txt')
 Stop-Process -Id $proc.Id -Force
 $results.all_pass = -not ($results.GetEnumerator() | Where-Object { $_.Value -is [System.Collections.IDictionary] -and $_.Value.Contains('pass') -and -not $_.Value.pass })

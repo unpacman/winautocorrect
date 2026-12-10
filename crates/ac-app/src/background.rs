@@ -224,16 +224,20 @@ pub fn run(service: Arc<AppService>) -> u8 {
                     },
                     {
                         let svc2 = svc_outcomes;
-                        move |o| match o {
-                            ac_os::PipelineEventOutcome::AutoCorrected { .. } => {
-                                svc2.record_correction_applied()
+                        move |o| {
+                            #[cfg(feature = "ci-inject")]
+                            ci_trace(&svc2.paths.root, o);
+                            match o {
+                                ac_os::PipelineEventOutcome::AutoCorrected { .. } => {
+                                    svc2.record_correction_applied()
+                                }
+                                ac_os::PipelineEventOutcome::Undone {
+                                    restored_original, ..
+                                } => {
+                                    let _ = svc2.record_correction_undone(restored_original);
+                                }
+                                _ => {}
                             }
-                            ac_os::PipelineEventOutcome::Undone {
-                                restored_original, ..
-                            } => {
-                                let _ = svc2.record_correction_undone(restored_original);
-                            }
-                            _ => {}
                         }
                     },
                 );
@@ -362,5 +366,30 @@ fn handle_action(
             );
         }
         TrayMenuAction::ToggleSuggestions | TrayMenuAction::Exit => {}
+    }
+}
+
+/// CI-only outcome trace (variant names and skip reasons, never typed text) used to debug the
+/// live Windows test. Compiled only with `--features ci-inject`.
+#[cfg(feature = "ci-inject")]
+fn ci_trace(root: &Path, o: &ac_os::PipelineEventOutcome) {
+    use ac_os::PipelineEventOutcome as O;
+    use std::io::Write;
+    let line = match o {
+        O::Buffered => "Buffered".to_string(),
+        O::ResetBuffer => "ResetBuffer".to_string(),
+        O::SkippedDisabledOrCompat(r) => format!("Skipped: {r}"),
+        O::NoChange(d) => format!("NoChange: {:?}", d.kind),
+        O::Suggested(_) => "Suggested".to_string(),
+        O::AutoCorrected { .. } => "AutoCorrected".to_string(),
+        O::ReplacementAborted(r) => format!("ReplacementAborted: {r}"),
+        O::Undone { .. } => "Undone".to_string(),
+    };
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(root.join("ci_trace.log"))
+    {
+        let _ = writeln!(f, "{line}");
     }
 }
