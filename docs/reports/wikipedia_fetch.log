@@ -1,0 +1,33 @@
+{
+ "fetched_at_utc": "2026-12-10T18:53:45Z",
+ "sources": [
+  {
+   "name": "retf",
+   "title": "Wikipedia:AutoWikiBrowser/Typos",
+   "page_url": "https://en.wikipedia.org/wiki/Wikipedia:AutoWikiBrowser/Typos",
+   "history_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:AutoWikiBrowser/Typos&action=history",
+   "fetched_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia%3AAutoWikiBrowser%2FTypos&oldid=1386760905&action=raw",
+   "revision_id": 1386760905,
+   "revision_timestamp": "2026-11-20T11:33:00Z",
+   "bytes": 539934,
+   "sha256": "82adc4eb329ad574bd75b8a8a98cc5f83ded86729ebd58b9cf0c247e2abd62d0",
+   "file": "retf.txt"
+  },
+  {
+   "name": "flat",
+   "title": "Wikipedia:Lists of common misspellings/For machines",
+   "page_url": "https://en.wikipedia.org/wiki/Wikipedia:Lists_of_common_misspellings/For_machines",
+   "history_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Lists_of_common_misspellings/For_machines&action=history",
+   "fetched_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia%3ALists_of_common_misspellings%2FFor_machines&oldid=1199637275&action=raw",
+   "revision_id": 1199637275,
+   "revision_timestamp": "2024-01-27T15:31:36Z",
+   "bytes": 99150,
+   "sha256": "3b6a9290e5aaad968da7ec769a5174adb45247688ef7ae097fd2dd80237a3050",
+   "file": "flat.txt"
+  }
+ ],
+ "license_text": {
+  "url": "https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt",
+  "file": "LICENSE-CC-BY-SA-4.0.txt"
+ }
+}

@@ -4,26 +4,45 @@
  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
  "sources": [
   {
+   "name": "retf",
+   "file": "retf.txt",
+   "sha256": "82adc4eb329ad574bd75b8a8a98cc5f83ded86729ebd58b9cf0c247e2abd62d0",
+   "bytes": 539934,
+   "title": "Wikipedia:AutoWikiBrowser/Typos",
+   "page_url": "https://en.wikipedia.org/wiki/Wikipedia:AutoWikiBrowser/Typos",
+   "history_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:AutoWikiBrowser/Typos&action=history",
+   "fetched_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia%3AAutoWikiBrowser%2FTypos&oldid=1386760905&action=raw",
+   "revision_id": 1386760905,
+   "revision_timestamp": "2026-11-20T11:33:00Z",
+   "fetched_at_utc": "2026-12-10T18:53:45Z",
+   "provenance": "recorded by `wikipedia_typos.py fetch`"
+  },
+  {
    "name": "flat",
    "file": "flat.txt",
    "sha256": "3b6a9290e5aaad968da7ec769a5174adb45247688ef7ae097fd2dd80237a3050",
    "bytes": 99150,
-   "revision_id": "1199637275",
-   "provenance": "supplied by the operator; not fetched by this tool (unverified)",
+   "title": "Wikipedia:Lists of common misspellings/For machines",
    "page_url": "https://en.wikipedia.org/wiki/Wikipedia:Lists_of_common_misspellings/For_machines",
    "history_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Lists_of_common_misspellings/For_machines&action=history",
-   "title": "Wikipedia:Lists of common misspellings/For machines"
+   "fetched_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia%3ALists_of_common_misspellings%2FFor_machines&oldid=1199637275&action=raw",
+   "revision_id": 1199637275,
+   "revision_timestamp": "2024-01-27T15:31:36Z",
+   "fetched_at_utc": "2026-12-10T18:53:45Z",
+   "provenance": "recorded by `wikipedia_typos.py fetch`"
   }
  ],
  "build": {
   "tool": "scripts/wikipedia_typos.py",
   "auto_min_len": 5,
   "max_variants_per_rule": 256,
-  "vocabulary": "/tmp/ws/win-autocorrect/datasets/en-US/ingest/unigram_symspell_en_82k.txt",
+  "vocabulary": "/home/runner/work/winautocorrect/winautocorrect/datasets/en-US/ingest/unigram_symspell_en_82k.txt",
   "vocabulary_sha256": "c604e1121e398ae7c7fbf777f11e0a0f2fa66eda932cb9fba1321466cf3acd7b",
-  "built_at_utc": "2026-12-08T10:58:08Z"
+  "built_at_utc": "2026-12-10T18:53:48Z"
  },
  "stats": {
+  "retf_rules_read": 4264,
+  "retf_pairs_candidate": 28114,
   "flat": {
    "kept": 3948,
    "ambiguous": 207,
@@ -32,15 +51,28 @@
    "target_not_valid": 78
   },
   "skipped_by_reason": {
-   "already_in_core_rules": 393
+   "target_not_valid_word": 10269,
+   "case_sensitive_rule": 2546,
+   "not_a_single_word": 1900,
+   "unsupported_syntax": 1565,
+   "already_in_core_rules": 948,
+   "multiword_or_context_rule": 311,
+   "affix_rule_no_vocabulary_match": 91,
+   "wiki_markup": 61,
+   "typo_is_valid_word": 32,
+   "substring_rule_no_word_boundary": 31,
+   "private_underscore_rule": 10,
+   "identical": 8,
+   "conflict_between_rules": 6,
+   "conflicts_with_core_rule": 2
   },
-  "rules_shipped": 3555,
-  "rules_auto": 3555,
-  "rules_uncertain": 0
+  "rules_shipped": 15703,
+  "rules_auto": 15575,
+  "rules_uncertain": 128
  },
  "outputs": {
-  "en-US-msp.acpack": "c5cda2c20879de147a1f6cec65a6e5bdc1697550693d75218e3c46d96774b09a",
-  "en-US-msp.tsv": "e457191c12d5bce5d57df339f67ebad45104d3f03ee373f77b0e2e8388419b32",
-  "skipped_rules.tsv": "dec31284dfe5397e0adcd893b99a8458f3d4a272de7cef8f833e51822de083d4"
+  "en-US-msp.acpack": "7fc1aa2022ae9dcd8186f540ca8f94dcc51c21064e92f614d6ec971748818bbd",
+  "en-US-msp.tsv": "ede87709e3a7fac86dc09ef9241b3f72ac9424ab01aa29fce3b49d33ef83749f",
+  "skipped_rules.tsv": "40af7bd2e12a926ff783831ff9d44c3c94dee1aee45264335966bdfd0d186f5d"
  }
 }

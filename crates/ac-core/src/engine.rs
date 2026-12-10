@@ -185,7 +185,13 @@ impl CorrectionEngine {
             );
         }
         if let Some(packs) = &self.external_packs {
-            if let Some(rule) = packs.lookup_rule(&lower).filter(|r| self.rule_allowed(r)) {
+            // Community (Wikipedia-derived) rules are generic data; they must never rewrite a word that
+            // another mounted pack (for example Hinglish) lists as a valid spelling.
+            if let Some(rule) = packs.lookup_rule(&lower).filter(|r| {
+                self.rule_allowed(r)
+                    && !(is_community_category(r.category.as_deref())
+                        && (self.dictionary.is_valid_word(&lower) || packs.is_valid_word(&lower)))
+            }) {
                 return self.decision_from_rule(
                     raw_token,
                     lead,
@@ -492,4 +498,11 @@ impl CorrectionEngine {
             token_decisions: spans,
         }
     }
+}
+
+fn is_community_category(category: Option<&str>) -> bool {
+    matches!(
+        category,
+        Some("community_misspelling") | Some("community_uncertain")
+    )
 }
