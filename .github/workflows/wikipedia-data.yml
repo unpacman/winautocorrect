@@ -1,0 +1,45 @@
+name: wikipedia-data
+# One explicit, manual network step: fetch Wikipedia typo lists, compile the en-US-msp pack, collect stats.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: checkout (sha256 object format)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.extraheader=AUTHORIZATION: basic $AUTH" fetch --depth=1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: fetch
+        run: python scripts/wikipedia_typos.py fetch 2>&1 | tee wiki_fetch.log
+      - name: build
+        run: |
+          python scripts/wikipedia_typos.py build \
+            --retf datasets_optional/en-US-msp/raw/retf.txt \
+            --flat datasets_optional/en-US-msp/raw/flat.txt \
+            --manifest datasets_optional/en-US-msp/raw/fetch_manifest.json 2>&1 | tee wiki_build.log
+      - name: python tests
+        run: python -m unittest discover -s scripts/tests -v 2>&1 | tee wiki_pytests.log
+      - name: pack gates
+        run: cargo test -p ac-dictpack --release 2>&1 | tee wiki_cargo.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wikipedia-data
+          path: |
+            wiki_*.log
+            datasets_optional/en-US-msp/
+            Dictionaries/Optional/
