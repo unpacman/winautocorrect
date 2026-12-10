@@ -53,7 +53,7 @@ function WithTarget([string]$kind, [scriptblock]$body) {
     for ($i=0; $i -lt 40 -and -not $np; $i++) { Start-Sleep -Milliseconds 500; $np = Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
     if (-not $np) { throw 'notepad window not found' }
     Focus $np.MainWindowHandle
-    Press 0x7E   # warm-up key (F15) so the first real key is not swallowed by window activation
+    Press 0x1B; Start-Sleep -Milliseconds 300   # Esc warm-up: leaves any menu-activation state left by the Alt focus trick
     & $body
     Start-Sleep -Milliseconds 800
     Chord 0x11 0x41; Chord 0x11 0x43   # Ctrl+A, Ctrl+C
@@ -71,7 +71,7 @@ function WithTarget([string]$kind, [scriptblock]$body) {
   for ($i=0; $i -lt 80 -and -not (Test-Path $ready); $i++) { Start-Sleep -Milliseconds 250 }
   if (-not (Test-Path $ready)) { throw 'target window never became ready' }
   Start-Sleep -Milliseconds 800
-  Press 0x7E
+  Press 0x1B; Start-Sleep -Milliseconds 300
   & $body
   Start-Sleep -Milliseconds 800
   Set-Content $done 'x'

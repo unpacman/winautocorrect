@@ -30,7 +30,11 @@ pub fn run_settings_window_at(
             .with_title("WinAutoCorrect — Settings & Correction Laboratory")
             .with_inner_size([920.0, 620.0])
             .with_min_inner_size([640.0, 440.0])
+            .with_clamp_size_to_monitor_size(true)
             .with_resizable(true),
+        // Without this Windows cascades new windows from the top-left, so on 1024x768 / 1366x768
+        // screens the right and bottom edges (Apply/Cancel buttons) could be off-screen.
+        centered: true,
         ..Default::default()
     };
 
@@ -39,6 +43,7 @@ pub fn run_settings_window_at(
         options,
         Box::new(move |cc| {
             install_system_fallback_fonts(&cc.egui_ctx);
+            polish_style(&cc.egui_ctx);
             let mut app = AutoCorrectGuiApp::new(service);
             if let Some(sec) = section {
                 app.model.active_section = sec;
@@ -110,6 +115,20 @@ struct AutoCorrectGuiApp {
     confirm_restore: Option<String>,
     update_job: std::sync::Arc<std::sync::Mutex<Option<String>>>,
     updating: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// Visual affordance fixes found in the real-window screenshots: text boxes were white on a white
+/// panel with no border (invisible), and `small` hint text was too tiny to read comfortably.
+fn polish_style(ctx: &egui::Context) {
+    ctx.all_styles_mut(|st| {
+        let border = egui::Stroke::new(1.0, egui::Color32::from_gray(150));
+        st.visuals.widgets.inactive.bg_stroke = border;
+        st.visuals.widgets.noninteractive.bg_stroke =
+            egui::Stroke::new(1.0, egui::Color32::from_gray(190));
+        if let Some(small) = st.text_styles.get_mut(&egui::TextStyle::Small) {
+            small.size = small.size.max(11.5);
+        }
+    });
 }
 
 impl AutoCorrectGuiApp {

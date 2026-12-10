@@ -297,17 +297,33 @@ fn is_self_rendered_class(class: &str) -> bool {
         || c.starts_with("intermediate d3d window")
 }
 
-/// Whether the process is elevated. FAIL CLOSED: if the process or its token cannot be
-/// inspected (typically because it runs at a higher integrity level), report `true` so the
-/// pipeline never tries to inject into a window UIPI would block or that may be privileged.
-fn query_process_elevated(pid: u32) -> bool {
+/// Whether this process itself runs elevated (cached). When it does, elevated target windows are
+/// at the same integrity level, so UIPI does not block injection and they must not be skipped:
+/// previously every window was treated as off-limits whenever the app was started as administrator.
+fn self_is_elevated() -> bool {
+    static SELF_ELEVATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SELF_ELEVATED.get_or_init(|| query_elevation(std::process::id()).unwrap_or(false))
+}
+
+/// Target is off-limits when it is elevated and we are not, or when it cannot be inspected.
+fn target_blocked_by_uac(pid: u32) -> bool {
+    match query_elevation(pid) {
+        None => true,
+        Some(elevated) => elevated && !self_is_elevated(),
+    }
+}
+
+/// `Some(true/false)` = token elevation of `pid`; `None` = could not be inspected (typically a higher
+/// integrity level). Callers FAIL CLOSED on `None` so the pipeline never injects into a window UIPI
+/// would block or that may be privileged.
+fn query_elevation(pid: u32) -> Option<bool> {
     if pid == 0 {
-        return true;
+        return None;
     }
     // SAFETY: `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` is read-only.
     let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
     if process.is_null() {
-        return true;
+        return None;
     }
     let mut token: *mut c_void = ptr::null_mut();
     // SAFETY: `process` is a valid handle; `token` is a valid out-pointer.
@@ -317,7 +333,7 @@ fn query_process_elevated(pid: u32) -> bool {
         CloseHandle(process);
     }
     if opened == 0 || token.is_null() {
-        return true;
+        return None;
     }
     let mut elevation = TOKEN_ELEVATION { TokenIsElevated: 0 };
     let mut returned = 0u32;
@@ -336,7 +352,11 @@ fn query_process_elevated(pid: u32) -> bool {
     unsafe {
         CloseHandle(token);
     }
-    ok == 0 || elevation.TokenIsElevated != 0
+    if ok == 0 {
+        None
+    } else {
+        Some(elevation.TokenIsElevated != 0)
+    }
 }
 
 #[derive(Clone)]
@@ -416,7 +436,7 @@ impl Win32FocusProvider {
             process_name,
             window_class,
             is_password_field,
-            is_elevated: query_process_elevated(pid),
+            is_elevated: target_blocked_by_uac(pid),
             is_fullscreen: check_is_fullscreen(hwnd),
         }
     }

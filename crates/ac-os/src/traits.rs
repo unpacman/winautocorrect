@@ -75,7 +75,8 @@ pub struct ActiveWindowInfo {
     pub window_class: String,
     /// True if the focused control is a password field (`ES_PASSWORD` or UIA `IsPassword`).
     pub is_password_field: bool,
-    /// True if the target process is running elevated (high/system integrity level).
+    /// True if the target is off-limits across the UAC boundary: it runs elevated while this app does
+    /// not, or its token cannot be inspected. (An elevated app may type into elevated windows.)
     pub is_elevated: bool,
     /// True if the foreground window occupies the full monitor (e.g., fullscreen game/video).
     pub is_fullscreen: bool,
