@@ -2,6 +2,9 @@
  "dropped_words": [
   "heres (overridden by explicit rule)",
   "hows (overridden by explicit rule)",
+  "mp3",
+  "mp4",
+  "pop3",
   "whats (overridden by explicit rule)",
   "whens (overridden by explicit rule)",
   "wheres (overridden by explicit rule)"
@@ -48,6 +51,7 @@
   "you've"
  ],
  "vocab_files": {
-  "unigram_symspell_en_82k.txt": 82834
+  "unigram_symspell_en_82k.txt": 82834,
+  "unigram_tech_internet_en.txt": 267
  }
 }
