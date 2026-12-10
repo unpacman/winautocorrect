@@ -50,7 +50,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, SetWindowsHookExW,
     UnhookWindowsHookEx, GUITHREADINFO, GWL_STYLE, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT,
     LLKHF_INJECTED, LLKHF_LOWER_IL_INJECTED, SM_CXSCREEN, SM_CYSCREEN, WH_KEYBOARD_LL, WH_MOUSE_LL,
-    WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_XBUTTONDOWN,
+    WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN,
+    WM_SYSKEYUP, WM_XBUTTONDOWN,
 };
 
 use crate::keymap::{classify_key, KeyFacts, Translation};
@@ -74,6 +75,18 @@ static KEYBOARD_HOOK: AtomicIsize = AtomicIsize::new(0);
 static MOUSE_HOOK: AtomicIsize = AtomicIsize::new(0);
 /// Tick (ms) of the most recent hook callback; used by the watchdog in `windows_runtime`.
 static LAST_HOOK_TICK: AtomicU64 = AtomicU64::new(0);
+/// Tick (ms, never 0) at which the hook last saw Shift go down; 0 = Shift is up. `GetAsyncKeyState`
+/// can already show Shift as released when a fast burst of key events (macros, remote-desktop and
+/// accessibility tools, very fast typists) reaches the hook, which made `Teh` look like `teh`.
+static SHIFT_DOWN_TICK: AtomicU64 = AtomicU64::new(0);
+/// A tracked Shift press older than this is distrusted (a key-up could have been missed, e.g. over a
+/// lock screen), falling back to the asynchronous key state alone.
+const SHIFT_TRUST_MS: u64 = 10_000;
+
+fn shift_is_down() -> bool {
+    let t = SHIFT_DOWN_TICK.load(Ordering::Relaxed);
+    (t != 0 && tick_ms().saturating_sub(t) < SHIFT_TRUST_MS) || key_is_down(VK_SHIFT)
+}
 
 /// Monotonic millisecond clock shared by the hook (event stamps) and the pipeline worker.
 pub fn tick_ms() -> u64 {
@@ -176,7 +189,7 @@ fn key_is_down(vk: u16) -> bool {
 /// disturbing dead-key state.
 fn translate_key(vk: u32, scan: u32, ctrl_alt_altgr: bool) -> Translation {
     let mut state = [0u8; 256];
-    if key_is_down(VK_SHIFT) {
+    if shift_is_down() {
         state[usize::from(VK_SHIFT)] = 0x80;
     }
     // SAFETY: `GetKeyState` is read-only with no pointer preconditions.
@@ -234,6 +247,16 @@ fn classify_hook_key(kb: &KBDLLHOOKSTRUCT, foreign_injected: bool) -> Option<Key
 unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 && lparam != 0 {
         let msg = wparam as u32;
+        // Track Shift from the event stream itself (see `SHIFT_DOWN_TICK`).
+        // SAFETY: for `code == HC_ACTION` Windows passes a valid `KBDLLHOOKSTRUCT` in `lparam`.
+        let vk = unsafe { (*(lparam as *const KBDLLHOOKSTRUCT)).vkCode };
+        if matches!(vk, 0x10 | 0xA0 | 0xA1) {
+            if msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN {
+                SHIFT_DOWN_TICK.store(tick_ms().max(1), Ordering::Relaxed);
+            } else if msg == WM_KEYUP || msg == WM_SYSKEYUP {
+                SHIFT_DOWN_TICK.store(0, Ordering::Relaxed);
+            }
+        }
         if msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN {
             let _ = catch_unwind(AssertUnwindSafe(|| {
                 // SAFETY: for `code == HC_ACTION` Windows passes a valid `KBDLLHOOKSTRUCT` in `lparam`.
