@@ -1,0 +1,119 @@
+{
+  "schema_version": 2,
+  "status": "PROPOSED_FOR_REVIEW_ONLY",
+  "note": "Stage 2 Independently Validated & Expanded Translation Proposals. Strictly separated from implemented runtime packs under Dictionaries/Languages/ui/. Ready for review and selective merge by Claude + Gemini Hydrogen subagents.",
+  "proposals": [
+    {
+      "language_code": "hi-Latn",
+      "key": "tray.exit",
+      "stage1_status": "validated_and_refined",
+      "implemented_value": "Band Karein",
+      "issue_type": "ambiguity_inconsistency",
+      "audit_note": "Confirmed Stage 1 finding: 'tray.disable' ('Autocorrect Band Karein') and 'tray.exit' ('Band Karein') blur Disable vs Exit. Refined Stage 1's overly verbose 'App Poori Tarah Band Karein (Exit)' into concise menu-friendly phrasing.",
+      "proposed_value": "App Band Karein (Exit)",
+      "alternatives": [
+        "Bahar Niklein (Exit)",
+        "App Poori Tarah Band Karein (Exit)"
+      ]
+    },
+    {
+      "language_code": "hi-Latn",
+      "key": "nav.autocorrection",
+      "stage1_status": "validated",
+      "implemented_value": "Autocorrect",
+      "issue_type": "terminology_consistency",
+      "audit_note": "Confirmed Stage 1 finding: aligns sidebar noun form with English 'Autocorrection' while staying natural in Hinglish.",
+      "proposed_value": "Autocorrection",
+      "alternatives": [
+        "Autocorrection Settings",
+        "Auto-Sudhaar (Autocorrection)"
+      ]
+    },
+    {
+      "language_code": "hi-Latn",
+      "key": "action.cancel",
+      "stage1_status": "new_stage2_finding",
+      "implemented_value": "Radd Karein",
+      "issue_type": "register_inconsistency",
+      "audit_note": "Stage 2 finding: 'Radd Karein' is formal Hindi while adjacent buttons use English-Hindi mix ('Section Reset Karein', 'Defaults Wapas Laayein', 'Unsaved changes baaki hain'). 'Cancel' or 'Cancel Karein' is far more natural in Hinglish UI.",
+      "proposed_value": "Cancel Karein",
+      "alternatives": [
+        "Cancel",
+        "Radd Karein (Cancel)"
+      ]
+    },
+    {
+      "language_code": "hi-Latn",
+      "key": "nav.languages",
+      "stage1_status": "new_stage2_finding",
+      "implemented_value": "Bhashayein",
+      "issue_type": "spelling_and_clarity",
+      "audit_note": "Stage 2 finding: 'Bhashayein' is formal/uncommon in Romanized Hinglish UIs; 'Languages (Bhashayein)' or 'Languages' matches 'General', 'App Exclusions', and 'Diagnostics'.",
+      "proposed_value": "Languages (Bhashayein)",
+      "alternatives": [
+        "Languages",
+        "Bhashayein"
+      ]
+    },
+    {
+      "language_code": "hi-IN",
+      "key": "privacy.banner",
+      "stage1_status": "validated_and_refined",
+      "implemented_value": null,
+      "issue_type": "missing_translation",
+      "audit_note": "Confirmed Stage 1 finding: key is missing in hi-IN.json and falls back to en-US. Refined 'ऑफ़लाइन-प्रथम' (calque of 'offline-first') to more natural Hindi 'पूरी तरह ऑफ़लाइन'.",
+      "proposed_value": "100% पूरी तरह ऑफ़लाइन, शून्य टेलीमेट्री, शून्य कीलॉगिंग, पासवर्ड फ़ील्ड हमेशा सुरक्षित और बाहर रखे जाते हैं।",
+      "alternatives": [
+        "100% ऑफ़लाइन-प्रथम, शून्य टेलीमेट्री, शून्य कीलॉगिंग, पासवर्ड फ़ील्ड हमेशा बाहर रखे जाते हैं।"
+      ]
+    },
+    {
+      "language_code": "hi-IN",
+      "key": "nav.diagnostics",
+      "stage1_status": "validated",
+      "implemented_value": "निदान",
+      "issue_type": "unnatural_literal_translation",
+      "audit_note": "Confirmed Stage 1 finding: 'निदान' sounds overly medical in desktop software UIs; 'डायग्नोस्टिक्स (जाँच)' is immediately clear to Hindi Windows users.",
+      "proposed_value": "डायग्नोस्टिक्स (जाँच)",
+      "alternatives": [
+        "सिस्टम जाँच (डायग्नोस्टिक्स)"
+      ]
+    },
+    {
+      "language_code": "hi-IN",
+      "key": "tray.undo_last",
+      "stage1_status": "validated",
+      "implemented_value": "अंतिम सुधार पूर्ववत करें",
+      "issue_type": "overly_formal",
+      "audit_note": "Confirmed Stage 1 finding: 'पूर्ववत करें' is archaic/formal; 'पिछला सुधार वापस लें (Undo)' is much easier to scan in a tray menu.",
+      "proposed_value": "पिछला सुधार वापस लें (Undo)",
+      "alternatives": [
+        "पिछला सुधार हटाएँ (Undo)"
+      ]
+    },
+    {
+      "language_code": "hi-IN",
+      "key": "nav.dictionary",
+      "stage1_status": "new_stage2_finding",
+      "implemented_value": "शब्दकोश और लैब",
+      "issue_type": "consistency_with_app_title",
+      "audit_note": "Stage 2 finding: 'app.title' uses 'सुधार प्रयोगशाला' while 'nav.dictionary' uses 'लैब'. Keeping 'लैब' (modern loanword) is cleaner for both sidebar and title, so align 'app.title' or keep consistent.",
+      "proposed_value": "शब्दकोश और लैब",
+      "alternatives": [
+        "डिक्शनरी और लैब"
+      ]
+    },
+    {
+      "language_code": "hi-IN",
+      "key": "status.unsaved",
+      "stage1_status": "new_stage2_finding",
+      "implemented_value": "असहेजे गए परिवर्तन",
+      "issue_type": "overly_formal_compound",
+      "audit_note": "Stage 2 finding: 'असहेजे गए परिवर्तन' is stiff/machine-translated Hindi; 'बिना सहेजे गए बदलाव' is much more natural and idiomatic.",
+      "proposed_value": "बिना सहेजे गए बदलाव",
+      "alternatives": [
+        "सहेजे न गए बदलाव"
+      ]
+    }
+  ]
+}

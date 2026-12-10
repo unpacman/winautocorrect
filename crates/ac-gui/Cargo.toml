@@ -1,0 +1,25 @@
+[package]
+name = "ac-gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "High-DPI responsive Windows desktop GUI, staged transactional settings, Correction Laboratory, and opt-in suggestions model"
+
+[dependencies]
+ac-core.workspace = true
+ac-storage.workspace = true
+ac-service.workspace = true
+ac-update = { workspace = true, features = ["http"] }
+eframe.workspace = true
+egui.workspace = true
+serde.workspace = true
+zeroize.workspace = true
+
+# winit refuses to build on Linux without a windowing backend. Shipping target is Windows;
+# this only lets dev/CI hosts on Linux compile and unit-test the GUI crate.
+[target.'cfg(not(windows))'.dependencies]
+eframe = { workspace = true, features = ["x11"] }
+
+[dev-dependencies]
+tempfile.workspace = true

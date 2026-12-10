@@ -1,0 +1,46 @@
+{
+ "schema": 1,
+ "license": "CC-BY-SA-4.0",
+ "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+ "sources": [
+  {
+   "name": "flat",
+   "file": "flat.txt",
+   "sha256": "3b6a9290e5aaad968da7ec769a5174adb45247688ef7ae097fd2dd80237a3050",
+   "bytes": 99150,
+   "revision_id": "1199637275",
+   "provenance": "supplied by the operator; not fetched by this tool (unverified)",
+   "page_url": "https://en.wikipedia.org/wiki/Wikipedia:Lists_of_common_misspellings/For_machines",
+   "history_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Lists_of_common_misspellings/For_machines&action=history",
+   "title": "Wikipedia:Lists of common misspellings/For machines"
+  }
+ ],
+ "build": {
+  "tool": "scripts/wikipedia_typos.py",
+  "auto_min_len": 5,
+  "max_variants_per_rule": 256,
+  "vocabulary": "/tmp/ws/win-autocorrect/datasets/en-US/ingest/unigram_symspell_en_82k.txt",
+  "vocabulary_sha256": "c604e1121e398ae7c7fbf777f11e0a0f2fa66eda932cb9fba1321466cf3acd7b",
+  "built_at_utc": "2026-12-08T10:58:08Z"
+ },
+ "stats": {
+  "flat": {
+   "kept": 3948,
+   "ambiguous": 207,
+   "not_plain": 51,
+   "source_is_valid_word": 26,
+   "target_not_valid": 78
+  },
+  "skipped_by_reason": {
+   "already_in_core_rules": 393
+  },
+  "rules_shipped": 3555,
+  "rules_auto": 3555,
+  "rules_uncertain": 0
+ },
+ "outputs": {
+  "en-US-msp.acpack": "c5cda2c20879de147a1f6cec65a6e5bdc1697550693d75218e3c46d96774b09a",
+  "en-US-msp.tsv": "e457191c12d5bce5d57df339f67ebad45104d3f03ee373f77b0e2e8388419b32",
+  "skipped_rules.tsv": "dec31284dfe5397e0adcd893b99a8458f3d4a272de7cef8f833e51822de083d4"
+ }
+}

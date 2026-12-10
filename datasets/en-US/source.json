@@ -1,0 +1,1040 @@
+{
+ "metadata": {
+  "language_code": "en-US",
+  "display_name": "English (US)",
+  "pack_version": "1",
+  "license": "MIT OR Apache-2.0 (rules); frequency data: CC-BY-3.0 (Google Books Ngram) + SCOWL",
+  "sources": [
+   "SymSpell frequency_dictionary_en_82_765.txt and frequency_bigramdictionary_en_243_342.txt, https://github.com/wolfgarbe/SymSpell (code MIT). Per its README the lists were built from Google Books Ngram data (CC BY 3.0, attribution required) intersected with SCOWL-derived hunspell word lists. Counts divided by 8 (unigrams) / 64 (bigrams) to fit u32.",
+   "SCOWL (Spell Checker Oriented Word Lists), Kevin Atkinson, http://wordlist.aspell.net - permissive MIT-like licence; its notices (incl. Princeton WordNet, Ispell, public-domain lists) must accompany redistribution: see LICENSES/data/.",
+   "Curated misspelling rules, apostrophe/contraction rules and seed vocabulary: original work, MIT OR Apache-2.0 (datasets/en-US/ingest/rules_curated.txt, datasets/en-US/source.json).",
+   "Excluded by policy: Wikipedia common-misspellings list (CC BY-SA 4.0), Birkbeck corpus (CC BY-NC-SA 3.0)."
+  ]
+ },
+ "vocab": [
+  [
+   "the",
+   100000
+  ],
+  [
+   "be",
+   95000
+  ],
+  [
+   "to",
+   94000
+  ],
+  [
+   "of",
+   93000
+  ],
+  [
+   "and",
+   92000
+  ],
+  [
+   "i",
+   91500
+  ],
+  [
+   "in",
+   90000
+  ],
+  [
+   "that",
+   89000
+  ],
+  [
+   "have",
+   88000
+  ],
+  [
+   "it",
+   86000
+  ],
+  [
+   "for",
+   85000
+  ],
+  [
+   "not",
+   84000
+  ],
+  [
+   "on",
+   83000
+  ],
+  [
+   "with",
+   82000
+  ],
+  [
+   "he",
+   81000
+  ],
+  [
+   "as",
+   80000
+  ],
+  [
+   "you",
+   79000
+  ],
+  [
+   "do",
+   78000
+  ],
+  [
+   "at",
+   77000
+  ],
+  [
+   "this",
+   76000
+  ],
+  [
+   "but",
+   75000
+  ],
+  [
+   "from",
+   72000
+  ],
+  [
+   "they",
+   71000
+  ],
+  [
+   "we",
+   70000
+  ],
+  [
+   "say",
+   69000
+  ],
+  [
+   "her",
+   68000
+  ],
+  [
+   "she",
+   67000
+  ],
+  [
+   "or",
+   66000
+  ],
+  [
+   "an",
+   65000
+  ],
+  [
+   "will",
+   64000
+  ],
+  [
+   "my",
+   63000
+  ],
+  [
+   "one",
+   62000
+  ],
+  [
+   "all",
+   61000
+  ],
+  [
+   "would",
+   60000
+  ],
+  [
+   "there",
+   59000
+  ],
+  [
+   "their",
+   58000
+  ],
+  [
+   "what",
+   57000
+  ],
+  [
+   "am",
+   55000
+  ],
+  [
+   "about",
+   52000
+  ],
+  [
+   "which",
+   49000
+  ],
+  [
+   "when",
+   46000
+  ],
+  [
+   "make",
+   45000
+  ],
+  [
+   "can",
+   44000
+  ],
+  [
+   "like",
+   43000
+  ],
+  [
+   "time",
+   42000
+  ],
+  [
+   "just",
+   40000
+  ],
+  [
+   "know",
+   38000
+  ],
+  [
+   "people",
+   36000
+  ],
+  [
+   "year",
+   34000
+  ],
+  [
+   "your",
+   33000
+  ],
+  [
+   "good",
+   32000
+  ],
+  [
+   "some",
+   31000
+  ],
+  [
+   "could",
+   30000
+  ],
+  [
+   "other",
+   27000
+  ],
+  [
+   "think",
+   19000
+  ],
+  [
+   "work",
+   15000
+  ],
+  [
+   "first",
+   14500
+  ],
+  [
+   "well",
+   14000
+  ],
+  [
+   "want",
+   12000
+  ],
+  [
+   "because",
+   11500
+  ],
+  [
+   "hello",
+   9000
+  ],
+  [
+   "world",
+   9000
+  ],
+  [
+   "thank",
+   8900
+  ],
+  [
+   "please",
+   8800
+  ],
+  [
+   "thanks",
+   8700
+  ],
+  [
+   "really",
+   8600
+  ],
+  [
+   "should",
+   8100
+  ],
+  [
+   "between",
+   7300
+  ],
+  [
+   "always",
+   7100
+  ],
+  [
+   "again",
+   7000
+  ],
+  [
+   "another",
+   6900
+  ],
+  [
+   "great",
+   6300
+  ],
+  [
+   "today",
+   5100
+  ],
+  [
+   "tomorrow",
+   5000
+  ],
+  [
+   "friend",
+   4600
+  ],
+  [
+   "business",
+   3900
+  ],
+  [
+   "system",
+   3700
+  ],
+  [
+   "program",
+   3600
+  ],
+  [
+   "problem",
+   3500
+  ],
+  [
+   "question",
+   3400
+  ],
+  [
+   "example",
+   3100
+  ],
+  [
+   "important",
+   3000
+  ],
+  [
+   "different",
+   2950
+  ],
+  [
+   "possible",
+   2900
+  ],
+  [
+   "necessary",
+   2850
+  ],
+  [
+   "receive",
+   2300
+  ],
+  [
+   "believe",
+   2150
+  ],
+  [
+   "achieve",
+   2100
+  ],
+  [
+   "definitely",
+   2050
+  ],
+  [
+   "defiantly",
+   1200
+  ],
+  [
+   "separate",
+   2000
+  ],
+  [
+   "occurred",
+   1850
+  ],
+  [
+   "accommodate",
+   1700
+  ],
+  [
+   "until",
+   1650
+  ],
+  [
+   "weird",
+   1600
+  ],
+  [
+   "government",
+   1550
+  ],
+  [
+   "environment",
+   1500
+  ],
+  [
+   "independent",
+   1450
+  ],
+  [
+   "calendar",
+   1400
+  ],
+  [
+   "committee",
+   1350
+  ],
+  [
+   "conscious",
+   1300
+  ],
+  [
+   "embarrass",
+   1250
+  ],
+  [
+   "existence",
+   1200
+  ],
+  [
+   "foreign",
+   1150
+  ],
+  [
+   "guarantee",
+   1100
+  ],
+  [
+   "immediately",
+   1000
+  ],
+  [
+   "knowledge",
+   990
+  ],
+  [
+   "maintenance",
+   970
+  ],
+  [
+   "millennium",
+   960
+  ],
+  [
+   "misspell",
+   950
+  ],
+  [
+   "noticeable",
+   940
+  ],
+  [
+   "persistent",
+   930
+  ],
+  [
+   "possession",
+   920
+  ],
+  [
+   "privilege",
+   910
+  ],
+  [
+   "probably",
+   900
+  ],
+  [
+   "recommend",
+   870
+  ],
+  [
+   "relevant",
+   850
+  ],
+  [
+   "rhythm",
+   840
+  ],
+  [
+   "schedule",
+   830
+  ],
+  [
+   "similar",
+   820
+  ],
+  [
+   "sincerely",
+   810
+  ],
+  [
+   "successful",
+   800
+  ],
+  [
+   "surprise",
+   790
+  ],
+  [
+   "temperature",
+   780
+  ],
+  [
+   "tongue",
+   760
+  ],
+  [
+   "truly",
+   750
+  ],
+  [
+   "unfortunately",
+   740
+  ],
+  [
+   "useful",
+   730
+  ],
+  [
+   "vacuum",
+   720
+  ],
+  [
+   "whether",
+   710
+  ],
+  [
+   "writing",
+   700
+  ],
+  [
+   "information",
+   2600
+  ],
+  [
+   "interesting",
+   2500
+  ],
+  [
+   "language",
+   2400
+  ],
+  [
+   "library",
+   2300
+  ],
+  [
+   "message",
+   2200
+  ],
+  [
+   "performance",
+   2100
+  ],
+  [
+   "remember",
+   2000
+  ],
+  [
+   "response",
+   1900
+  ],
+  [
+   "return",
+   1800
+  ],
+  [
+   "search",
+   1700
+  ],
+  [
+   "security",
+   1600
+  ],
+  [
+   "settings",
+   1500
+  ],
+  [
+   "something",
+   1400
+  ],
+  [
+   "spelling",
+   1300
+  ],
+  [
+   "together",
+   1100
+  ],
+  [
+   "typing",
+   1000
+  ],
+  [
+   "update",
+   950
+  ],
+  [
+   "understand",
+   900
+  ],
+  [
+   "university",
+   850
+  ],
+  [
+   "version",
+   750
+  ],
+  [
+   "windows",
+   700
+  ],
+  [
+   "development",
+   1800
+  ],
+  [
+   "application",
+   1750
+  ],
+  [
+   "dictionary",
+   1700
+  ],
+  [
+   "correction",
+   1650
+  ],
+  [
+   "computer",
+   1600
+  ],
+  [
+   "keyboard",
+   1550
+  ],
+  [
+   "meeting",
+   2400
+  ],
+  [
+   "file",
+   2800
+  ],
+  [
+   "running",
+   900
+  ],
+  [
+   "working",
+   880
+  ],
+  [
+   "testing",
+   860
+  ],
+  [
+   "sign",
+   2000
+  ],
+  [
+   "align",
+   1200
+  ],
+  [
+   "benign",
+   800
+  ],
+  [
+   "design",
+   2500
+  ],
+  [
+   "assign",
+   1400
+  ],
+  [
+   "resign",
+   1100
+  ],
+  [
+   "campaign",
+   1500
+  ],
+  [
+   "don't",
+   20000
+  ],
+  [
+   "doesn't",
+   15000
+  ],
+  [
+   "didn't",
+   16000
+  ],
+  [
+   "isn't",
+   14000
+  ],
+  [
+   "can't",
+   18000
+  ],
+  [
+   "won't",
+   15000
+  ],
+  [
+   "you're",
+   17000
+  ],
+  [
+   "they're",
+   14000
+  ],
+  [
+   "i'm",
+   25000
+  ],
+  [
+   "it's",
+   22000
+  ],
+  [
+   "gonna",
+   1500
+  ],
+  [
+   "wanna",
+   1400
+  ],
+  [
+   "kinda",
+   1200
+  ],
+  [
+   "yeah",
+   3000
+  ],
+  [
+   "okay",
+   4000
+  ],
+  [
+   "lol",
+   2000
+  ],
+  [
+   "brb",
+   800
+  ],
+  [
+   "idk",
+   800
+  ],
+  [
+   "tbh",
+   800
+  ],
+  [
+   "fyi",
+   900
+  ],
+  [
+   "asap",
+   1100
+  ],
+  [
+   "btw",
+   1000
+  ],
+  [
+   "imo",
+   700
+  ],
+  [
+   "tl;dr",
+   600
+  ],
+  [
+   "etc",
+   2500
+  ],
+  [
+   "eg",
+   1200
+  ],
+  [
+   "ie",
+   1200
+  ],
+  [
+   "therefor",
+   300
+  ],
+  [
+   "calender",
+   200
+  ],
+  [
+   "publically",
+   500
+  ],
+  [
+   "wether",
+   150
+  ]
+ ],
+ "rules": [
+  {
+   "id": "en:typo:teh",
+   "source": "teh",
+   "replacement": "the",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "transposition",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:recieve",
+   "source": "recieve",
+   "replacement": "receive",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "phonetic_ie_ei",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:definately",
+   "source": "definately",
+   "replacement": "definitely",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "phonetic",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:seperate",
+   "source": "seperate",
+   "replacement": "separate",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "phonetic",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:accomodate",
+   "source": "accomodate",
+   "replacement": "accommodate",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "doubling",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:becuase",
+   "source": "becuase",
+   "replacement": "because",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "transposition",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:goverment",
+   "source": "goverment",
+   "replacement": "government",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "omission",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:enviroment",
+   "source": "enviroment",
+   "replacement": "environment",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "omission",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:neccessary",
+   "source": "neccessary",
+   "replacement": "necessary",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "doubling",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:tommorow",
+   "source": "tommorow",
+   "replacement": "tomorrow",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "doubling",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:thier",
+   "source": "thier",
+   "replacement": "their",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "transposition",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:wierd",
+   "source": "wierd",
+   "replacement": "weird",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "phonetic_ie_ei",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:freind",
+   "source": "freind",
+   "replacement": "friend",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "phonetic_ie_ei",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:widnows",
+   "source": "widnows",
+   "replacement": "windows",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "adjacent_key_transposition",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:occured",
+   "source": "occured",
+   "replacement": "occurred",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "omission",
+   "provenance": "curated:common_typos"
+  },
+  {
+   "id": "en:typo:untill",
+   "source": "untill",
+   "replacement": "until",
+   "case_mode": "case_preserving",
+   "enabled": true,
+   "priority": 0,
+   "category": "duplication",
+   "provenance": "curated:common_typos"
+  }
+ ],
+ "bigrams": [
+  [
+   "in",
+   "the",
+   50000
+  ],
+  [
+   "of",
+   "the",
+   48000
+  ],
+  [
+   "to",
+   "the",
+   35000
+  ],
+  [
+   "on",
+   "the",
+   29000
+  ],
+  [
+   "for",
+   "the",
+   25000
+  ],
+  [
+   "thank",
+   "you",
+   18000
+  ],
+  [
+   "do",
+   "not",
+   16000
+  ],
+  [
+   "i",
+   "am",
+   22000
+  ]
+ ],
+ "homograph_guards": [
+  "form",
+  "from",
+  "defiantly",
+  "definitely",
+  "well",
+  "were",
+  "hell",
+  "shed",
+  "wed",
+  "id",
+  "therefor",
+  "calender",
+  "publically",
+  "wether"
+ ]
+}

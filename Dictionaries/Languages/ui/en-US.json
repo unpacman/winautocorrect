@@ -1,0 +1,28 @@
+{
+  "language_code": "en-US",
+  "display_name": "English (US)",
+  "direction": "ltr",
+  "strings": {
+    "app.title": "WinAutoCorrect — Settings & Correction Laboratory",
+    "nav.general": "General",
+    "nav.autocorrection": "Autocorrection",
+    "nav.dictionary": "Dictionary & Lab",
+    "nav.languages": "Languages",
+    "nav.suggestions": "Suggestions",
+    "nav.exclusions": "App Exclusions",
+    "nav.mcp": "AI / MCP",
+    "nav.diagnostics": "Diagnostics",
+    "action.apply": "Apply",
+    "action.cancel": "Cancel",
+    "action.reset_section": "Reset Section",
+    "action.restore_defaults": "Restore Defaults",
+    "status.unsaved": "Unsaved staged changes",
+    "status.saved": "All settings saved.",
+    "tray.enable": "Enable Autocorrection",
+    "tray.disable": "Disable Autocorrection",
+    "tray.pause_app": "Pause in Current App",
+    "tray.undo_last": "Undo Last Correction",
+    "tray.exit": "Exit",
+    "privacy.banner": "100% offline-first, zero telemetry, zero keylogging, password fields always excluded."
+  }
+}

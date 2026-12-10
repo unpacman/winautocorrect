@@ -1,0 +1,16 @@
+<!-- SYNTHETIC TEST FIXTURE written for this project's unit tests. It imitates the RETF syntax; it is NOT Wikipedia content. -->
+<Typo word="Abbreviation" find="\b(A|a)bbrevation\b" replace="$1bbreviation" />
+<Typo word="Receive" find="\brecieve\b" replace="receive" />
+<Typo word="Receive-prefix" find="\brecieve" replace="receive" />
+<Typo word="Short" find="\bteh\b" replace="the" />
+<Typo word="Optional" find="\bcolou?rfull\b" replace="colorful" />
+<Typo word="Substring" find="alot" replace="a lot" />
+<Typo word="Wiki" find="\[\[teh\]\]" replace="the" />
+<Typo word="_private" find="\bfoo\b" replace="bar" />
+<Typo word="Context" find="(?<=the )wich\b" replace="which" />
+<Typo word="Greedy" find="\bwor+d\b" replace="word" />
+<Typo word="Redos" find="\b(a+)+b\b" replace="ab" />
+<Typo word="Multi" find="\bof the the\b" replace="of the" />
+<Typo word="Clash1" find="\bseperate\b" replace="separate" />
+<Typo word="Clash2" find="\bseperate\b" replace="desperate" />
+<Typo word="Valid" find="\bform\b" replace="from" />

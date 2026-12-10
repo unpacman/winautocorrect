@@ -1,0 +1,18 @@
+{
+ "metadata": {
+  "language_code": "hi-Latn-ambig",
+  "display_name": "Hinglish spellings ambiguous with English (opt-in, protect-only)",
+  "pack_version": "1",
+  "license": "MIT OR Apache-2.0",
+  "sources": [
+   "Aksharantar hin e418c1fc928d9f5393af33268472cf20c1891be8 (CC0 / CC-BY per row)",
+   "IndicCorp v2 hi 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f (CC0; frequency ranking only)",
+   "Romanization data from the Dakshina dataset (Google Research), used with the permission of its creators"
+  ],
+  "protect_only": true
+ },
+ "vocab": [],
+ "rules": [],
+ "bigrams": [],
+ "homograph_guards": []
+}

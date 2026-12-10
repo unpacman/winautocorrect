@@ -1,0 +1,25 @@
+{
+ "dropped_words": [
+  "form (is a typo-rule source in another language)",
+  "garantee (is a typo-rule source in another language)",
+  "pls (is a typo-rule source in another language)",
+  "plss (is a typo-rule source in another language)",
+  "plz (is a typo-rule source in another language)",
+  "sory (is a typo-rule source in another language)",
+  "srry (is a typo-rule source in another language)",
+  "wat (is a typo-rule source in another language)",
+  "wen (is a typo-rule source in another language)"
+ ],
+ "dropped_rules": [
+  "acchha>achha (attested spelling variant)",
+  "bhejnaa>bhejna (attested spelling variant)",
+  "jaldii>jaldi (attested spelling variant)",
+  "kyaa>kya (attested spelling variant)",
+  "nahii>nahi (attested spelling variant)"
+ ],
+ "added_targets": [],
+ "vocab_files": {
+  "variants_aksharantar_indiccorp_core.tsv": 82624,
+  "variants_curated.tsv": 5498
+ }
+}

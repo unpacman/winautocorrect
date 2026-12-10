@@ -1,0 +1,24 @@
+[package]
+name = "ac-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Single portable Windows executable (AutoCorrect.exe) unifying GUI, Tray, Background Engine, and CLI"
+
+[[bin]]
+name = "AutoCorrect"
+path = "src/main.rs"
+
+[dependencies]
+ac-cli.workspace = true
+ac-gui.workspace = true
+ac-os.workspace = true
+ac-service.workspace = true
+ac-storage.workspace = true
+clap.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+crossbeam-channel.workspace = true
+parking_lot.workspace = true

@@ -1,0 +1,2494 @@
+I've reviewed the accessible contents of all five references, including their implementation approaches, correction dictionaries, customization mechanisms, documented limitations, and practical lessons.
+
+Your overall concept is sound, but I would strengthen the specification in several important ways before handing it to Claude Opus 4.6.
+
+The biggest improvements I recommend are:
+
+1. Separate correction intelligence from text replacement. A typo detector should never directly manipulate the keyboard or clipboard. It should produce a correction decision that passes through a separate, safety-checked replacement engine.
+2. Make false-positive prevention a first-class engineering objective. An autocorrect system that occasionally changes correctly spelled words can be more frustrating than one that misses some mistakes.
+3. Make clipboard preservation and race-condition handling explicit architectural requirements. Clipboard-based replacement is attractive, but concurrent clipboard activity, delayed restoration, clipboard managers, and other applications can cause data loss or incorrect pastes.
+4. Make the application compatibility-aware. It should recognize when it is operating in an unsupported or risky environment and refrain from correcting rather than blindly attempting replacement.
+5. Use independent implementation, integration, and auditing agents. Merely assigning different coding tasks to multiple agents isn't enough. They need explicit interface contracts, independent test ownership, integration gates, and authority to reject defective components.
+6. Make testing measurable. Terms such as extremely reliable, lightweight, and production-ready need quantitative acceptance criteria and repeatable test procedures.
+7. Treat portability, privacy, security, and lifecycle management as architectural requirements, rather than features to bolt on near the end.
+
+## Findings from the five references
+
+### 1. Autocorrect-Type
+
+[Autocorrect-Type – Hugging Face](<https://huggingface.co/algorembrant/autocorrect-type?utm_source=chatgpt.com>)
+
+This is particularly relevant because it already uses Rust and native Windows APIs.
+
+Notable ideas worth considering:
+
+- System-wide correction using a low-level Windows keyboard hook.
+- A local dictionary containing approximately 466,000 English words.
+- A separate database of common misspellings and their corrections.
+- Edit-distance-based matching for typos not covered by explicit rules.
+- Case preservation, including lowercase, title case, and uppercase.
+- Triggering corrections at word boundaries, such as Space, Enter, Tab, and punctuation.
+- A system-tray interface with background operation.
+- Clipboard-based replacement intended to avoid visible cursor movement.
+- Portable user dictionaries and misspelling databases.
+
+Its clipboard replacement mechanism saves the clipboard, removes the misspelled word, pastes the correction, and restores the clipboard. This is worth studying, but I would not automatically adopt it as the primary replacement mechanism. It introduces concurrency and data-preservation risks that need much more rigorous handling.
+
+What I would improve: Use an explicit correction-confidence engine, a robust replacement abstraction, reversible corrections, application exclusions, and a much more sophisticated dictionary-management system.
+
+Hugging Face
+
++1
+
+### 2. TypeAssist
+
+[TypeAssist – GitHub](<https://github.com/mkovich/TypeAssist?utm_source=chatgpt.com>)
+
+This reference is particularly useful for real-world behavior and user experience.
+
+Notable features and ideas:
+
+- Completely offline operation.
+- English and Persian support.
+- System-wide correction and optional contextual suggestions.
+- Undoing the most recent correction using Backspace.
+- Learning unfamiliar words from repeated user input.
+- Recognizing names, abbreviations, slang, URLs, email addresses, and file paths.
+- Avoiding corrections when multiple interpretations are plausible.
+- Application-specific exclusions.
+- Ignoring password fields.
+- Separating the correction engine from Windows-specific functionality.
+- Embedded language data.
+- Dedicated tests for the correction engine and input tracking.
+- A configurable suggestion interface.
+
+One particularly important design decision is that ambiguous words are not automatically corrected. This is precisely the kind of conservative behavior your application should prioritize.
+
+Its handling of terminals, code editors, remote desktops, password managers, and fullscreen games is also worth adopting as a starting point for an application compatibility policy.
+
+What I would improve: Introduce user-configurable compatibility profiles, a richer language architecture, transactional dictionary updates, a proper graphical configuration interface, and more comprehensive testing.
+
+GitHub
+
++3
+
+### 3. Endolith's AutoCorrect.ahk
+
+[Endolith – AutoCorrect.ahk](<https://gist.github.com/endolith/876629?utm_source=chatgpt.com>)
+
+This is particularly valuable for its accumulated practical spelling knowledge.
+
+Notable ideas:
+
+- Large collections of common misspellings.
+- Case-sensitive and case-insensitive rules.
+- Different capitalization-preservation behaviors.
+- Immediate correction triggers.
+- Context-sensitive matching.
+- Word-ending and word-beginning rules.
+- Accent and diacritic corrections.
+- Common contractions.
+- Explicit exceptions to prevent incorrect transformations.
+- User-defined corrections.
+
+One particularly important lesson is the treatment of ambiguous transformations.
+
+For example, a general rule that changes `-ign` to `-ing` can incorrectly affect legitimate words such as `sign`, `align`, and `benign`. The script therefore maintains exceptions.
+
+This demonstrates why a sophisticated autocorrect engine cannot rely exclusively on edit distance or simplistic character-substitution rules.
+
+The accompanying notes also identify useful shortcomings to avoid, including missing immediate undo, imperfect whitespace handling, and insufficient handling of application-specific input behavior.
+
+GitHub
+
++2
+
+### 4. Official AutoHotkey AutoCorrect script
+
+[Official AutoHotkey AutoCorrect.ahk](<https://www.autohotkey.com/download/AutoCorrect.ahk?utm_source=chatgpt.com>)
+
+The original download endpoint returned HTTP 403 during retrieval, so I could not independently inspect its current complete contents.
+
+The Endolith fork explicitly identifies itself as a combination of the original AutoHotkey script and subsequent customizations. Consequently, its documented historical ideas and the fork's implementation are useful references, but the original file should still be obtained and inspected directly during the project's research phase.
+
+### 5. Cdelahousse's AutoCorrect.ahk
+
+[Cdelahousse – AutoCorrect.ahk](<https://github.com/cdelahousse/Autocorrect-AutoHotKey/blob/master/AutoCorrect.ahk?utm_source=chatgpt.com>)
+
+The repository contains a substantial 5,319-line AutoHotkey correction script.
+
+It is useful as another source of accumulated correction rules and examples of the complexity involved in maintaining a large spelling-correction vocabulary.
+
+I would have the research agents compare its rules against the official script and Endolith's fork, identifying:
+
+- Unique corrections.
+- Duplicate corrections.
+- Conflicting corrections.
+- Context-dependent rules.
+- Potentially dangerous corrections.
+- Capitalization and punctuation handling.
+- Rules that should become exceptions rather than automatic corrections.
+
+Do not simply concatenate all three dictionaries. Build a normalized, deduplicated, conflict-reviewed rule database.
+
+GitHub
+
+## The improved project specification
+
+I've converted your requirements into a more structured, implementation-oriented master specification.
+
+The important distinction is that this document instructs Opus 4.6 to produce a complete engineering blueprint, not to start writing the application. That blueprint will subsequently be consumed by Sonnet 4.6, which will coordinate the Gemini subagent workforce.
+
+Writing
+
+# MASTER PROJECT SPECIFICATION
+
+# Project: Lightweight, Portable, System-Wide Autocorrect for Windows
+
+**Document purpose:** Requirements, research instructions, architectural planning, implementation strategy, agent orchestration, testing methodology, and acceptance criteria.
+
+**Planning agent:** Claude Opus 4.6
+
+**Implementation and orchestration agent:** Claude Sonnet 4.6
+
+**Implementation workforce:** Gemini Hydrogen High subagents, coordinated by Claude Sonnet 4.6.
+
+**Primary programming language:** Rust.
+
+**Primary target platform:** Windows 10 and Windows 11, with the precise supported Windows builds to be established during research.
+
+**Primary application characteristics:** Offline-first, exceptionally lightweight, portable, memory-safe, privacy-conscious, GUI-based, configurable, and capable of system-wide automatic text correction.
+
+---
+
+# PART I — INSTRUCTIONS TO CLAUDE OPUS 4.6
+
+## 1\. Your role and primary objective
+
+You are acting as the principal software architect, technical researcher, requirements analyst, systems designer, and engineering-planning authority for this project.
+
+Your task is NOT to implement the application.
+
+Your task is to produce an exceptionally comprehensive, technically accurate, implementation-ready engineering specification and execution plan that another agent, Claude Sonnet 4.6, can follow to coordinate a distributed team of Gemini Hydrogen High subagents.
+
+The ultimate objective is to create a professionally developed Windows autocorrection application that combines the strongest characteristics of existing autocorrection systems while addressing their shortcomings and introducing substantial improvements.
+
+The finished application should provide a typing experience comparable to, or better than, established autocorrection implementations available on modern operating systems.
+
+It must be exceptionally lightweight, reliable, responsive, and unobtrusive.
+
+Do not sacrifice correctness, privacy, or reliability merely to achieve a smaller executable or lower memory footprint.
+
+Likewise, do not introduce unnecessary frameworks, dependencies, background services, heavyweight runtime environments, or architectural complexity.
+
+Every architectural decision must have a defensible technical justification.
+
+## 2\. Mandatory research
+
+Before proposing an architecture, thoroughly investigate the following references:
+
+1. [https://huggingface.co/algorembrant/autocorrect-type](<https://huggingface.co/algorembrant/autocorrect-type>)
+2. [https://github.com/mkovich/TypeAssist](<https://github.com/mkovich/TypeAssist>)
+3. [https://gist.github.com/endolith/876629](<https://gist.github.com/endolith/876629>)
+4. [https://www.autohotkey.com/download/AutoCorrect.ahk](<https://www.autohotkey.com/download/AutoCorrect.ahk>)
+5. [https://github.com/cdelahousse/Autocorrect-AutoHotKey/blob/master/AutoCorrect.ahk](<https://github.com/cdelahousse/Autocorrect-AutoHotKey/blob/master/AutoCorrect.ahk>)
+
+For each reference, investigate:
+
+- Overall architecture.
+- Programming language and implementation approach.
+- Dictionary organization.
+- Misspelling datasets.
+- Correction algorithms.
+- Contextual correction mechanisms.
+- Keyboard-hook implementation.
+- Text replacement mechanisms.
+- Case preservation.
+- Punctuation handling.
+- Exception handling.
+- Application compatibility.
+- User customization.
+- User interface.
+- Resource consumption, where measurable.
+- Known limitations.
+- Potential race conditions.
+- Security and privacy considerations.
+- Licensing and redistribution requirements.
+- Features that should be adopted, redesigned, or rejected.
+
+Do not limit your research to their README files.
+
+Where possible, inspect actual source code, data files, release notes, test suites, and issue discussions.
+
+Also research modern Windows-native text-input capabilities, accessibility APIs, keyboard-hook behavior, clipboard APIs, system-tray functionality, startup registration, portable application practices, and suitable Rust GUI frameworks.
+
+Investigate current Rust ecosystem options rather than assuming that a particular crate is the best choice.
+
+### 2.1 Research deliverables
+
+Produce a comparison matrix showing:
+
+| Reference | Strongest features | Weaknesses | Ideas to adopt | Required improvements |
+| --- | --- | --- | --- | --- |
+| Autocorrect-Type | Detailed findings | Detailed findings | Specific components | Specific improvements |
+| TypeAssist | Detailed findings | Detailed findings | Specific components | Specific improvements |
+| Endolith AutoCorrect | Detailed findings | Detailed findings | Specific components | Specific improvements |
+| Official AutoCorrect | Detailed findings | Detailed findings | Specific components | Specific improvements |
+| Cdelahousse AutoCorrect | Detailed findings | Detailed findings | Specific components | Specific improvements |
+
+Additionally, create a consolidated feature inventory that identifies unique functionality across all five references.
+
+Do not assume that a feature is desirable merely because an existing implementation has it.
+
+---
+
+# PART II — PRODUCT VISION AND FUNCTIONAL REQUIREMENTS
+
+## 3\. Core application philosophy
+
+The application should operate primarily as a silent, automatic autocorrection engine.
+
+Its default behavior must be:
+
+- Run in the Windows notification-area system tray.
+- Monitor eligible text input.
+- Detect likely spelling mistakes.
+- Automatically replace sufficiently confident mistakes.
+- Preserve the user's original capitalization and punctuation.
+- Avoid interfering with normal typing.
+- Avoid showing suggestions unless the user explicitly enables them.
+- Consume minimal CPU and RAM while idle.
+- Operate entirely offline by default.
+
+The default experience should resemble having a reliable, invisible system-wide autocorrect facility.
+
+A suggestion interface should be available as an optional feature, disabled by default.
+
+The application must never require an internet connection for ordinary operation.
+
+## 4\. Programming language and technical foundations
+
+Rust must be the primary implementation language.
+
+Prioritize:
+
+- Memory safety.
+- Minimal runtime overhead.
+- Efficient memory management.
+- Predictable execution.
+- Low-latency input processing.
+- Minimal dependency footprint.
+- Native Windows integration.
+- Long-term maintainability.
+- Reproducible builds.
+
+Prefer Windows-native APIs wherever appropriate.
+
+Investigate whether the GUI, keyboard monitoring, text replacement, tray functionality, configuration management, and other major components can be implemented without heavyweight external runtime requirements.
+
+Do not interpret "dependency-free" as an absolute requirement if a small, audited, statically linked Rust dependency is technically preferable.
+
+Instead, distinguish between:
+
+1. Build-time dependencies.
+2. Statically linked runtime dependencies.
+3. Dynamically loaded dependencies.
+4. External runtime prerequisites.
+5. Optional external integrations.
+
+The final application should ideally run without requiring users to install Rust, .NET, Python, Java, Node.js, or other runtimes.
+
+All dependency choices must be documented, justified, and reviewed for security, licensing, maintenance status, and resource overhead.
+
+## 5\. Automatic correction engine
+
+This is the application's central component.
+
+The engine must combine multiple complementary correction techniques.
+
+### 5.1 Explicit correction dictionary
+
+Support deterministic mappings such as:
+
+- `teh` → `the`
+- `recieve` → `receive`
+- `definately` → `definitely`
+
+Support:
+
+- Case-insensitive rules.
+- Case-sensitive rules.
+- Case-preserving replacements.
+- Explicit output capitalization.
+- Alternative corrections.
+- Context-dependent corrections.
+- User-defined corrections.
+- Rule priority.
+- Rule exceptions.
+- Rule enable/disable controls.
+
+A rule must be capable of specifying its matching conditions, trigger behavior, replacement, exceptions, and confidence policy.
+
+### 5.2 Dictionary-based spellchecking
+
+Implement an efficient local spelling dictionary.
+
+Investigate suitable sources of comprehensive English vocabulary, including inflections, common proper nouns where appropriate, and technical terminology.
+
+The engine must distinguish between:
+
+- Correctly spelled words.
+- Common misspellings.
+- Unknown words.
+- User-defined words.
+- Proper nouns.
+- Abbreviations.
+- Acronyms.
+- Slang.
+- Technical terminology.
+- Foreign-language vocabulary.
+
+A word that is not present in the dictionary must not automatically be assumed to be incorrect.
+
+### 5.3 Intelligent typo detection
+
+Investigate and compare:
+
+- Levenshtein distance.
+- Damerau-Levenshtein distance.
+- Keyboard-adjacency errors.
+- Character transposition.
+- Character omission.
+- Character duplication.
+- Character substitution.
+- Common phonetic errors.
+- Context-aware word disambiguation.
+- Prefix and suffix handling.
+- Morphological analysis.
+- Frequency-weighted candidate ranking.
+
+Use a lightweight correction pipeline rather than an unnecessarily heavyweight machine-learning model.
+
+Evaluate trie-based dictionaries, finite-state structures, compact indexes, and other efficient lookup methods.
+
+### 5.4 Correction confidence and ambiguity
+
+This is a critical requirement.
+
+The application must prioritize avoiding incorrect corrections over correcting every possible typo.
+
+Implement a confidence-based decision system.
+
+The correction engine should distinguish at least three outcomes:
+
+1. High confidence: automatically correct.
+2. Moderate confidence: show a suggestion only if suggestions are enabled.
+3. Low confidence: leave the original text untouched.
+
+If multiple candidates are plausible, do not automatically choose one merely because it has a marginally higher dictionary frequency.
+
+The confidence policy should be configurable, with sensible conservative defaults.
+
+### 5.5 Contextual awareness
+
+Where practical, consider:
+
+- Previous words.
+- Following words when available.
+- Sentence position.
+- Capitalization.
+- Punctuation.
+- Word frequency.
+- User vocabulary.
+- Language.
+- Application type.
+- Text-input context.
+
+Contextual correction must not require collecting or retaining entire sentences unnecessarily.
+
+### 5.6 Case and punctuation preservation
+
+Preserve:
+
+- Lowercase words.
+- Initial capitalization.
+- ALL-CAPS abbreviations.
+- Mixed-case identifiers where appropriate.
+- Apostrophes.
+- Hyphens.
+- Accented characters.
+- Unicode punctuation.
+- Existing trailing spaces.
+- Sentence-ending punctuation.
+
+Support straight and typographic apostrophes.
+
+Do not blindly lowercase or normalize text in ways that change its intended meaning.
+
+### 5.7 Common language improvements
+
+Investigate optional correction features including:
+
+- Double-capitalization correction, such as `THis` → `This`.
+- Missing apostrophes in common contractions.
+- Common diacritic mistakes.
+- Repeated-character mistakes.
+- Missing spaces.
+- Accidental double spaces.
+- Common keyboard-adjacent errors.
+- Frequently confused words.
+- Common suffix errors.
+- Common prefix errors.
+
+Each feature must have an independent enable/disable setting.
+
+Avoid aggressive grammatical rewriting. This application is primarily an autocorrect tool, not a writing assistant.
+
+---
+
+# PART III — SYSTEM-WIDE INPUT AND REPLACEMENT
+
+## 6\. Keyboard monitoring
+
+Investigate the most reliable low-overhead Windows-native approach for monitoring eligible text input.
+
+The keyboard monitoring subsystem must:
+
+- Be lightweight.
+- Have minimal latency.
+- Avoid blocking the operating system's input-processing path.
+- Maintain a bounded input buffer.
+- Handle modifier keys correctly.
+- Handle Unicode input appropriately.
+- Handle keyboard-layout changes.
+- Handle rapid typing.
+- Handle key repeat.
+- Handle focus changes.
+- Handle interrupted input sequences.
+- Handle application switching.
+- Recover gracefully from failures.
+
+The low-level keyboard hook callback must not perform expensive dictionary searches, disk operations, GUI operations, logging operations, or other blocking work.
+
+Use a carefully designed separation between input capture, event processing, correction decisions, and text replacement.
+
+All event queues and buffers must have defined capacity limits and overflow behavior.
+
+Do not allow a slow component to indefinitely delay typing.
+
+## 7\. Text replacement subsystem
+
+Design a dedicated replacement engine independent of the spelling engine.
+
+Investigate all practical Windows-native replacement strategies.
+
+Evaluate:
+
+- Simulated keyboard input.
+- Unicode input injection.
+- Clipboard-assisted replacement.
+- Accessibility-based text replacement.
+- UI Automation where supported.
+- Other native text-input mechanisms.
+
+Do not assume any single replacement mechanism will work reliably in every application.
+
+### 7.1 Clipboard safety
+
+If clipboard-based replacement is used, it must have explicit protections against:
+
+- Concurrent user clipboard activity.
+- Clipboard managers.
+- Other applications modifying the clipboard.
+- Clipboard restoration races.
+- Delayed paste operations.
+- Clipboard format loss.
+- Large clipboard contents.
+- Multi-format clipboard data.
+- Interrupted replacement sequences.
+
+Preserve clipboard contents and supported formats as faithfully as possible.
+
+Never silently destroy clipboard contents.
+
+Prefer a replacement mechanism that does not touch the clipboard whenever a safe, supported alternative exists.
+
+### 7.2 Atomicity and stale-input protection
+
+A correction must only be applied if the text being replaced still corresponds to the input sequence that produced the correction decision.
+
+Account for:
+
+- The user continuing to type while a correction is being calculated.
+- The user pressing Backspace.
+- The user switching windows.
+- The user moving the caret.
+- The user selecting text.
+- The application changing focus.
+- The target control rejecting synthetic input.
+
+Use event sequence identifiers, timestamps, focus-context checks, and other suitable mechanisms.
+
+If the system cannot establish that a replacement is safe, abandon the correction without modifying the user's text.
+
+### 7.3 Undo functionality
+
+Implement immediate correction undo.
+
+The user should be able to press Backspace immediately after an automatic correction to restore the original text.
+
+Undo must:
+
+- Restore the exact original word.
+- Preserve the appropriate delimiter.
+- Work with punctuation.
+- Avoid creating infinite correction/undo loops.
+- Avoid undoing unrelated subsequent user input.
+- Be invalidated safely when the editing context changes.
+
+Consider a configurable keyboard shortcut and a tray-menu undo action where technically practical.
+
+---
+
+# PART IV — COMPATIBILITY AND SAFETY
+
+## 8\. Application compatibility profiles
+
+Do not claim universal compatibility without testing.
+
+Create an application compatibility subsystem.
+
+The application should be capable of identifying and configuring behavior for:
+
+- Web browsers.
+- Electron applications.
+- Microsoft Office.
+- Windows Notepad.
+- Chat applications.
+- Email applications.
+- Search fields.
+- Standard desktop applications.
+- Terminals.
+- Code editors.
+- Integrated development environments.
+- Remote desktop sessions.
+- Virtual machines.
+- Fullscreen games.
+- Password managers.
+- Administrative applications.
+- Secure input controls.
+
+Provide:
+
+- Global application exclusions.
+- User-defined executable exclusions.
+- Application-specific correction settings.
+- Application-specific suggestion settings.
+- Temporary pause for the current application.
+- Automatic suspension in unsupported contexts.
+
+### 8.1 Protected and sensitive input
+
+Never attempt autocorrection in password fields or other controls explicitly identified as secure.
+
+Do not retain sensitive text.
+
+Do not implement keylogging, full-text surveillance, or hidden collection of user input.
+
+The application must only retain the minimum transient information necessary to provide its correction functionality.
+
+Provide a prominent privacy explanation in the configuration interface.
+
+### 8.2 Administrative privilege boundaries
+
+Investigate how Windows integrity levels and User Account Control affect keyboard hooks and synthetic input.
+
+The application should operate without administrator privileges wherever possible.
+
+Do not request elevation unnecessarily.
+
+Document limitations when interacting with elevated applications.
+
+Never attempt to bypass Windows security boundaries.
+
+---
+
+# PART V — DICTIONARY AND USER CUSTOMIZATION
+
+## 9\. Dictionary architecture
+
+Implement a layered dictionary system.
+
+Recommended conceptual layers:
+
+1. Built-in common correction rules.
+2. Built-in general vocabulary.
+3. Optional language packs.
+4. User-added accepted words.
+5. User-defined correction rules.
+6. User-specific vocabulary.
+7. User-specific exceptions.
+8. Application-specific rules.
+
+The exact storage and loading strategy must be determined by the architect.
+
+The correction engine should support dictionary updates without requiring recompilation.
+
+### 9.1 Manual dictionary management
+
+Users must be able to:
+
+- Add words.
+- Remove words.
+- Edit words.
+- Add correction pairs.
+- Edit correction pairs.
+- Remove correction pairs.
+- Import word lists.
+- Export word lists.
+- Search dictionaries.
+- Filter entries.
+- Find duplicates.
+- Identify conflicting rules.
+- Enable or disable individual entries.
+- Bulk-edit entries.
+- Restore previous dictionary versions.
+
+Support intuitive text-based formats where appropriate.
+
+### 9.2 AI-assisted dictionary management
+
+Provide an optional integration interface for AI agents.
+
+An AI agent should be able to:
+
+- Inspect the existing dictionary.
+- Search for entries.
+- Add words.
+- Remove entries.
+- Add correction mappings.
+- Update correction mappings.
+- Identify duplicates.
+- Detect conflicts.
+- Validate proposed entries.
+- Export dictionary data.
+- Import validated dictionary data.
+- Obtain operation results.
+
+AI-generated changes must never bypass dictionary validation.
+
+Provide a preview/diff and transactional application mechanism.
+
+An AI agent must not be able to execute arbitrary commands, access unrelated files, or modify application binaries through the dictionary-management interface.
+
+### 9.3 Optional MCP server
+
+Investigate providing either a built-in MCP server or a separately packaged supporting MCP server.
+
+It must be:
+
+- Disabled by default.
+- Completely absent from normal runtime activity when disabled.
+- Started only after explicit user authorization.
+- Restricted to dictionary-management functionality.
+- Local-only by default.
+- Protected against unauthorized access.
+- Explicitly configurable.
+- Auditable.
+- Easy to disable.
+
+Most importantly, support a one-shot operation mode.
+
+The intended workflow is:
+
+1. The user enables AI dictionary access.
+2. The application starts the optional integration.
+3. The AI agent performs authorized dictionary operations.
+4. The user or agent finishes the operation.
+5. The integration shuts down completely.
+6. The application returns to its normal operating state.
+7. The integration remains disabled until the user explicitly enables it again.
+
+If the application is closed, the integration must also shut down.
+
+Do not leave orphaned processes, background listeners, or network endpoints running.
+
+---
+
+# PART VI — USER INTERFACE AND EXPERIENCE
+
+## 10\. Interface philosophy
+
+The application must be GUI-based by default.
+
+The interface should look and behave like a polished contemporary Windows desktop application.
+
+Avoid dated-looking dialogs, unnecessarily complicated settings pages, cluttered layouts, inconsistent controls, and confusing terminology.
+
+Research suitable Rust GUI frameworks and Windows-native approaches.
+
+Choose the framework based on:
+
+- Visual quality.
+- Native integration.
+- Startup overhead.
+- Runtime memory usage.
+- Rendering efficiency.
+- Accessibility.
+- DPI scaling.
+- High-refresh-rate display behavior.
+- Resizability.
+- Long-term maintainability.
+- Dependency footprint.
+
+The GUI must not compromise the lightweight background correction engine.
+
+Where practical, allow the configuration interface to be unloaded entirely while the background functionality remains active.
+
+## 11\. Main configuration interface
+
+Create a professional settings interface with logically organized navigation.
+
+Suggested sections:
+
+1. General.
+2. Autocorrection.
+3. Dictionary.
+4. Languages.
+5. Suggestions.
+6. Application exclusions.
+7. Keyboard shortcuts.
+8. Learning and personalization.
+9. Appearance.
+10. Startup and portability.
+11. Import and export.
+12. AI and MCP integration.
+13. Diagnostics.
+14. Advanced settings.
+15. About.
+
+Provide an Apply button.
+
+Changes should be staged until the user presses Apply.
+
+The application must validate proposed settings before committing them.
+
+Apply changes transactionally, and preserve the previous working configuration if application fails.
+
+Also provide:
+
+- Cancel.
+- Reset section.
+- Restore defaults.
+- Unsaved-change indication.
+- Confirmation for destructive operations.
+
+### 11.1 GUI interaction requirements
+
+Support:
+
+- Resizing.
+- Minimize.
+- Maximize where appropriate.
+- Close.
+- Dragging the window.
+- Responsive layouts.
+- High-DPI scaling.
+- Keyboard navigation.
+- Tooltips.
+- Accessible controls.
+- Scrollable sections.
+- Drag-and-drop where meaningful.
+- Proper focus behavior.
+- Consistent spacing and typography.
+
+Do not make controls overlap or become inaccessible at smaller window sizes.
+
+### 11.2 Optional suggestions interface
+
+The suggestion interface must be disabled by default.
+
+When enabled, it should:
+
+- Display relevant correction alternatives.
+- Appear near the caret when reliable positioning is available.
+- Remain unobtrusive.
+- Avoid obscuring important content.
+- Support keyboard navigation.
+- Allow dismissal.
+- Respect application exclusions.
+- Support configurable appearance and positioning.
+
+If caret positioning cannot be obtained reliably, use an appropriate fallback or do not display the popup.
+
+---
+
+# PART VII — SYSTEM TRAY AND APPLICATION LIFECYCLE
+
+## 12\. System-tray functionality
+
+The application must provide a proper Windows notification-area icon.
+
+It should normally remain hidden in the expanded notification area rather than occupying the visible taskbar.
+
+Provide a professionally designed application icon with appropriate visual states.
+
+Right-clicking the tray icon should provide:
+
+- Enable autocorrection.
+- Disable autocorrection.
+- Enable/disable suggestions.
+- Pause in current application.
+- Undo last correction, where available.
+- Open settings.
+- Open dictionary manager.
+- Diagnostics status.
+- Check application status.
+- Start with Windows.
+- Export configuration.
+- Exit.
+
+Use intuitive labels and clear status indicators.
+
+Left-click behavior should be configurable.
+
+## 13\. Complete shutdown and disable behavior
+
+Differentiate between:
+
+- Temporarily disabling autocorrection.
+- Pausing autocorrection in one application.
+- Disabling optional suggestions.
+- Exiting the application entirely.
+
+When autocorrection is disabled, it must stop processing input.
+
+When the application exits, all of the following must be released:
+
+- Keyboard hooks.
+- Worker threads.
+- Event queues.
+- File handles.
+- IPC endpoints.
+- Optional MCP processes.
+- GUI resources.
+- System-tray resources.
+- Other application-owned resources.
+
+No unnecessary background processes should remain.
+
+## 14\. Windows startup integration
+
+On first run, ask the user whether the application should start with Windows.
+
+Do not silently enable startup.
+
+If accepted:
+
+- Register a suitable Windows startup mechanism.
+- Ensure the correct executable path is used.
+- Handle paths containing spaces and non-ASCII characters.
+- Avoid duplicate registrations.
+- Detect an existing registration.
+- Support disabling startup.
+- Handle executable relocation.
+- Repair stale startup references where appropriate.
+
+Portable relocation requires special attention.
+
+If the application folder moves, the startup registration should be repaired on the next launch, with clear user feedback where necessary.
+
+Do not install a Windows service merely to achieve ordinary startup behavior.
+
+---
+
+# PART VIII — PORTABILITY AND FILE ORGANIZATION
+
+## 15\. Portable-first design
+
+The application must be capable of running without installation.
+
+The user should be able to:
+
+1. Extract the application folder.
+2. Run the executable.
+3. Configure it.
+4. Use it normally.
+5. Move the entire folder to another Windows system.
+6. Continue using the same configuration and dictionaries.
+
+All application-owned persistent data should reside next to the executable in an appropriately named directory when portable mode is enabled.
+
+Investigate the consequences of Windows folder permissions and ensure the application reports clearly when its chosen directory is not writable.
+
+Provide a fallback mode that does not silently violate the user's selected storage policy.
+
+### 15.1 Suggested directory structure
+
+The architect may refine this structure, but the resulting layout must remain straightforward and human-readable.
+
+```
+AutoCorrect/
+├── AutoCorrect.exe
+├── README.txt
+├── QuickStart.pdf
+├── UserGuide.pdf
+├── LICENSES/
+├── Config/
+│   ├── settings.json
+│   └── profiles/
+├── Dictionaries/
+│   ├── BuiltIn/
+│   ├── User/
+│   ├── Languages/
+│   └── Exceptions/
+├── Data/
+│   ├── Learning/
+│   └── History/
+├── Backups/
+├── Exports/
+├── Logs/
+└── Diagnostics/
+```
+
+Avoid creating unnecessary folders or files.
+
+The application should not scatter data across AppData, ProgramData, Documents, or unrelated directories when portable mode is selected.
+
+Explain any unavoidable Windows-managed registrations separately.
+
+### 15.2 Single-executable objective
+
+Aim for one primary executable containing:
+
+- Application logic.
+- GUI resources where practical.
+- Default dictionaries.
+- Default correction rules.
+- Required application resources.
+- Necessary static assets.
+
+User-customizable data may remain external.
+
+Do not embed data in a way that makes user updates require recompilation.
+
+Investigate the possibility of optional compressed embedded dictionaries that can be loaded efficiently.
+
+---
+
+# PART IX — IMPORT, EXPORT, ENCRYPTION, AND BACKUPS
+
+## 16\. Configuration transfer
+
+Users must be able to export and import:
+
+- General settings.
+- Correction settings.
+- User dictionaries.
+- Custom rules.
+- Exceptions.
+- Application exclusions.
+- Language preferences.
+- Personalization data, if enabled.
+- Keyboard shortcuts.
+- Appearance preferences.
+- Other user-configurable settings.
+
+Provide selective and complete exports.
+
+Import must support validation and preview before applying changes.
+
+Detect:
+
+- Duplicate entries.
+- Conflicting rules.
+- Incompatible schema versions.
+- Missing fields.
+- Unsupported features.
+- Corrupt files.
+
+Never blindly overwrite the user's current working configuration.
+
+## 17\. Optional encrypted exports
+
+Allow users to encrypt exports using a password.
+
+Encryption must be opt-in.
+
+Research current, well-established cryptographic standards and Rust implementations.
+
+Prefer authenticated encryption with a modern, appropriately reviewed algorithm, such as AES-256-GCM or ChaCha20-Poly1305, combined with a strong password-based key derivation function such as Argon2id.
+
+Use unique cryptographically secure salts and nonces as required by the chosen construction.
+
+The export format must include:
+
+- Version identifier.
+- KDF parameters.
+- Salt.
+- Nonce.
+- Ciphertext.
+- Authentication information.
+
+Validate all parameters before performing expensive operations.
+
+Never store the export password.
+
+Provide clear warnings that forgotten passwords cannot be recovered.
+
+## 18\. Backup and recovery
+
+Implement:
+
+- Automatic backups before configuration changes.
+- Backups before dictionary imports.
+- Backup rotation.
+- Manual backups.
+- Restore points.
+- Configuration validation.
+- Recovery from corrupted settings.
+- Recovery from interrupted updates.
+
+Use atomic file-writing and transactional replacement wherever appropriate.
+
+The application should never be left with partially written configuration files following an interrupted operation.
+
+---
+
+# PART X — COMMAND-LINE INTERFACE
+
+## 19\. CLI functionality
+
+Provide a fully functional command-line interface.
+
+The CLI should support the same core capabilities as the GUI, and additional automation-friendly functionality where practical.
+
+Potential commands:
+
+- Launch application.
+- Show status.
+- Enable/disable correction.
+- Enable/disable suggestions.
+- Inspect settings.
+- Validate settings.
+- Modify settings.
+- Add dictionary words.
+- Remove dictionary words.
+- Add correction rules.
+- Remove correction rules.
+- Search dictionaries.
+- Import/export dictionaries.
+- Import/export complete configurations.
+- Create backups.
+- Restore backups.
+- Validate exported files.
+- Manage optional MCP integration.
+- Generate diagnostic reports.
+- Run self-tests.
+- Display version and build information.
+
+Use structured output such as JSON where useful.
+
+Provide meaningful exit codes.
+
+Ensure that CLI modifications and GUI modifications use the same validation and configuration-management logic.
+
+Do not create two separate implementations of application functionality.
+
+---
+
+# PART XI — DIAGNOSTICS, LOGGING, AND PRIVACY
+
+## 20\. Optional diagnostic system
+
+Provide a comprehensive diagnostic and error-reporting subsystem.
+
+Diagnostics must be disabled by default.
+
+When enabled, collect only information necessary for troubleshooting.
+
+Potential diagnostic information:
+
+- Application startup failures.
+- Hook initialization failures.
+- Replacement failures.
+- Dictionary loading failures.
+- Configuration validation failures.
+- Unexpected exceptions or panics.
+- Thread termination.
+- Resource initialization failures.
+- Optional integration failures.
+- Performance measurements.
+- Application compatibility failures.
+
+Do not log full typed text, passwords, clipboard contents, or other sensitive content.
+
+Prefer structured event descriptions and anonymized metadata.
+
+The diagnostic interface should let users:
+
+- Enable/disable diagnostics.
+- View recent events.
+- Filter by severity.
+- Export diagnostic reports.
+- Clear diagnostic history.
+- Set retention limits.
+- Inspect the exact contents of an export before sharing it.
+
+Provide a separate crash-reporting policy.
+
+Never transmit diagnostic information automatically.
+
+No telemetry or external network communication should occur without explicit, informed consent.
+
+---
+
+# PART XII — PERFORMANCE AND RESOURCE REQUIREMENTS
+
+## 21\. Lightweight operation
+
+Resource efficiency is a primary requirement.
+
+The application should remain lightweight even when using a large dictionary.
+
+Investigate:
+
+- Lazy initialization.
+- Memory-mapped dictionaries.
+- Compact lookup structures.
+- Compressed resources.
+- Efficient Unicode handling.
+- Allocation minimization.
+- Bounded buffers.
+- Efficient event dispatch.
+- Background loading.
+- Incremental dictionary updates.
+- Caching.
+- Efficient candidate ranking.
+
+Do not load unnecessary language data.
+
+Do not perform expensive fuzzy searches on every keystroke.
+
+The correction engine should normally evaluate words only at appropriate boundaries or other specifically configured triggers.
+
+### 21.1 Proposed performance targets
+
+Treat these as initial engineering targets, to be validated against actual Windows systems and revised with evidence.
+
+| Metric | Initial target |
+| --- | --- |
+| Idle CPU | Effectively 0%, excluding brief scheduled maintenance |
+| Idle memory | Target 15–30 MB |
+| Normal active memory | Target below 50 MB for the default English configuration |
+| Additional languages | Loaded only when needed |
+| Common correction lookup | Target below 1 ms |
+| Correction decision latency | Target below 5 ms at the 95th percentile |
+| Background typing interference | No perceptible delay |
+| Idle disk activity | Essentially none |
+| External network traffic | None by default |
+| Startup registration | No elevated privileges required |
+
+Measure both cold and warm startup.
+
+Clearly distinguish the GUI-open state from the ordinary tray-only state.
+
+Measure resource usage on real Windows systems, not solely through theoretical calculations.
+
+If a target cannot be achieved without compromising correctness, document the trade-off and propose a justified alternative.
+
+---
+
+# PART XIII — ADDITIONAL FEATURES TO INVESTIGATE
+
+## 22\. Long-term user experience improvements
+
+Evaluate the usefulness, cost, and implementation complexity of the following enhancements.
+
+Do not implement every idea automatically. Recommend a sensible phased roadmap.
+
+### 22.1 User vocabulary learning
+
+Allow users to add unfamiliar words to their personal dictionary.
+
+An unknown word could be marked as accepted after repeated manual use, subject to conservative configurable thresholds.
+
+Provide the ability to review and remove learned entries.
+
+Learning should be local-only and independently switchable.
+
+Never learn from password fields or excluded applications.
+
+### 22.2 Personal correction history
+
+Consider an optional, privacy-preserving history of corrections.
+
+Users could:
+
+- Review recent corrections.
+- Undo mistakes.
+- Mark a correction as incorrect.
+- Add an exception.
+- Disable a problematic rule.
+- Restore original spelling.
+
+Store only the minimum information needed, and make retention configurable.
+
+### 22.3 Feedback-driven correction
+
+When a user repeatedly rejects a particular correction, the system should consider reducing that rule's confidence for that user.
+
+Provide explainable behavior and a way to reset personalization.
+
+Do not let one accidental rejection permanently corrupt the global dictionary.
+
+### 22.4 Multiple languages
+
+Design the architecture to support multiple language packs.
+
+Investigate automatic language identification, but keep it conservative and configurable.
+
+Allow users to specify preferred languages.
+
+Handle multilingual sentences without incorrectly treating foreign-language words as misspellings.
+
+### 22.5 Language-layout assistance
+
+Consider optional detection of typing with an incorrect keyboard layout.
+
+This feature must be disabled by default until its reliability is established.
+
+It must not automatically transform ambiguous words.
+
+### 22.6 Smart punctuation
+
+Consider optional:
+
+- Apostrophe corrections.
+- Typographic quotation marks.
+- Dash handling.
+- Ellipsis handling.
+- Spacing around punctuation.
+- Capitalization after sentence-ending punctuation.
+
+Keep these separate from spelling correction.
+
+### 22.7 Rule management improvements
+
+Consider:
+
+- Rule categories.
+- Rule tags.
+- Rule priorities.
+- Rule conflicts.
+- Rule testing.
+- Rule import/export.
+- Rule versioning.
+- Rule provenance.
+- Rule explanations.
+
+### 22.8 Safe update mechanism
+
+Consider an optional update checker.
+
+Updates must never be downloaded or installed silently.
+
+Verify update signatures and integrity.
+
+Provide rollback and retain the previous working executable until the new version is verified.
+
+The update mechanism must not compromise portable behavior.
+
+### 22.9 Configuration profiles
+
+Allow users to create different profiles, such as:
+
+- General typing.
+- Professional writing.
+- Programming.
+- Casual messaging.
+- Multilingual typing.
+
+Profiles must not automatically override application-specific safety exclusions.
+
+---
+
+# PART XIV — SECURITY AND SOFTWARE SUPPLY CHAIN
+
+## 23\. Security requirements
+
+Perform a dedicated security review.
+
+Investigate:
+
+- Keyboard-hook permissions.
+- Input injection risks.
+- Local IPC security.
+- MCP authorization.
+- Configuration-file manipulation.
+- Malformed dictionary files.
+- Malicious import files.
+- Archive extraction vulnerabilities.
+- Path traversal.
+- DLL loading behavior.
+- Update integrity.
+- Cryptographic implementation.
+- Dependency vulnerabilities.
+- Build reproducibility.
+- Release signing.
+
+Treat imported files as untrusted.
+
+Validate all input.
+
+Apply resource limits to parsing and import operations.
+
+Avoid unsafe Rust unless strictly necessary and independently justified.
+
+Every use of unsafe code must be documented, narrowly scoped, and reviewed by an independent agent.
+
+Maintain a software bill of materials and third-party license inventory.
+
+Never redistribute external dictionaries, datasets, or code without verifying their licenses and redistribution permissions.
+
+The final application must include appropriate attribution and license notices.
+
+---
+
+# PART XV — ENGINEERING ARCHITECTURE AND MODULE BOUNDARIES
+
+## 24\. Recommended architectural separation
+
+Design a modular architecture with clearly defined responsibilities.
+
+Consider these major subsystems:
+
+1. Core application lifecycle.
+2. Keyboard input monitoring.
+3. Input-event normalization.
+4. Word-boundary detection.
+5. Correction engine.
+6. Dictionary engine.
+7. Confidence and candidate ranking.
+8. Text replacement engine.
+9. Undo manager.
+10. Application compatibility manager.
+11. Configuration manager.
+12. Dictionary management.
+13. Personalization subsystem.
+14. GUI.
+15. System tray.
+16. CLI.
+17. Startup integration.
+18. Import/export subsystem.
+19. Encryption subsystem.
+20. Diagnostics.
+21. Optional MCP integration.
+22. Backup and recovery.
+23. Update subsystem.
+
+The architecture must define:
+
+- Component responsibilities.
+- Public interfaces.
+- Data structures.
+- Ownership boundaries.
+- Threading model.
+- Synchronization model.
+- Event flow.
+- Error propagation.
+- Configuration reload behavior.
+- Shutdown behavior.
+
+The core correction engine should be testable independently of Windows.
+
+The Windows integration layer should be isolated from dictionary and correction logic.
+
+The GUI must not become a dependency of the correction engine.
+
+The CLI and GUI must share the same underlying application services.
+
+## 25\. Interface contracts
+
+Before implementation begins, define exact interfaces between modules.
+
+For every interface, specify:
+
+- Inputs.
+- Outputs.
+- Error types.
+- Ownership rules.
+- Thread-safety guarantees.
+- Lifetime requirements.
+- Synchronization requirements.
+- Performance expectations.
+- Failure behavior.
+
+No implementation agent should independently invent shared data structures or public interfaces.
+
+Shared interfaces must be approved by the architecture/integration authority before parallel development begins.
+
+---
+
+# PART XVI — MULTI-AGENT IMPLEMENTATION STRATEGY
+
+## 26\. Overall orchestration philosophy
+
+Claude Sonnet 4.6 must act as the technical project manager, principal integration engineer, and final implementation authority.
+
+Gemini Hydrogen High subagents should perform clearly bounded implementation, testing, research, integration, and auditing assignments.
+
+The objective is not to maximize the number of agents.
+
+The objective is to minimize duplicated work, integration conflicts, unreviewed assumptions, and defects while conserving Sonnet's context and usage.
+
+Use subagents for independent, well-defined tasks.
+
+Keep Sonnet responsible for architecture enforcement, integration decisions, prioritization, and final acceptance.
+
+Do not allow every subagent to modify the entire codebase.
+
+### 26.1 Required agent roles
+
+Create specialized agents with narrowly defined responsibilities.
+
+**Agent A — Architecture and interface specialist**
+
+- Reviews the approved architecture.
+- Defines module contracts.
+- Maintains interface documentation.
+- Identifies coupling.
+- Reviews architectural consistency.
+
+**Agent B — Windows input specialist**
+
+- Implements keyboard monitoring.
+- Handles input-event normalization.
+- Implements word-boundary tracking.
+- Handles Windows input edge cases.
+
+**Agent C — Correction-engine specialist**
+
+- Implements deterministic correction.
+- Implements fuzzy matching.
+- Implements candidate ranking.
+- Implements confidence decisions.
+- Maintains correction-engine unit tests.
+
+**Agent D — Dictionary specialist**
+
+- Implements dictionary loading.
+- Implements efficient lookup structures.
+- Implements dictionary validation.
+- Implements user dictionary management.
+- Handles data versioning.
+
+**Agent E — Text-replacement specialist**
+
+- Implements safe text replacement.
+- Handles clipboard preservation if required.
+- Implements replacement validation.
+- Implements correction undo.
+- Tests focus and concurrency scenarios.
+
+**Agent F — GUI specialist**
+
+- Implements the graphical interface.
+- Implements settings pages.
+- Implements suggestions.
+- Implements drag-and-drop.
+- Implements responsive layouts.
+- Maintains GUI tests.
+
+**Agent G — Windows lifecycle specialist**
+
+- Implements tray functionality.
+- Implements startup registration.
+- Implements application enable/disable.
+- Implements complete shutdown.
+- Handles process lifecycle.
+
+**Agent H — Configuration and portability specialist**
+
+- Implements settings storage.
+- Implements portable directory handling.
+- Implements import/export.
+- Implements backup and recovery.
+- Implements configuration validation.
+
+**Agent I — CLI and automation specialist**
+
+- Implements CLI commands.
+- Implements structured output.
+- Ensures GUI/CLI service parity.
+- Implements automation-friendly operations.
+
+**Agent J — Security and privacy specialist**
+
+- Reviews data handling.
+- Reviews unsafe Rust.
+- Reviews imports and exports.
+- Reviews MCP access controls.
+- Reviews cryptographic implementation.
+- Identifies security weaknesses.
+
+**Agent K — Performance specialist**
+
+- Establishes benchmarks.
+- Measures memory and CPU.
+- Profiles startup.
+- Profiles dictionary operations.
+- Identifies bottlenecks.
+- Verifies performance regressions.
+
+**Agent L — Integration specialist**
+
+- Integrates independently implemented modules.
+- Checks interface compliance.
+- Resolves integration defects.
+- Runs integration tests.
+- Maintains a working build.
+
+**Agent M — Independent test specialist**
+
+- Creates tests independently of implementation.
+- Designs adversarial test cases.
+- Performs regression testing.
+- Tests edge cases.
+- Reports reproducible failures.
+
+**Agent N — Compatibility specialist**
+
+- Tests different application types.
+- Identifies unsupported environments.
+- Verifies exclusions.
+- Tests elevated and non-elevated contexts.
+- Documents compatibility boundaries.
+
+**Agent O — Documentation specialist**
+
+- Creates the user guide.
+- Creates the quickstart guide.
+- Creates troubleshooting documentation.
+- Documents CLI usage.
+- Documents privacy and security.
+- Maintains release documentation.
+
+Additional agents may be introduced when a genuinely independent area of work warrants them.
+
+### 26.2 Mandatory task assignment format
+
+Every subagent assignment must contain:
+
+1. Agent identifier.
+2. Objective.
+3. Exact scope.
+4. Explicit exclusions.
+5. Required inputs.
+6. Expected outputs.
+7. Files it may create or modify.
+8. Files it must not modify.
+9. Approved interfaces.
+10. Required tests.
+11. Acceptance criteria.
+12. Known dependencies.
+13. Reporting format.
+14. Definition of completion.
+
+Do not issue vague assignments such as "build the autocorrect engine."
+
+Instead, assign bounded deliverables with exact contracts.
+
+### 26.3 File ownership and integration boundaries
+
+Maintain an explicit file ownership matrix.
+
+Two implementation agents must not independently modify the same shared files unless Sonnet explicitly authorizes coordinated work.
+
+Use separate branches, worktrees, or isolated working directories where available.
+
+Shared interfaces must be stabilized before dependent implementation begins.
+
+Require agents to report:
+
+- Files changed.
+- Design decisions.
+- Tests executed.
+- Test results.
+- Known limitations.
+- Unresolved issues.
+- Dependencies introduced.
+
+Every deliverable must include reproducible build and test instructions.
+
+---
+
+# PART XVII — INDEPENDENT AUDITING AND CROSS-VALIDATION
+
+## 27\. Auditing must be independent
+
+Do not allow the same agent to be the sole implementer and final reviewer of a component.
+
+Each substantial component must receive at least two independent reviews:
+
+1. A functionality and correctness review.
+2. A reliability, security, or integration review appropriate to that component.
+
+For critical components, use three independent review perspectives.
+
+These should include:
+
+- Code-level review.
+- Behavioral testing.
+- Adversarial edge-case review.
+
+Reviewers must examine the actual implementation, not simply accept the implementer's claims.
+
+### 27.1 Cross-component audit matrix
+
+Establish explicit audit relationships.
+
+Examples:
+
+- Keyboard input: reviewed by Windows specialist, security specialist, and independent test specialist.
+- Correction engine: reviewed by dictionary specialist, independent test specialist, and integration specialist.
+- Text replacement: reviewed by Windows specialist, security specialist, and independent test specialist.
+- GUI: reviewed by GUI specialist, compatibility specialist, and UX-focused reviewer.
+- Configuration: reviewed by portability specialist, security specialist, and independent test specialist.
+- MCP: reviewed by security specialist, integration specialist, and independent test specialist.
+- CLI: reviewed by automation specialist, configuration specialist, and independent test specialist.
+
+Reviewers should have different responsibilities and should not simply repeat the implementer's testing.
+
+### 27.2 Defect classification
+
+Use a common severity classification:
+
+- Critical: data loss, security compromise, system instability, or fundamental application failure.
+- High: incorrect text modification, major malfunction, or broken core functionality.
+- Medium: significant feature failure or reproducible compatibility defect.
+- Low: minor defect with a safe workaround.
+- Cosmetic: visual or documentation issue.
+
+No unresolved critical or high-severity defect may pass a release gate.
+
+---
+
+# PART XVIII — TESTING AND REAL-WORLD SIMULATION
+
+## 28\. Testing philosophy
+
+Testing must begin before substantial implementation.
+
+Every component must have its own tests before integration.
+
+Every integration must trigger new tests.
+
+Every defect must result in a regression test.
+
+The application must be tested under realistic typing conditions rather than only through artificial unit-test inputs.
+
+### 28.1 Unit testing
+
+Test every independently testable component.
+
+Examples:
+
+- Word tokenization.
+- Unicode handling.
+- Dictionary lookups.
+- Case preservation.
+- Correction confidence.
+- Rule precedence.
+- Exception handling.
+- Candidate ranking.
+- Configuration parsing.
+- Serialization.
+- Encryption.
+- Import validation.
+- Undo behavior.
+- Event sequencing.
+
+### 28.2 Property-based testing
+
+Use generated inputs to identify unexpected behavior.
+
+Test invariants such as:
+
+- Accepted dictionary words are not automatically changed without an explicit applicable rule.
+- Excluded applications never receive automatic corrections.
+- Low-confidence candidates remain untouched.
+- Case preservation is deterministic.
+- Invalid imports never partially overwrite valid user data.
+- Configuration serialization and deserialization preserve supported settings.
+- Undo restores the original text.
+- A stale correction decision never modifies a different input sequence.
+
+### 28.3 Fuzz testing
+
+Fuzz:
+
+- Dictionary parsers.
+- Import/export parsers.
+- Configuration parsers.
+- Unicode input.
+- Rule matching.
+- Candidate ranking.
+- IPC messages.
+- MCP requests.
+- Archive handling.
+
+The application must fail safely when receiving malformed or oversized data.
+
+### 28.4 Concurrency and race-condition testing
+
+This is mandatory.
+
+Test:
+
+- Rapid consecutive typing.
+- Multiple rapid correction triggers.
+- Backspace during correction.
+- Clipboard changes during replacement.
+- Focus switching during correction.
+- Window switching during processing.
+- Concurrent settings changes.
+- Dictionary updates during lookups.
+- Shutdown during active correction.
+- Shutdown during dictionary import.
+- GUI closure while the engine remains active.
+- Optional MCP shutdown during active operations.
+- Simultaneous CLI and GUI configuration changes.
+
+Use deterministic synchronization tests where possible.
+
+Run stress tests with randomized event timing.
+
+### 28.5 Real-world application testing
+
+Establish a repeatable Windows test matrix covering:
+
+- Notepad.
+- Microsoft Word.
+- Web browsers.
+- Web-based text editors.
+- Messaging applications.
+- Email clients.
+- Electron applications.
+- Search fields.
+- Standard Win32 applications.
+- Windows Terminal.
+- PowerShell.
+- Command Prompt.
+- Code editors.
+- Remote desktop.
+- Elevated applications.
+- Password fields.
+- Fullscreen applications.
+
+Document successful, partially supported, and unsupported environments separately.
+
+### 28.6 Long-duration testing
+
+Run extended tests to detect:
+
+- Memory leaks.
+- Resource leaks.
+- Increasing memory usage.
+- Stuck hooks.
+- Stale event queues.
+- Unexpected CPU consumption.
+- Dictionary corruption.
+- Thread failures.
+- Clipboard interference.
+- Startup instability.
+
+Test repeated application startup and shutdown.
+
+### 28.7 User-experience simulation
+
+Create realistic typing datasets and test scenarios.
+
+Include:
+
+- Normal English typing.
+- Frequent typographical errors.
+- Rapid typing.
+- Mixed capitalization.
+- Abbreviations.
+- Proper nouns.
+- Slang.
+- URLs.
+- Email addresses.
+- File paths.
+- Source code.
+- Numbers.
+- Technical vocabulary.
+- Multiple languages.
+- Accented words.
+- Punctuation-heavy text.
+- Deliberately ambiguous words.
+
+Measure:
+
+- Correct correction rate.
+- False-positive rate.
+- Missed correction rate.
+- Undo success rate.
+- Replacement failure rate.
+- Input latency.
+- CPU usage.
+- Memory usage.
+
+Do not optimize solely for the number of corrected mistakes.
+
+False positives must receive especially strong attention.
+
+### 28.8 Regression testing
+
+Maintain a permanent regression suite.
+
+Every confirmed defect must be converted into a reproducible test.
+
+The complete regression suite must run after every significant integration or correction-engine change.
+
+---
+
+# PART XIX — IMPLEMENTATION PHASES AND QUALITY GATES
+
+## 29\. Required development sequence
+
+The implementation plan must use gated phases.
+
+### Phase 0 — Research and architecture
+
+Deliverables:
+
+- Research comparison.
+- Product requirements.
+- Architecture.
+- Module boundaries.
+- Interface contracts.
+- Threat model.
+- Compatibility plan.
+- Data model.
+- Test strategy.
+- Dependency inventory.
+
+Gate: architecture and interfaces independently reviewed and approved.
+
+### Phase 1 — Core correction engine
+
+Deliverables:
+
+- Dictionary engine.
+- Explicit correction rules.
+- Tokenization.
+- Confidence system.
+- Case preservation.
+- Fuzzy matching.
+- Unit and property tests.
+
+Gate: deterministic correction behavior validated independently.
+
+### Phase 2 — Windows input integration
+
+Deliverables:
+
+- Keyboard monitoring.
+- Input normalization.
+- Word-boundary detection.
+- Event processing.
+- Compatibility checks.
+
+Gate: no blocking input callback, bounded processing, and verified event handling.
+
+### Phase 3 — Safe text replacement
+
+Deliverables:
+
+- Replacement abstraction.
+- Focus and sequence validation.
+- Clipboard safety where applicable.
+- Undo functionality.
+- Replacement tests.
+
+Gate: no known data-loss or stale-replacement defect.
+
+### Phase 4 — Background application and tray
+
+Deliverables:
+
+- Application lifecycle.
+- System tray.
+- Enable/disable behavior.
+- Shutdown.
+- Startup integration.
+
+Gate: repeated startup, shutdown, and relocation tests pass.
+
+### Phase 5 — GUI and configuration
+
+Deliverables:
+
+- Main settings interface.
+- Dictionary management.
+- Configuration validation.
+- Apply workflow.
+- Suggestions interface.
+
+Gate: UI tests, usability review, and configuration persistence tests pass.
+
+### Phase 6 — CLI and portability
+
+Deliverables:
+
+- CLI.
+- Portable storage.
+- Import/export.
+- Backups.
+- Recovery.
+
+Gate: GUI and CLI parity verified.
+
+### Phase 7 — Advanced integrations
+
+Deliverables:
+
+- Optional MCP.
+- AI dictionary management.
+- Personalization.
+- Diagnostics.
+- Optional language packs.
+
+Gate: disabled integrations have no unwanted runtime footprint and security review passes.
+
+### Phase 8 — Comprehensive integration and hardening
+
+Deliverables:
+
+- Complete integrated application.
+- Regression suite.
+- Stress testing.
+- Security audit.
+- Compatibility audit.
+- Performance audit.
+- Documentation.
+
+Gate: no unresolved critical or high-severity defects.
+
+### Phase 9 — Release candidate
+
+Deliverables:
+
+- Optimized release executable.
+- Release manifest.
+- Documentation.
+- License inventory.
+- Test reports.
+- Known limitations.
+- Clean portable package.
+
+Gate: independent final acceptance review.
+
+---
+
+# PART XX — SONNET 4.6 IMPLEMENTATION AND ITERATION PROTOCOL
+
+## 30\. Handoff from Opus to Sonnet
+
+The final Opus deliverable must be sufficient for Sonnet to begin implementation without needing to reconstruct the project's architecture or infer major requirements.
+
+Provide:
+
+1. Master engineering specification.
+2. Approved architecture.
+3. Module dependency diagram.
+4. Data-flow diagrams.
+5. Threading and synchronization design.
+6. Interface contracts.
+7. File ownership matrix.
+8. Agent assignment instructions.
+9. Integration sequence.
+10. Test plan.
+11. Acceptance criteria.
+12. Risk register.
+13. Dependency and license inventory.
+14. Build instructions.
+15. Release checklist.
+
+Identify unresolved decisions explicitly.
+
+Do not disguise assumptions as established facts.
+
+## 31\. Sonnet's responsibilities
+
+Sonnet must treat the Opus document as the authoritative starting specification.
+
+It must not blindly trust generated code or agent completion reports.
+
+For each development task:
+
+1. Select the appropriate specialized subagent.
+2. Provide its bounded assignment.
+3. Provide approved interfaces.
+4. Obtain the implementation deliverable.
+5. Obtain build and test evidence.
+6. Assign independent reviewers.
+7. Resolve reported defects.
+8. Integrate only after acceptance.
+9. Run the appropriate regression suite.
+10. Record the resulting status.
+
+Sonnet must maintain a central project state containing:
+
+- Completed tasks.
+- Pending tasks.
+- Blocked tasks.
+- Open defects.
+- Resolved defects.
+- Test results.
+- Integration status.
+- Agent assignments.
+- Interface versions.
+- Performance results.
+- Security findings.
+
+Use concise reports rather than repeatedly requesting agents to restate the entire project.
+
+## 32\. Iterative debugging procedure
+
+When a defect is discovered:
+
+1. Reproduce it.
+2. Preserve the reproduction case.
+3. Identify the responsible subsystem.
+4. Assign an appropriate debugging specialist.
+5. Obtain an independent diagnosis.
+6. Determine the root cause.
+7. Implement the smallest safe correction.
+8. Add a regression test.
+9. Run component tests.
+10. Run integration tests.
+11. Run related concurrency and compatibility tests.
+12. Obtain independent verification.
+13. Merge the correction only after passing the relevant gates.
+
+Do not permit agents to make unrelated speculative changes while fixing a defect.
+
+If the root cause is architectural, stop and revise the relevant architecture or interface contract before continuing.
+
+## 33\. Final Sonnet audit
+
+Once the integrated source code is complete, Sonnet must conduct another independent audit of the entire application.
+
+This must include:
+
+- Architectural compliance.
+- Source-code review.
+- Memory-safety review.
+- Unsafe Rust review.
+- Input-handling review.
+- Replacement correctness.
+- Race-condition analysis.
+- Deadlock analysis.
+- Resource-lifecycle review.
+- Error-handling review.
+- Security review.
+- Privacy review.
+- Performance review.
+- UI/UX review.
+- Portability review.
+- CLI/GUI parity.
+- Documentation review.
+- Dependency and licensing review.
+
+Sonnet must use subagents to independently investigate different areas and then reconcile their findings.
+
+Where auditors disagree, investigate the underlying evidence rather than automatically accepting the majority opinion.
+
+Continue the implementation and audit cycle until all release criteria are satisfied.
+
+---
+
+# PART XXI — RELEASE ACCEPTANCE CRITERIA
+
+## 34\. Mandatory conditions before presenting the first GUI build
+
+The first user-facing GUI build should already be a substantially complete, integrated, tested application rather than a barely functional prototype.
+
+The following must be operational:
+
+- System-wide automatic correction.
+- Reliable correction confidence.
+- User dictionary management.
+- Correction-rule management.
+- Case preservation.
+- Punctuation preservation.
+- Immediate undo.
+- Safe replacement.
+- Application exclusions.
+- Password-field protection.
+- System-tray controls.
+- Complete disable and exit.
+- Configuration interface.
+- Apply and cancel workflows.
+- Portable operation.
+- Windows startup option.
+- Import/export.
+- Basic backup and recovery.
+- CLI functionality.
+- Error handling.
+- User documentation.
+- Quickstart guide.
+
+Optional suggestions and MCP functionality may be delivered separately if necessary, but their architecture and integration boundaries must already be established.
+
+## 35\. Release quality requirements
+
+Before a release candidate is approved:
+
+- All mandatory features must pass their acceptance tests.
+- No known critical or high-severity defects may remain.
+- No unresolved data-loss defect may remain.
+- No known race condition that can cause incorrect text modification may remain.
+- No known deadlock or uncontrolled resource leak may remain.
+- All supported configurations must pass regression testing.
+- All imported data must be validated.
+- All persistent configuration changes must be recoverable.
+- No sensitive typing content may be logged.
+- Disabled optional components must remain inactive.
+- Performance must meet approved targets or have formally documented exceptions.
+- Independent auditors must sign off on their assigned components.
+
+Do not claim that the application is mathematically guaranteed to contain zero bugs or race conditions.
+
+Instead, provide measurable evidence of reliability, coverage, testing, and remaining risk.
+
+The goal is to reduce defects as far as reasonably achievable through rigorous engineering.
+
+## 36\. First-user-build quality philosophy
+
+The first build presented to the user should already have undergone extensive internal testing.
+
+The user should primarily be evaluating usability, visual preferences, and genuine real-world compatibility—not discovering basic architectural defects or elementary implementation mistakes.
+
+Expected user feedback should ideally be limited to:
+
+- Minor visual adjustments.
+- Preference changes.
+- Additional correction rules.
+- Optional functionality.
+- Rare compatibility issues.
+- Refinements that cannot be established reliably without the user's actual environment.
+
+Do not knowingly defer essential reliability work until after the first GUI build.
+
+---
+
+# PART XXII — DOCUMENTATION AND HANDOVER
+
+## 37\. Required documentation
+
+Produce a comprehensive user guide covering:
+
+- Installation-free portable usage.
+- First-run configuration.
+- Windows startup.
+- System-tray controls.
+- Enabling and disabling correction.
+- Dictionary management.
+- Correction-rule management.
+- Suggestion settings.
+- Application exclusions.
+- CLI usage.
+- Import/export.
+- Encrypted exports.
+- Backup and recovery.
+- AI/MCP integration.
+- Diagnostics.
+- Troubleshooting.
+- Uninstallation and complete removal.
+- Privacy and security.
+
+Also create a short quickstart guide.
+
+It should explain how to:
+
+1. Extract the application.
+2. Launch it.
+3. Configure startup.
+4. Enable autocorrection.
+5. Add a custom correction.
+6. Open the settings interface.
+7. Exit the application.
+
+Include troubleshooting for the most common problems.
+
+Provide useful tooltips throughout the GUI.
+
+Every setting should explain what it does, what changing it affects, and any relevant limitations.
+
+---
+
+# PART XXIII — REQUIRED FINAL OUTPUT FROM OPUS 4.6
+
+## 38\. Deliverables
+
+Your final response must contain the following distinct deliverables.
+
+**Deliverable 1 — Research report**
+
+Detailed findings from all five references, including comparison matrices, unique features, weaknesses, licensing considerations, and recommended adaptations.
+
+**Deliverable 2 — Product requirements specification**
+
+A complete functional and non-functional requirements document.
+
+**Deliverable 3 — Technical architecture**
+
+Detailed architecture, module responsibilities, data flow, threading, synchronization, and lifecycle design.
+
+**Deliverable 4 — Technology selection report**
+
+Rust libraries, Windows APIs, GUI framework, data structures, storage formats, testing tools, and cryptographic choices, each with justification and alternatives.
+
+**Deliverable 5 — Agent orchestration plan**
+
+A complete Gemini Hydrogen High subagent workforce plan with task boundaries, dependencies, ownership, deliverables, and audit responsibilities.
+
+**Deliverable 6 — Implementation roadmap**
+
+An ordered, dependency-aware sequence of implementation tasks and quality gates.
+
+**Deliverable 7 — Testing and verification plan**
+
+Unit, integration, property-based, fuzz, concurrency, stress, compatibility, performance, security, and regression testing.
+
+**Deliverable 8 — Acceptance criteria**
+
+Measurable completion requirements for each component and the integrated application.
+
+**Deliverable 9 — Risk register**
+
+Potential failure modes, severity, probability, mitigations, detection methods, and fallback behavior.
+
+**Deliverable 10 — Sonnet handoff package**
+
+A concise but comprehensive implementation handoff that Claude Sonnet 4.6 can use as its execution blueprint.
+
+## 39\. Final instructions
+
+Be exceptionally thorough.
+
+Do not omit important engineering considerations merely because the application appears small.
+
+A system-wide autocorrect application interacts with one of the most sensitive and frequently used parts of a computer: its text-input pipeline.
+
+Reliability, safety, compatibility, and low resource consumption are therefore fundamental requirements.
+
+Challenge questionable assumptions.
+
+Identify requirements that conflict with each other.
+
+Recommend superior alternatives where appropriate.
+
+Distinguish mandatory functionality from optional enhancements.
+
+Identify features that should be postponed until the core system is proven reliable.
+
+Do not overengineer the application.
+
+Do not introduce dependencies without justification.
+
+Do not invent capabilities of Windows APIs or Rust libraries.
+
+Verify current technical documentation for important implementation decisions.
+
+Do not claim that a feature is universally compatible without evidence.
+
+The final output must be detailed enough that Claude Sonnet 4.6 can coordinate implementation with minimal architectural guesswork, minimal repeated research, and minimal unnecessary consumption of its own context and usage.
+
+**The ultimate objective is to deliver a polished, genuinely lightweight, reliable, portable, professional-grade Windows autocorrection application whose first user-facing build is already exceptionally mature.**
+
+## Additional recommendations I would strongly consider
+
+These are improvements I'd prioritize beyond your original requirements.
+
+### 1. Correction transparency and per-rule controls
+
+Every correction should be explainable.
+
+For example, users should be able to inspect:
+
+- What was corrected.
+- Which dictionary rule caused it.
+- Whether it was an explicit mapping or fuzzy match.
+- Why the engine considered it sufficiently confident.
+- How to prevent that correction in the future.
+
+This makes correcting mistakes much easier without requiring users to understand the underlying engine.
+
+### 2. A dedicated correction laboratory
+
+Strong recommendationAdd a testing area inside the GUI where users can enter text and see how the engine would process it.
+
+Include:
+
+- Original text.
+- Proposed corrected text.
+- Highlighted changes.
+- Applied dictionary rules.
+- Confidence levels.
+- Explanations for ignored words.
+- Ability to test custom rules before saving them.
+
+This is especially useful when users import large dictionaries or AI-generated correction mappings.
+
+### 3. A correction rule conflict detector
+
+Two dictionaries can contain contradictory rules.
+
+For example:
+
+- `teh` → `the`
+- `teh` → `ten`
+
+Rather than silently choosing one, identify the conflict and let the user decide.
+
+Also detect circular mappings, duplicate entries, rules that shadow other rules, and potentially destructive transformations.
+
+### 4. Application-specific profiles
+
+This could be particularly useful:
+
+| Application category | Suggested behavior |
+| --- | --- |
+| Browsers | Full autocorrection |
+| Messaging | Full autocorrection |
+| Word processors | Full autocorrection |
+| Programming editors | Disabled by default |
+| Terminals | Disabled by default |
+| Password managers | Always excluded |
+| Remote desktop | Conservative or disabled |
+| Games | Disabled by default |
+
+Allow users to override these defaults.
+
+### 5. Portable installation identity and relocation
+
+One subtle issue: portable storage and Windows startup registration are not inherently the same thing.
+
+If a user moves the application folder, a startup shortcut pointing to its previous location becomes invalid.
+
+Implement a relocation-detection and startup-registration repair mechanism.
+
+Also provide an explicit portable mode that never silently moves configuration into AppData.
+
+### 6. A self-diagnostic mode
+
+Allow users to run a diagnostic test that checks:
+
+- Keyboard-hook initialization.
+- Input-event processing.
+- Dictionary integrity.
+- Configuration validity.
+- Replacement functionality.
+- Startup registration.
+- File permissions.
+- Tray functionality.
+- Optional integration status.
+
+Produce a human-readable diagnostic report without collecting typed content.
+
+### 7. A dedicated benchmark suite
+
+Create a repeatable benchmark executable or CLI command.
+
+It should measure:
+
+- Dictionary initialization time.
+- Dictionary memory consumption.
+- Lookup speed.
+- Fuzzy matching speed.
+- Correction decision latency.
+- Configuration loading.
+- GUI startup.
+- Background idle resource consumption.
+
+This prevents future feature additions from gradually making the application heavier.
+
+### 8. A golden test corpus
+
+Maintain a permanent collection of thousands of carefully reviewed examples containing:
+
+- Correct words that must never change.
+- Common misspellings.
+- Ambiguous words.
+- Proper nouns.
+- Acronyms.
+- URLs.
+- File paths.
+- Programming syntax.
+- Mixed-language text.
+- Unicode edge cases.
+
+This is particularly valuable for preventing regressions when the dictionary or correction algorithm changes.
+
+## Important architectural decisions I would enforce
+
+There are three areas where I would be especially strict.
+
+CriticalClipboard and text replacement
+
+Never assume that saving and restoring the clipboard makes clipboard-based replacement race-free. A user or another application may modify it during the operation. Prefer non-clipboard replacement where reliable, and use strict safeguards and fail-safe behavior otherwise.ImportantFalse-positive prevention
+
+A correction engine should be conservative. Incorrectly modifying a correctly spelled word can be more damaging than missing a typo. Explicit correction rules, known-word protection, contextual ranking, and confidence thresholds should work together.ImportantAgent coordination
+
+Do not let subagents independently invent interfaces or edit shared files. Establish contracts first, assign ownership, require independent audits, and make integration conditional on reproducible test evidence.
+
+## One further suggestion: make the first build a release candidate, not a prototype
+
+I would explicitly distinguish three internal milestones:
+
+- Engineering prototype: Used internally to validate the keyboard hook, replacement engine, and correction pipeline.
+- Feature-complete alpha: All major application functionality integrated and independently tested.
+- First user-facing build: A release-candidate-quality build with documentation, diagnostics, portable operation, and completed regression testing.
+
+This prevents the agents from treating the first GUI build as an excuse to postpone essential functionality.
+
+## One final consideration about the agent swarm
+
+The biggest risk in your proposed development approach is that multiple agents can produce individually good components that do not work correctly together.
+
+I would therefore make Sonnet's central responsibility integration quality, not simply task distribution.
+
+The ideal workflow is:
+
+Claude Opus 4.6
+
+Research, architecture, contracts, execution blueprint
+
+Claude Sonnet 4.6
+
+Project orchestration, integration, decisions and final authority
+
+Implementation agents
+
+Independent auditors
+
+Test specialists
+
+Integration and verification gates
+
+Build → test → audit → integrate → regression test
+
+Complete application
+
+Final independent audit, hardening, release candidate
+
+I would also have Sonnet maintain a persistent `PROJECT_STATE.md`, `AGENT_ASSIGNMENTS.md`, `INTERFACE_CONTRACTS.md`, and `DEFECT_REGISTER.md`. These give newly spawned agents the necessary context without repeatedly consuming tokens reconstructing the entire project history.
+
+My overall verdict: Your project is very achievable in Rust, and the strongest approach is to combine Autocorrect-Type's native Rust foundation, TypeAssist's conservative correction and undo behavior, and the mature AutoHotkey dictionaries' extensive correction rules and exceptions. The architecture and quality gates in the revised specification are what will turn those ideas into a genuinely polished application.
+
+One thing I would not compromise on: never let the pursuit of correcting more words outweigh the preservation of what the user actually intended to type.

@@ -1,0 +1,19 @@
+[package]
+name = "ac-os"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "OS-isolated keyboard hook, focus/compatibility detection, safe text replacement, immediate undo, startup registration, and mock test harnesses"
+
+[dependencies]
+ac-core.workspace = true
+ac-storage.workspace = true
+crossbeam-channel.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+windows.workspace = true

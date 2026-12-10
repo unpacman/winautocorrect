@@ -1,0 +1,8 @@
+# Pins the toolchain so every local run (and later CI) uses the same compiler.
+# MSRV declared in Cargo.toml is 1.95 (required by the latest eframe/egui 0.37 and
+# parking_lot 0.13). "stable" is used so the newest clippy lints surface early; the first
+# green build was recorded with rustc 1.100.0.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

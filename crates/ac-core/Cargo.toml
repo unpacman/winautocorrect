@@ -1,0 +1,19 @@
+[package]
+name = "ac-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Platform-agnostic autocorrection engine, layered dictionaries, confidence scoring, and conflict detection"
+
+[dependencies]
+serde.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+criterion.workspace = true
+
+[[bench]]
+name = "engine_bench"
+harness = false

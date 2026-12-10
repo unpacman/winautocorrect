@@ -1,0 +1,431 @@
+//! Non-blocking bounded input pipeline, word-boundary state machine, and
+//! loop-free immediate Backspace Undo manager.
+//!
+//! Design guarantees:
+//! - Hook callback (`InputQueueProducer::push_from_hook`) performs ZERO allocations,
+//!   ZERO dictionary lookups, ZERO I/O, and NEVER blocks (`try_send` on bounded channel).
+//! - Queue overflow cleanly increments a drop counter and signals a buffer reset so
+//!   partial/corrupted word state is never evaluated.
+//! - Immediate Backspace after an auto-correction restores the exact original word
+//!   and delimiter within `MAX_UNDO_WINDOW_MS` and records a one-shot suppression
+//!   token so it cannot loop.
+
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Arc;
+
+use crossbeam_channel::{bounded, Receiver, Sender, TrySendError};
+use parking_lot::RwLock;
+
+use ac_core::{CorrectionDecision, CorrectionEngine, DecisionKind, WordContext};
+use ac_storage::config::AppConfig;
+
+use crate::compat::CompatManager;
+use crate::replacement::{ReplacementCoordinator, ReplacementRequest};
+use crate::traits::{
+    ClipboardGuard, KeyEventKind, SequencedKeyEvent, TextInjector, WindowFocusProvider,
+};
+
+pub const DEFAULT_QUEUE_CAPACITY: usize = 256;
+const MAX_WORD_BUFFER_CHARS: usize = 64;
+/// Maximum elapsed time (ms) after an auto-correction during which Backspace acts as Undo.
+pub const MAX_UNDO_WINDOW_MS: u64 = 5_000;
+
+/// State of the most recent automatic correction, eligible for immediate Backspace undo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingUndo {
+    pub window_id: u64,
+    pub original_word: String,
+    pub replacement_word: String,
+    pub trailing_delimiter: Option<char>,
+    pub applied_at_ms: u64,
+}
+
+/// Non-blocking producer handle held by the Windows keyboard hook callback.
+#[derive(Clone)]
+pub struct InputQueueProducer {
+    tx: Sender<SequencedKeyEvent>,
+    seq_counter: Arc<AtomicU64>,
+    dropped_events: Arc<AtomicU64>,
+    enabled: Arc<AtomicBool>,
+}
+
+impl InputQueueProducer {
+    /// Called inside the low-level keyboard hook callback.
+    /// Strictly O(1), non-blocking, lock-free.
+    pub fn push_from_hook(&self, kind: KeyEventKind, timestamp_ms: u64) -> Option<u64> {
+        if !self.enabled.load(Ordering::Acquire) {
+            return None;
+        }
+        let seq_id = self.seq_counter.fetch_add(1, Ordering::AcqRel) + 1;
+        let ev = SequencedKeyEvent {
+            seq_id,
+            timestamp_ms,
+            kind,
+        };
+        match self.tx.try_send(ev) {
+            Ok(()) => Some(seq_id),
+            Err(TrySendError::Full(_)) => {
+                self.dropped_events.fetch_add(1, Ordering::Relaxed);
+                None
+            }
+            Err(TrySendError::Disconnected(_)) => None,
+        }
+    }
+
+    pub fn dropped_count(&self) -> u64 {
+        self.dropped_events.load(Ordering::Relaxed)
+    }
+
+    pub fn latest_seq_id(&self) -> u64 {
+        self.seq_counter.load(Ordering::Acquire)
+    }
+
+    pub fn set_enabled(&self, on: bool) {
+        self.enabled.store(on, Ordering::Release);
+    }
+}
+
+/// Outcome of processing a single queued input event (useful for tests & metrics).
+#[derive(Debug, Clone, PartialEq)]
+pub enum PipelineEventOutcome {
+    Buffered,
+    ResetBuffer,
+    SkippedDisabledOrCompat(String),
+    NoChange(CorrectionDecision),
+    Suggested(CorrectionDecision),
+    AutoCorrected {
+        original: String,
+        replacement: String,
+        delimiter: Option<char>,
+    },
+    ReplacementAborted(String),
+    Undone {
+        restored_original: String,
+        delimiter: Option<char>,
+    },
+}
+
+/// Stateful worker processor consuming events from the bounded hook queue.
+pub struct InputPipeline<F, I, C>
+where
+    F: WindowFocusProvider,
+    I: TextInjector,
+    C: ClipboardGuard,
+{
+    rx: Receiver<SequencedKeyEvent>,
+    seq_counter: Arc<AtomicU64>,
+    enabled: Arc<AtomicBool>,
+    engine: Arc<RwLock<CorrectionEngine>>,
+    config: Arc<RwLock<AppConfig>>,
+    compat: Arc<CompatManager>,
+    focus: Arc<F>,
+    coordinator: ReplacementCoordinator<F, I, C>,
+
+    // Transient typing state (never logged or persisted)
+    word_buf: String,
+    word_buf_overflowed: bool,
+    /// Set by `KeyEventKind::Untrackable`; the current word is never corrected.
+    word_tainted: bool,
+    last_window_id: Option<u64>,
+    at_sentence_start: bool,
+    previous_word: Option<String>,
+    pending_undo: Option<PendingUndo>,
+    /// One-shot suppression to guarantee Backspace undo never triggers a re-correction loop.
+    suppressed_word_once: Option<String>,
+    last_processed_seq: u64,
+}
+
+impl<F, I, C> InputPipeline<F, I, C>
+where
+    F: WindowFocusProvider,
+    I: TextInjector,
+    C: ClipboardGuard,
+{
+    pub fn create(
+        capacity: usize,
+        engine: Arc<RwLock<CorrectionEngine>>,
+        config: Arc<RwLock<AppConfig>>,
+        compat: Arc<CompatManager>,
+        focus: Arc<F>,
+        injector: Arc<I>,
+        clipboard: Arc<C>,
+    ) -> (InputQueueProducer, Self) {
+        let (tx, rx) = bounded(capacity.max(16));
+        let seq_counter = Arc::new(AtomicU64::new(0));
+        let dropped_events = Arc::new(AtomicU64::new(0));
+        let enabled = Arc::new(AtomicBool::new(config.read().general.enabled));
+
+        let coordinator = ReplacementCoordinator::new(
+            Arc::clone(&focus),
+            injector,
+            clipboard,
+            Arc::clone(&seq_counter),
+        );
+
+        let producer = InputQueueProducer {
+            tx,
+            seq_counter: Arc::clone(&seq_counter),
+            dropped_events,
+            enabled: Arc::clone(&enabled),
+        };
+
+        let pipeline = Self {
+            rx,
+            seq_counter,
+            enabled,
+            engine,
+            config,
+            compat,
+            focus,
+            coordinator,
+            word_buf: String::with_capacity(MAX_WORD_BUFFER_CHARS),
+            word_buf_overflowed: false,
+            word_tainted: false,
+            last_window_id: None,
+            at_sentence_start: true,
+            previous_word: None,
+            pending_undo: None,
+            suppressed_word_once: None,
+            last_processed_seq: 0,
+        };
+
+        (producer, pipeline)
+    }
+
+    pub fn receiver(&self) -> &Receiver<SequencedKeyEvent> {
+        &self.rx
+    }
+
+    pub fn pending_undo(&self) -> Option<&PendingUndo> {
+        self.pending_undo.as_ref()
+    }
+
+    /// Manually triggers undo of the last automatic correction (e.g., from tray menu or hotkey).
+    pub fn trigger_manual_undo(&mut self) -> Option<PipelineEventOutcome> {
+        let undo = self.pending_undo.take()?;
+        match self.coordinator.apply_undo(
+            undo.window_id,
+            &undo.replacement_word,
+            &undo.original_word,
+            undo.trailing_delimiter,
+            0,
+        ) {
+            Ok(_) => {
+                self.suppressed_word_once = Some(undo.original_word.clone());
+                self.word_buf.clear();
+                Some(PipelineEventOutcome::Undone {
+                    restored_original: undo.original_word,
+                    delimiter: undo.trailing_delimiter,
+                })
+            }
+            Err(e) => Some(PipelineEventOutcome::ReplacementAborted(e.to_string())),
+        }
+    }
+
+    /// Processes a single queued event deterministically.
+    pub fn process_event(&mut self, ev: SequencedKeyEvent, now_ms: u64) -> PipelineEventOutcome {
+        // Detect dropped events from bounded queue overflow -> safely reset word state
+        if self.last_processed_seq > 0 && ev.seq_id > self.last_processed_seq + 1 {
+            self.reset_transient_state();
+        }
+        self.last_processed_seq = ev.seq_id;
+
+        if !self.enabled.load(Ordering::Acquire) {
+            self.reset_transient_state();
+            return PipelineEventOutcome::SkippedDisabledOrCompat("Autocorrect disabled".into());
+        }
+
+        // Check active window & focus continuity
+        let win = match self.focus.active_window() {
+            Ok(w) => w,
+            Err(e) => {
+                self.reset_transient_state();
+                return PipelineEventOutcome::SkippedDisabledOrCompat(e.to_string());
+            }
+        };
+
+        if self.last_window_id != Some(win.window_id) {
+            self.reset_transient_state();
+            self.last_window_id = Some(win.window_id);
+        }
+
+        let cfg = self.config.read().clone();
+        let compat_decision = self.compat.evaluate(&win, &cfg.compatibility);
+        if !compat_decision.allows_autocorrect() {
+            self.reset_transient_state();
+            return PipelineEventOutcome::SkippedDisabledOrCompat(compat_decision.reason);
+        }
+
+        match ev.kind {
+            KeyEventKind::FocusOrMouseReset | KeyEventKind::NavigationOrReset => {
+                self.reset_transient_state();
+                PipelineEventOutcome::ResetBuffer
+            }
+            KeyEventKind::Untrackable => {
+                self.word_buf.clear();
+                self.word_tainted = true;
+                self.pending_undo = None;
+                self.suppressed_word_once = None;
+                PipelineEventOutcome::ResetBuffer
+            }
+            KeyEventKind::Backspace => {
+                // Immediate Backspace Undo right after an auto-correction (bounded by MAX_UNDO_WINDOW_MS)
+                if self.word_buf.is_empty() {
+                    if let Some(undo) = self.pending_undo.take() {
+                        let age_ms = now_ms.saturating_sub(undo.applied_at_ms);
+                        if undo.window_id == win.window_id && age_ms <= MAX_UNDO_WINDOW_MS {
+                            return match self.coordinator.apply_undo(
+                                undo.window_id,
+                                &undo.replacement_word,
+                                &undo.original_word,
+                                undo.trailing_delimiter,
+                                1, // The Backspace keypress already deleted 1 char
+                            ) {
+                                Ok(_) => {
+                                    self.suppressed_word_once = Some(undo.original_word.clone());
+                                    PipelineEventOutcome::Undone {
+                                        restored_original: undo.original_word,
+                                        delimiter: undo.trailing_delimiter,
+                                    }
+                                }
+                                Err(e) => PipelineEventOutcome::ReplacementAborted(e.to_string()),
+                            };
+                        }
+                    }
+                }
+                self.pending_undo = None;
+                self.word_buf.pop();
+                PipelineEventOutcome::Buffered
+            }
+            KeyEventKind::Char(ch) => {
+                self.pending_undo = None;
+                if self.word_tainted || self.word_buf_overflowed {
+                    return PipelineEventOutcome::Buffered;
+                }
+                if self.word_buf.chars().count() < MAX_WORD_BUFFER_CHARS {
+                    self.word_buf.push(ch);
+                } else {
+                    // Mark token as overflowed so trailing chars of >64-char URLs/tokens are NEVER autocorrected!
+                    self.word_buf.clear();
+                    self.word_buf_overflowed = true;
+                }
+                PipelineEventOutcome::Buffered
+            }
+            KeyEventKind::Delimiter(delim) => {
+                self.pending_undo = None;
+                if self.word_buf_overflowed || self.word_tainted {
+                    self.word_tainted = false;
+                    self.word_buf_overflowed = false;
+                    self.word_buf.clear();
+                    if matches!(delim, '\n' | '\r' | '.' | '!' | '?') {
+                        self.at_sentence_start = true;
+                    }
+                    return PipelineEventOutcome::ResetBuffer;
+                }
+                if self.word_buf.is_empty() {
+                    if matches!(delim, '\n' | '\r' | '.' | '!' | '?') {
+                        self.at_sentence_start = true;
+                    }
+                    return PipelineEventOutcome::ResetBuffer;
+                }
+
+                let word = std::mem::take(&mut self.word_buf);
+
+                // Loop-prevention guard after an immediate Backspace undo
+                if self.suppressed_word_once.as_deref() == Some(word.as_str()) {
+                    self.suppressed_word_once = None;
+                    self.previous_word = Some(word.clone());
+                    self.at_sentence_start = matches!(delim, '.' | '!' | '?' | '\n' | '\r');
+                    return PipelineEventOutcome::NoChange(CorrectionDecision::no_change(
+                        word,
+                        ac_core::IgnoreReason::UserException,
+                        "Suppressed re-correction immediately after user Backspace undo.",
+                    ));
+                }
+                self.suppressed_word_once = None;
+
+                let ctx = WordContext {
+                    at_sentence_start: self.at_sentence_start,
+                    previous_word: self.previous_word.clone(),
+                    app_exe: Some(win.process_name.clone()),
+                    delimiter: Some(delim),
+                };
+
+                let decision = {
+                    let eng = self.engine.read();
+                    eng.evaluate_word(&word, &ctx)
+                };
+
+                self.at_sentence_start = matches!(delim, '.' | '!' | '?' | '\n' | '\r');
+
+                match decision.kind {
+                    DecisionKind::NoChange => {
+                        self.previous_word = Some(word);
+                        PipelineEventOutcome::NoChange(decision)
+                    }
+                    DecisionKind::Suggest => {
+                        self.previous_word = Some(word);
+                        PipelineEventOutcome::Suggested(decision)
+                    }
+                    DecisionKind::AutoCorrect => {
+                        let Some(replacement) = decision.replacement.clone() else {
+                            self.previous_word = Some(word);
+                            return PipelineEventOutcome::NoChange(decision);
+                        };
+                        let age_ms = now_ms.saturating_sub(ev.timestamp_ms);
+                        let req = ReplacementRequest {
+                            expected_seq_id: ev.seq_id,
+                            expected_window_id: win.window_id,
+                            original_word: word.clone(),
+                            replacement_word: replacement.clone(),
+                            trailing_delimiter: Some(delim),
+                            decision_age_ms: age_ms,
+                        };
+                        match self.coordinator.apply(&req, &cfg.replacement) {
+                            Ok(_) => {
+                                self.previous_word = Some(replacement.clone());
+                                self.pending_undo = Some(PendingUndo {
+                                    window_id: win.window_id,
+                                    original_word: word.clone(),
+                                    replacement_word: replacement.clone(),
+                                    trailing_delimiter: Some(delim),
+                                    applied_at_ms: now_ms,
+                                });
+                                PipelineEventOutcome::AutoCorrected {
+                                    original: word,
+                                    replacement,
+                                    delimiter: Some(delim),
+                                }
+                            }
+                            Err(e) => {
+                                self.previous_word = Some(word);
+                                PipelineEventOutcome::ReplacementAborted(e.to_string())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Drains all currently queued events (useful in tests and graceful shutdown).
+    pub fn drain_pending(&mut self, now_ms: u64) -> Vec<PipelineEventOutcome> {
+        let mut outcomes = Vec::new();
+        while let Ok(ev) = self.rx.try_recv() {
+            outcomes.push(self.process_event(ev, now_ms));
+        }
+        outcomes
+    }
+
+    pub fn current_seq_id(&self) -> u64 {
+        self.seq_counter.load(Ordering::Acquire)
+    }
+
+    fn reset_transient_state(&mut self) {
+        self.word_buf.clear();
+        self.word_buf_overflowed = false;
+        self.word_tainted = false;
+        self.pending_undo = None;
+        self.suppressed_word_once = None;
+    }
+}

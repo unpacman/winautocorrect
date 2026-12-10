@@ -1,0 +1,17 @@
+{
+ "format": 1,
+ "generated_at": "2026-11-30T06:42:15Z",
+ "languages": [
+  {
+   "code": "hi-Latn",
+   "revision": 2,
+   "pack_url": "hi-Latn-r2.acpack",
+   "sha256": "7c84c007b7fbf28c7354d84d66bf18be42a87d1701a5191e46e24d7f8d1ba083",
+   "size_bytes": 34844,
+   "license": "MIT OR Apache-2.0",
+   "sources": [],
+   "removed_words": [],
+   "optional_community": false
+  }
+ ]
+}

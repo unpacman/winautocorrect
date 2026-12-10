@@ -1,0 +1,27 @@
+{
+  "language_code": "hi-IN",
+  "display_name": "हिन्दी (भारत)",
+  "direction": "ltr",
+  "strings": {
+    "app.title": "WinAutoCorrect — सेटिंग्स और सुधार प्रयोगशाला",
+    "nav.general": "सामान्य",
+    "nav.autocorrection": "स्वतः सुधार",
+    "nav.dictionary": "शब्दकोश और लैब",
+    "nav.languages": "भाषाएँ",
+    "nav.suggestions": "सुझाव",
+    "nav.exclusions": "ऐप अपवाद",
+    "nav.mcp": "AI / MCP",
+    "nav.diagnostics": "निदान",
+    "action.apply": "लागू करें",
+    "action.cancel": "रद्द करें",
+    "action.reset_section": "अनुभाग रीसेट करें",
+    "action.restore_defaults": "डिफ़ॉल्ट पुनर्स्थापित करें",
+    "status.unsaved": "असहेजे गए परिवर्तन",
+    "status.saved": "सभी सेटिंग्स सहेजी गईं।",
+    "tray.enable": "स्वतः सुधार चालू करें",
+    "tray.disable": "स्वतः सुधार बंद करें",
+    "tray.pause_app": "वर्तमान ऐप में रोकें",
+    "tray.undo_last": "अंतिम सुधार पूर्ववत करें",
+    "tray.exit": "बाहर निकलें"
+  }
+}

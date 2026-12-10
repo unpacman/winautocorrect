@@ -1,0 +1,844 @@
+//! Native Windows 10/11 Win32 implementations behind `#[cfg(windows)]`.
+//!
+//! Every `unsafe` block in this module is narrowly scoped and carries an
+//! explicit `// SAFETY:` comment documenting the Win32 FFI invariants.
+//! Zero external runtimes required; links statically against standard Windows DLLs.
+//!
+//! STATUS: compiled and clippy-checked for `x86_64-pc-windows-gnu` only. Runtime behaviour
+//! has NOT been verified on a real Windows 10/11 desktop; see `docs/WINDOWS_TEST_CHECKLIST.md`.
+
+#![cfg(windows)]
+
+use std::ffi::{c_void, OsStr};
+use std::os::windows::ffi::OsStrExt;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::Path;
+use std::ptr;
+use std::sync::atomic::{AtomicIsize, AtomicU64, Ordering};
+use std::sync::OnceLock;
+use std::time::{Duration, Instant};
+
+use parking_lot::Mutex;
+use windows_sys::Win32::Foundation::{
+    CloseHandle, GlobalFree, HWND, LPARAM, LRESULT, MAX_PATH, RECT, WPARAM,
+};
+use windows_sys::Win32::Security::{
+    GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY,
+};
+use windows_sys::Win32::System::DataExchange::{
+    CloseClipboard, CountClipboardFormats, EmptyClipboard, GetClipboardData,
+    GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard, SetClipboardData,
+};
+use windows_sys::Win32::System::Memory::{
+    GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
+};
+use windows_sys::Win32::System::Registry::{
+    RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY,
+    HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE, REG_SZ,
+};
+use windows_sys::Win32::System::SystemInformation::GetTickCount64;
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, GetKeyState, GetKeyboardLayout, GetLastInputInfo, SendInput, ToUnicodeEx,
+    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, LASTINPUTINFO,
+    VK_BACK, VK_CAPITAL, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT, VK_V,
+};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    CallNextHookEx, GetClassNameW, GetForegroundWindow, GetGUIThreadInfo, GetSystemMetrics,
+    GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, SetWindowsHookExW,
+    UnhookWindowsHookEx, GUITHREADINFO, GWL_STYLE, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT,
+    LLKHF_INJECTED, LLKHF_LOWER_IL_INJECTED, SM_CXSCREEN, SM_CYSCREEN, WH_KEYBOARD_LL, WH_MOUSE_LL,
+    WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_XBUTTONDOWN,
+};
+
+use crate::keymap::{classify_key, KeyFacts, Translation};
+use crate::pipeline::InputQueueProducer;
+use crate::traits::{
+    ActiveWindowInfo, ClipboardGuard, ClipboardSnapshot, KeyEventKind, OsError, OsResult,
+    StartupRegistrar, StartupStatus, TextInjector, WindowFocusProvider, SYNTHETIC_EVENT_TAG,
+};
+
+const CF_UNICODETEXT: u32 = 13;
+const ES_PASSWORD_STYLE: i32 = 0x0020;
+const RUN_KEY_PATH: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const RUN_VALUE_NAME: &str = "WinAutoCorrect";
+/// `ToUnicodeEx` flag bit 2: do not change the keyboard (dead-key) state. Windows 10 1607+.
+const TOUNICODE_NO_STATE_CHANGE: u32 = 0x4;
+/// How long cheap `active_window()` results (process name, elevation, UIA) may be reused.
+const FOCUS_CACHE_TTL: Duration = Duration::from_millis(400);
+
+static HOOK_PRODUCER: OnceLock<InputQueueProducer> = OnceLock::new();
+static KEYBOARD_HOOK: AtomicIsize = AtomicIsize::new(0);
+static MOUSE_HOOK: AtomicIsize = AtomicIsize::new(0);
+/// Tick (ms) of the most recent hook callback; used by the watchdog in `windows_runtime`.
+static LAST_HOOK_TICK: AtomicU64 = AtomicU64::new(0);
+
+/// Monotonic millisecond clock shared by the hook (event stamps) and the pipeline worker.
+pub fn tick_ms() -> u64 {
+    // SAFETY: `GetTickCount64` has no preconditions.
+    unsafe { GetTickCount64() }
+}
+
+/// Milliseconds since the last hook callback ran (large if the hook never fired).
+pub fn ms_since_last_hook_event() -> u64 {
+    let last = LAST_HOOK_TICK.load(Ordering::Relaxed);
+    if last == 0 {
+        return u64::MAX;
+    }
+    tick_ms().saturating_sub(last)
+}
+
+/// Milliseconds since the user's last physical keyboard/mouse input (system-wide).
+pub fn ms_since_last_user_input() -> Option<u64> {
+    let mut info = LASTINPUTINFO {
+        cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    // SAFETY: `info` is a valid, correctly sized `LASTINPUTINFO` on the stack.
+    if unsafe { GetLastInputInfo(&mut info) } == 0 {
+        return None;
+    }
+    // `dwTime` is a 32-bit tick count; compare against the low 32 bits of the 64-bit clock.
+    let now32 = tick_ms() as u32;
+    Some(u64::from(now32.wrapping_sub(info.dwTime)))
+}
+
+/// Encodes a Rust `&str` as a NUL-terminated UTF-16 `Vec<u16>` for Win32 `*W` APIs.
+pub(crate) fn to_wide_null(s: &str) -> Vec<u16> {
+    OsStr::new(s)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect()
+}
+
+/// Installs the low-level keyboard and mouse hooks. Must be called on a thread that then
+/// runs a standard Win32 message loop (see `windows_runtime`). The producer is stored once
+/// per process; later calls reuse the first producer.
+pub fn install_hooks(producer: InputQueueProducer) -> OsResult<()> {
+    let _ = HOOK_PRODUCER.set(producer);
+    install_hooks_inner()
+}
+
+fn install_hooks_inner() -> OsResult<()> {
+    uninstall_hooks();
+    // SAFETY: `ll_keyboard_proc` has the exact `HOOKPROC` ABI, never blocks, never unwinds
+    // (panics are caught) and always chains to `CallNextHookEx`. A null `hmod` with thread id 0
+    // is the documented form for global `WH_KEYBOARD_LL` hooks.
+    let kb: HHOOK =
+        unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(ll_keyboard_proc), ptr::null_mut(), 0) };
+    if kb.is_null() {
+        return Err(OsError::HookInit(
+            "SetWindowsHookExW(WH_KEYBOARD_LL) returned null".into(),
+        ));
+    }
+    KEYBOARD_HOOK.store(kb as isize, Ordering::Release);
+    // SAFETY: same contract as above for `WH_MOUSE_LL` / `ll_mouse_proc`.
+    let ms: HHOOK =
+        unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(ll_mouse_proc), ptr::null_mut(), 0) };
+    if ms.is_null() {
+        uninstall_hooks();
+        return Err(OsError::HookInit(
+            "SetWindowsHookExW(WH_MOUSE_LL) returned null".into(),
+        ));
+    }
+    MOUSE_HOOK.store(ms as isize, Ordering::Release);
+    LAST_HOOK_TICK.store(tick_ms(), Ordering::Relaxed);
+    Ok(())
+}
+
+/// Removes and re-installs both hooks (used by the watchdog if Windows silently dropped them).
+pub fn reinstall_hooks() -> OsResult<()> {
+    install_hooks_inner()
+}
+
+/// Cleanly uninstalls both low-level hooks. Safe to call repeatedly.
+pub fn uninstall_hooks() {
+    for slot in [&KEYBOARD_HOOK, &MOUSE_HOOK] {
+        let raw = slot.swap(0, Ordering::AcqRel);
+        if raw != 0 {
+            // SAFETY: `raw` came from `SetWindowsHookExW` and was swapped out atomically, so it
+            // is unhooked at most once.
+            unsafe {
+                let _ = UnhookWindowsHookEx(raw as HHOOK);
+            }
+        }
+    }
+}
+
+fn key_is_down(vk: u16) -> bool {
+    // SAFETY: `GetAsyncKeyState` is read-only with no pointer preconditions.
+    unsafe { (GetAsyncKeyState(i32::from(vk)) as u16 & 0x8000) != 0 }
+}
+
+/// Translates a key press to text with the foreground window's keyboard layout without
+/// disturbing dead-key state.
+fn translate_key(vk: u32, scan: u32, ctrl_alt_altgr: bool) -> Translation {
+    let mut state = [0u8; 256];
+    if key_is_down(VK_SHIFT) {
+        state[usize::from(VK_SHIFT)] = 0x80;
+    }
+    // SAFETY: `GetKeyState` is read-only with no pointer preconditions.
+    if unsafe { GetKeyState(i32::from(VK_CAPITAL)) } & 1 != 0 {
+        state[usize::from(VK_CAPITAL)] = 0x01;
+    }
+    if ctrl_alt_altgr {
+        state[usize::from(VK_CONTROL)] = 0x80;
+        state[usize::from(VK_MENU)] = 0x80;
+    }
+    // SAFETY: FFI calls with no pointer preconditions beyond the valid out-pointer for the pid.
+    let hkl = unsafe {
+        let tid = GetWindowThreadProcessId(GetForegroundWindow(), ptr::null_mut());
+        GetKeyboardLayout(tid)
+    };
+    let mut buf = [0u16; 8];
+    // SAFETY: `state` is a 256-byte key-state array and `buf` has `buf.len()` u16 slots, exactly
+    // as `ToUnicodeEx` requires; the no-state-change flag prevents it from mutating global state.
+    let n = unsafe {
+        ToUnicodeEx(
+            vk,
+            scan,
+            state.as_ptr(),
+            buf.as_mut_ptr(),
+            buf.len() as i32,
+            TOUNICODE_NO_STATE_CHANGE,
+            hkl,
+        )
+    };
+    match n {
+        1 => char::from_u32(u32::from(buf[0])).map_or(Translation::Multi, Translation::Char),
+        0 => Translation::NoText,
+        n if n < 0 => Translation::Dead,
+        _ => Translation::Multi,
+    }
+}
+
+fn classify_hook_key(kb: &KBDLLHOOKSTRUCT, foreign_injected: bool) -> Option<KeyEventKind> {
+    let ctrl = key_is_down(VK_CONTROL);
+    let alt = key_is_down(VK_MENU);
+    let win = key_is_down(VK_LWIN) || key_is_down(VK_RWIN);
+    let facts = KeyFacts {
+        vk: kb.vkCode,
+        ctrl,
+        alt,
+        win,
+        foreign_injected,
+    };
+    classify_key(facts, || translate_key(kb.vkCode, kb.scanCode, ctrl && alt))
+}
+
+/// Strictly non-blocking `WH_KEYBOARD_LL` callback: no dictionary lookups, no disk I/O,
+/// no allocation, no GUI calls, no logging. Panics are caught so they can never unwind
+/// across the FFI boundary.
+unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 && lparam != 0 {
+        let msg = wparam as u32;
+        if msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN {
+            let _ = catch_unwind(AssertUnwindSafe(|| {
+                // SAFETY: for `code == HC_ACTION` Windows passes a valid `KBDLLHOOKSTRUCT` in `lparam`.
+                let kb = unsafe { &*(lparam as *const KBDLLHOOKSTRUCT) };
+                LAST_HOOK_TICK.store(tick_ms(), Ordering::Relaxed);
+                let injected = kb.flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED) != 0;
+                // Our own SendInput keystrokes are dropped; everything else is processed.
+                if injected && kb.dwExtraInfo == SYNTHETIC_EVENT_TAG {
+                    return;
+                }
+                if let Some(producer) = HOOK_PRODUCER.get() {
+                    if let Some(kind) = classify_hook_key(kb, injected) {
+                        let _ = producer.push_from_hook(kind, tick_ms());
+                    }
+                }
+            }));
+        }
+    }
+    // SAFETY: always chain to the next hook in the OS hook chain.
+    unsafe { CallNextHookEx(ptr::null_mut(), code, wparam, lparam) }
+}
+
+/// `WH_MOUSE_LL` callback: any button press may move the caret, so the word in progress and
+/// undo state must be forgotten (otherwise Backspace counts would hit the wrong text).
+unsafe extern "system" fn ll_mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 {
+        let msg = wparam as u32;
+        if matches!(
+            msg,
+            WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN
+        ) {
+            let _ = catch_unwind(AssertUnwindSafe(|| {
+                LAST_HOOK_TICK.store(tick_ms(), Ordering::Relaxed);
+                if let Some(producer) = HOOK_PRODUCER.get() {
+                    let _ = producer.push_from_hook(KeyEventKind::FocusOrMouseReset, tick_ms());
+                }
+            }));
+        }
+    }
+    // SAFETY: always chain to the next hook in the OS hook chain.
+    unsafe { CallNextHookEx(ptr::null_mut(), code, wparam, lparam) }
+}
+
+/// Window classes whose focused control is a classic Win32 edit control, where
+/// `ES_PASSWORD` is authoritative and UI Automation is unnecessary.
+fn is_classic_edit_class(class: &str) -> bool {
+    let c = class.to_ascii_lowercase();
+    c == "edit" || c.starts_with("richedit") || c == "scintilla"
+}
+
+/// Browsers and Electron render their own controls (no `ES_PASSWORD`); for these a failed
+/// UIA probe is treated as "might be a password field" (fail closed).
+fn is_self_rendered_class(class: &str) -> bool {
+    let c = class.to_ascii_lowercase();
+    c.starts_with("chrome_")
+        || c.starts_with("mozillawindowclass")
+        || c.starts_with("windows.ui.core")
+        || c == "applicationframewindow"
+        || c.starts_with("intermediate d3d window")
+}
+
+/// Whether the process is elevated. FAIL CLOSED: if the process or its token cannot be
+/// inspected (typically because it runs at a higher integrity level), report `true` so the
+/// pipeline never tries to inject into a window UIPI would block or that may be privileged.
+fn query_process_elevated(pid: u32) -> bool {
+    if pid == 0 {
+        return true;
+    }
+    // SAFETY: `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` is read-only.
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if process.is_null() {
+        return true;
+    }
+    let mut token: *mut c_void = ptr::null_mut();
+    // SAFETY: `process` is a valid handle; `token` is a valid out-pointer.
+    let opened = unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut token) };
+    // SAFETY: `process` was opened above and is closed exactly once here.
+    unsafe {
+        CloseHandle(process);
+    }
+    if opened == 0 || token.is_null() {
+        return true;
+    }
+    let mut elevation = TOKEN_ELEVATION { TokenIsElevated: 0 };
+    let mut returned = 0u32;
+    // SAFETY: `elevation` is a valid `TOKEN_ELEVATION` of exactly the size passed; `token`
+    // has `TOKEN_QUERY` access.
+    let ok = unsafe {
+        GetTokenInformation(
+            token,
+            TokenElevation,
+            (&mut elevation as *mut TOKEN_ELEVATION).cast::<c_void>(),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &mut returned,
+        )
+    };
+    // SAFETY: `token` was opened above and is closed exactly once here.
+    unsafe {
+        CloseHandle(token);
+    }
+    ok == 0 || elevation.TokenIsElevated != 0
+}
+
+#[derive(Clone)]
+struct CachedFocus {
+    at: Instant,
+    foreground: usize,
+    focus: usize,
+    info: ActiveWindowInfo,
+}
+
+/// Native Windows foreground window & control inspector.
+#[derive(Default)]
+pub struct Win32FocusProvider {
+    cache: Mutex<Option<CachedFocus>>,
+}
+
+impl std::fmt::Debug for Win32FocusProvider {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Win32FocusProvider").finish()
+    }
+}
+
+impl Win32FocusProvider {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Cheap handles used as the cache key.
+    fn foreground_and_focus() -> OsResult<(HWND, HWND, u32, u32)> {
+        // SAFETY: `GetForegroundWindow` is safe from any thread; returns null if none.
+        let hwnd: HWND = unsafe { GetForegroundWindow() };
+        if hwnd.is_null() {
+            return Err(OsError::FocusQuery("No foreground window".into()));
+        }
+        let mut pid: u32 = 0;
+        // SAFETY: `hwnd` is non-null; `pid` is a valid stack pointer.
+        let tid = unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+        let mut focus_hwnd = hwnd;
+        // SAFETY: `GUITHREADINFO` is a plain C POD struct where all-zero is a valid initial state.
+        let mut gui_info: GUITHREADINFO = unsafe { std::mem::zeroed() };
+        gui_info.cbSize = std::mem::size_of::<GUITHREADINFO>() as u32;
+        // SAFETY: `gui_info` is zero-initialized with the exact `cbSize`; the call is read-only.
+        if tid != 0
+            && unsafe { GetGUIThreadInfo(tid, &mut gui_info) } != 0
+            && !gui_info.hwndFocus.is_null()
+        {
+            focus_hwnd = gui_info.hwndFocus;
+        }
+        Ok((hwnd, focus_hwnd, pid, tid))
+    }
+
+    fn build_info(hwnd: HWND, focus_hwnd: HWND, pid: u32) -> ActiveWindowInfo {
+        let process_name = query_process_exe_name(pid).unwrap_or_else(|| "unknown.exe".into());
+        let window_class = query_window_class(focus_hwnd)
+            .or_else(|| query_window_class(hwnd))
+            .unwrap_or_default();
+
+        // SAFETY: `GetWindowLongW` on a window handle reads the style bitmask without side effects.
+        let focus_style = unsafe { GetWindowLongW(focus_hwnd, GWL_STYLE) };
+        // SAFETY: as above.
+        let top_style = unsafe { GetWindowLongW(hwnd, GWL_STYLE) };
+        let mut is_password_field = (focus_style & ES_PASSWORD_STYLE) != 0
+            || (top_style & ES_PASSWORD_STYLE) != 0
+            || window_class.to_ascii_lowercase().contains("password");
+
+        if !is_classic_edit_class(&window_class) {
+            match crate::uia::focused_element_is_password() {
+                Some(true) => is_password_field = true,
+                Some(false) => {}
+                None if is_self_rendered_class(&window_class) => is_password_field = true,
+                None => {}
+            }
+        }
+
+        ActiveWindowInfo {
+            window_id: hwnd as usize as u64,
+            process_name,
+            window_class,
+            is_password_field,
+            is_elevated: query_process_elevated(pid),
+            is_fullscreen: check_is_fullscreen(hwnd),
+        }
+    }
+}
+
+impl WindowFocusProvider for Win32FocusProvider {
+    fn active_window(&self) -> OsResult<ActiveWindowInfo> {
+        let (hwnd, focus_hwnd, pid, _tid) = Self::foreground_and_focus()?;
+        let key = (hwnd as usize, focus_hwnd as usize);
+        if let Some(c) = self.cache.lock().as_ref() {
+            if (c.foreground, c.focus) == key && c.at.elapsed() < FOCUS_CACHE_TTL {
+                return Ok(c.info.clone());
+            }
+        }
+        let info = Self::build_info(hwnd, focus_hwnd, pid);
+        *self.cache.lock() = Some(CachedFocus {
+            at: Instant::now(),
+            foreground: key.0,
+            focus: key.1,
+            info: info.clone(),
+        });
+        Ok(info)
+    }
+
+    fn active_window_verified(&self) -> OsResult<ActiveWindowInfo> {
+        let (hwnd, focus_hwnd, pid, _tid) = Self::foreground_and_focus()?;
+        let info = Self::build_info(hwnd, focus_hwnd, pid);
+        *self.cache.lock() = Some(CachedFocus {
+            at: Instant::now(),
+            foreground: hwnd as usize,
+            focus: focus_hwnd as usize,
+            info: info.clone(),
+        });
+        Ok(info)
+    }
+}
+
+fn query_process_exe_name(pid: u32) -> Option<String> {
+    if pid == 0 {
+        return None;
+    }
+    // SAFETY: `OpenProcess` with `PROCESS_QUERY_LIMITED_INFORMATION` is read-only and closed below.
+    let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if handle.is_null() {
+        return None;
+    }
+    let mut buf = [0u16; MAX_PATH as usize];
+    let mut size = buf.len() as u32;
+    // SAFETY: `handle` is valid; `buf` and `size` match allocated capacity.
+    let ok = unsafe { QueryFullProcessImageNameW(handle, 0, buf.as_mut_ptr(), &mut size) };
+    // SAFETY: Always close the opened process handle.
+    unsafe {
+        CloseHandle(handle);
+    }
+    if ok == 0 || size == 0 {
+        return None;
+    }
+    let full = String::from_utf16_lossy(&buf[..size as usize]);
+    full.rsplit('\\').next().map(|s| s.to_ascii_lowercase())
+}
+
+fn query_window_class(hwnd: HWND) -> Option<String> {
+    let mut buf = [0u16; 256];
+    // SAFETY: `buf` is 256 `u16` elements; `GetClassNameW` writes at most `buf.len()` including NUL.
+    let len = unsafe { GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
+    if len <= 0 {
+        return None;
+    }
+    Some(String::from_utf16_lossy(&buf[..len as usize]))
+}
+
+fn check_is_fullscreen(hwnd: HWND) -> bool {
+    let mut rect = RECT {
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+    };
+    // SAFETY: `rect` is a valid mutable stack struct pointer.
+    let ok = unsafe { GetWindowRect(hwnd, &mut rect) };
+    if ok == 0 {
+        return false;
+    }
+    // SAFETY: `GetSystemMetrics` has no pointer preconditions and is read-only.
+    let (sw, sh) = unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) };
+    sw > 0 && sh > 0 && rect.left <= 0 && rect.top <= 0 && rect.right >= sw && rect.bottom >= sh
+}
+
+/// Native Windows `SendInput` Unicode text injector (primary, non-clipboard).
+#[derive(Debug, Default)]
+pub struct Win32SendInputInjector;
+
+impl Win32SendInputInjector {
+    fn dispatch_inputs(inputs: &[INPUT]) -> OsResult<()> {
+        if inputs.is_empty() {
+            return Ok(());
+        }
+        // SAFETY: `inputs` is a contiguous slice of initialized `INPUT` structs with exact size.
+        let sent = unsafe {
+            SendInput(
+                inputs.len() as u32,
+                inputs.as_ptr(),
+                std::mem::size_of::<INPUT>() as i32,
+            )
+        };
+        if sent as usize != inputs.len() {
+            return Err(OsError::ReplacementAborted(format!(
+                "SendInput delivered {}/{} events (possible UIPI/elevated target).",
+                sent,
+                inputs.len()
+            )));
+        }
+        Ok(())
+    }
+
+    fn key_event(vk: u16, scan: u16, flags: u32) -> INPUT {
+        INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: vk,
+                    wScan: scan,
+                    dwFlags: flags,
+                    time: 0,
+                    dwExtraInfo: SYNTHETIC_EVENT_TAG,
+                },
+            },
+        }
+    }
+}
+
+impl TextInjector for Win32SendInputInjector {
+    fn send_backspaces(&self, count: usize) -> OsResult<()> {
+        let mut inputs = Vec::with_capacity(count * 2);
+        for _ in 0..count {
+            inputs.push(Self::key_event(VK_BACK, 0, 0));
+            inputs.push(Self::key_event(VK_BACK, 0, KEYEVENTF_KEYUP));
+        }
+        Self::dispatch_inputs(&inputs)
+    }
+
+    fn send_unicode_text(&self, text: &str) -> OsResult<()> {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        let mut inputs = Vec::with_capacity(units.len() * 2);
+        for code_unit in units {
+            inputs.push(Self::key_event(0, code_unit, KEYEVENTF_UNICODE));
+            inputs.push(Self::key_event(
+                0,
+                code_unit,
+                KEYEVENTF_UNICODE | KEYEVENTF_KEYUP,
+            ));
+        }
+        Self::dispatch_inputs(&inputs)
+    }
+
+    fn send_paste_shortcut(&self) -> OsResult<()> {
+        let inputs = [
+            Self::key_event(VK_CONTROL, 0, 0),
+            Self::key_event(VK_V, 0, 0),
+            Self::key_event(VK_V, 0, KEYEVENTF_KEYUP),
+            Self::key_event(VK_CONTROL, 0, KEYEVENTF_KEYUP),
+        ];
+        Self::dispatch_inputs(&inputs)
+    }
+}
+
+/// Guarded Win32 clipboard helper (used ONLY if clipboard fallback is enabled).
+#[derive(Debug, Default)]
+pub struct Win32ClipboardGuard;
+
+impl ClipboardGuard for Win32ClipboardGuard {
+    fn sequence_number(&self) -> u32 {
+        // SAFETY: `GetClipboardSequenceNumber` is thread-safe and requires no open clipboard.
+        unsafe { GetClipboardSequenceNumber() }
+    }
+
+    fn capture_snapshot(&self, max_bytes: usize) -> OsResult<ClipboardSnapshot> {
+        let seq = self.sequence_number();
+        // SAFETY: `OpenClipboard(null)` opens clipboard for current task; paired with `CloseClipboard`.
+        if unsafe { OpenClipboard(ptr::null_mut()) } == 0 {
+            return Err(OsError::ClipboardUnsafe(
+                "Failed to open Windows clipboard".into(),
+            ));
+        }
+
+        // SAFETY: Clipboard is open; querying available format count and CF_UNICODETEXT is read-only.
+        let format_count = unsafe { CountClipboardFormats() };
+        // SAFETY: Clipboard is open; `IsClipboardFormatAvailable` has no pointer preconditions.
+        let has_unicode = unsafe { IsClipboardFormatAvailable(CF_UNICODETEXT) } != 0;
+        let has_non_text_formats = format_count > 0 && (!has_unicode || format_count > 4);
+
+        let mut text = None;
+        let mut approx_bytes = 0usize;
+
+        if has_unicode && !has_non_text_formats {
+            // SAFETY: Clipboard is open; `GetClipboardData` handle is owned by the system.
+            let hdata = unsafe { GetClipboardData(CF_UNICODETEXT) };
+            if !hdata.is_null() {
+                // SAFETY: `hdata` is a non-null global handle returned by `GetClipboardData`.
+                let sz = unsafe { GlobalSize(hdata) };
+                approx_bytes = sz;
+                if sz <= max_bytes && sz >= 2 {
+                    // SAFETY: Locking `hdata` while clipboard is open; paired with `GlobalUnlock`.
+                    let ptr = unsafe { GlobalLock(hdata) } as *const u16;
+                    if !ptr.is_null() {
+                        let u16_len = sz / 2;
+                        // SAFETY: `ptr` is locked for `u16_len` u16 elements.
+                        let slice = unsafe { std::slice::from_raw_parts(ptr, u16_len) };
+                        let nul_pos = slice.iter().position(|&c| c == 0).unwrap_or(slice.len());
+                        text = Some(String::from_utf16_lossy(&slice[..nul_pos]));
+                        // SAFETY: Matches `GlobalLock` above.
+                        unsafe {
+                            GlobalUnlock(hdata);
+                        }
+                    }
+                }
+            }
+        }
+
+        // SAFETY: Matches `OpenClipboard` above.
+        unsafe {
+            CloseClipboard();
+        }
+
+        Ok(ClipboardSnapshot {
+            sequence_number: seq,
+            text,
+            has_non_text_formats,
+            approx_bytes,
+        })
+    }
+
+    fn set_text(&self, text: &str) -> OsResult<u32> {
+        let wide = to_wide_null(text);
+        let byte_len = wide.len() * std::mem::size_of::<u16>();
+
+        // SAFETY: Open/Empty/Set/Close clipboard sequence with GMEM_MOVEABLE buffer.
+        // On any failure before `SetClipboardData` succeeds, `hmem` is explicitly freed via `GlobalFree`.
+        unsafe {
+            if OpenClipboard(ptr::null_mut()) == 0 {
+                return Err(OsError::ClipboardUnsafe(
+                    "Failed to open clipboard for write".into(),
+                ));
+            }
+            if EmptyClipboard() == 0 {
+                CloseClipboard();
+                return Err(OsError::ClipboardUnsafe("EmptyClipboard failed".into()));
+            }
+            let hmem = GlobalAlloc(GMEM_MOVEABLE, byte_len);
+            if hmem.is_null() {
+                CloseClipboard();
+                return Err(OsError::ClipboardUnsafe("GlobalAlloc failed".into()));
+            }
+            let dst = GlobalLock(hmem) as *mut u16;
+            if dst.is_null() {
+                let _ = GlobalFree(hmem);
+                CloseClipboard();
+                return Err(OsError::ClipboardUnsafe("GlobalLock failed".into()));
+            }
+            ptr::copy_nonoverlapping(wide.as_ptr(), dst, wide.len());
+            GlobalUnlock(hmem);
+            if SetClipboardData(CF_UNICODETEXT, hmem).is_null() {
+                let _ = GlobalFree(hmem);
+                CloseClipboard();
+                return Err(OsError::ClipboardUnsafe("SetClipboardData failed".into()));
+            }
+            CloseClipboard();
+        }
+        Ok(self.sequence_number())
+    }
+
+    fn restore_snapshot(&self, snapshot: &ClipboardSnapshot, expected_seq: u32) -> OsResult<()> {
+        if self.sequence_number() != expected_seq {
+            return Err(OsError::ClipboardUnsafe(
+                "Clipboard was modified concurrently; skipping restore to preserve user data."
+                    .into(),
+            ));
+        }
+        if let Some(ref original) = snapshot.text {
+            let _ = self.set_text(original)?;
+        } else {
+            // Original clipboard was empty: clear it so injected replacement text never leaks!
+            // SAFETY: Open/Empty/Close clipboard sequence with no memory allocations.
+            unsafe {
+                if OpenClipboard(ptr::null_mut()) != 0 {
+                    let _ = EmptyClipboard();
+                    CloseClipboard();
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// HKCU `Run` key startup registrar (zero admin elevation, relocation-aware).
+#[derive(Debug, Default)]
+pub struct Win32StartupRegistrar;
+
+impl StartupRegistrar for Win32StartupRegistrar {
+    fn inspect(&self, current_exe: &Path) -> OsResult<StartupStatus> {
+        let subkey = to_wide_null(RUN_KEY_PATH);
+        let val_name = to_wide_null(RUN_VALUE_NAME);
+        let mut hkey: HKEY = ptr::null_mut();
+
+        // SAFETY: Read-only registry open on HKCU; closed before returning.
+        let status =
+            unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_READ, &mut hkey) };
+        if status != 0 {
+            return Ok(StartupStatus::Disabled);
+        }
+
+        let mut buf = [0u16; 1024];
+        let mut byte_len = (buf.len() * 2) as u32;
+        let mut reg_type: u32 = 0;
+        // SAFETY: `hkey` is valid; `buf` holds `byte_len` bytes.
+        let q = unsafe {
+            RegQueryValueExW(
+                hkey,
+                val_name.as_ptr(),
+                ptr::null_mut(),
+                &mut reg_type,
+                buf.as_mut_ptr() as *mut u8,
+                &mut byte_len,
+            )
+        };
+        // SAFETY: Matches `RegOpenKeyExW` above.
+        unsafe {
+            RegCloseKey(hkey);
+        }
+
+        if q != 0 {
+            return Ok(StartupStatus::Disabled);
+        }
+
+        let u16_count = (byte_len as usize) / 2;
+        let nul_pos = buf[..u16_count]
+            .iter()
+            .position(|&c| c == 0)
+            .unwrap_or(u16_count);
+        let registered = String::from_utf16_lossy(&buf[..nul_pos]);
+        let expected = format!("\"{}\"", current_exe.display());
+
+        if registered == expected {
+            Ok(StartupStatus::EnabledCurrentPath(registered))
+        } else {
+            Ok(StartupStatus::EnabledStalePath {
+                registered,
+                current: expected,
+            })
+        }
+    }
+
+    fn enable(&self, current_exe: &Path) -> OsResult<()> {
+        let subkey = to_wide_null(RUN_KEY_PATH);
+        let val_name = to_wide_null(RUN_VALUE_NAME);
+        let quoted = format!("\"{}\"", current_exe.display());
+        let data = to_wide_null(&quoted);
+
+        let mut hkey: HKEY = ptr::null_mut();
+        // SAFETY: Opens HKCU Run key with write permission; closed below.
+        let status = unsafe {
+            RegOpenKeyExW(
+                HKEY_CURRENT_USER,
+                subkey.as_ptr(),
+                0,
+                KEY_SET_VALUE,
+                &mut hkey,
+            )
+        };
+        if status != 0 {
+            return Err(OsError::Startup(format!(
+                "RegOpenKeyExW failed with code {}",
+                status
+            )));
+        }
+
+        // SAFETY: `data` is NUL-terminated UTF-16 matching `REG_SZ`.
+        let set_status = unsafe {
+            RegSetValueExW(
+                hkey,
+                val_name.as_ptr(),
+                0,
+                REG_SZ,
+                data.as_ptr() as *const u8,
+                (data.len() * 2) as u32,
+            )
+        };
+        // SAFETY: Matches `RegOpenKeyExW` above.
+        unsafe {
+            RegCloseKey(hkey);
+        }
+
+        if set_status != 0 {
+            return Err(OsError::Startup(format!(
+                "RegSetValueExW failed with code {}",
+                set_status
+            )));
+        }
+        Ok(())
+    }
+
+    fn disable(&self) -> OsResult<()> {
+        let subkey = to_wide_null(RUN_KEY_PATH);
+        let val_name = to_wide_null(RUN_VALUE_NAME);
+        let mut hkey: HKEY = ptr::null_mut();
+
+        // SAFETY: Opens HKCU Run key with write permission; closed below.
+        let status = unsafe {
+            RegOpenKeyExW(
+                HKEY_CURRENT_USER,
+                subkey.as_ptr(),
+                0,
+                KEY_SET_VALUE,
+                &mut hkey,
+            )
+        };
+        if status != 0 {
+            return Ok(());
+        }
+        // SAFETY: Deletes only our own `WinAutoCorrect` startup entry and closes `hkey`.
+        unsafe {
+            let _ = RegDeleteValueW(hkey, val_name.as_ptr());
+            RegCloseKey(hkey);
+        }
+        Ok(())
+    }
+}

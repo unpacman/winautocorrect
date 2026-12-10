@@ -1,0 +1,147 @@
+# Curated English correction rules - original work, MIT OR Apache-2.0.
+# Format: "## <category>" headers, then whitespace separated  typo>correction  pairs.
+# Policy: SOURCE must be a non-word (never a valid word in any common sense); one obvious target.
+# The build gate rejects: source in vocab, target not in vocab, duplicate sources.
+## transposition
+teh>the hte>the adn>and nad>and taht>that thta>that wiht>with iwth>with waht>what wehn>when whne>when
+whcih>which whihc>which tihs>this thsi>this jsut>just juts>just abotu>about aobut>about foudn>found
+yuo>you yoru>your yuor>your fo>of ot>to fro>for nto>not ont>not ahve>have hvae>have haev>have
+ahd>had thye>they tehy>they thier>their theri>their becuase>because becasue>because beacuse>because
+bceause>because cna>can acn>can wokr>work owrk>work wrok>work form>from fomr>from frmo>from
+liek>like lkie>like ilke>like mkae>make amke>make maek>make tiem>time tmie>time peopel>people
+poeple>people peole>people thign>thing thnig>thing thigns>things tihngs>things woudl>would wuold>would
+coudl>could cuold>could shoudl>should shuold>should realyl>really relaly>really rellay>really
+agian>again aagin>again gaian>again anohter>another anotehr>another befor>before beofre>before
+bofore>before frist>first fisrt>first firts>first secnod>second seocnd>second ntohing>nothing
+nothign>nothing somethign>something soemthing>something somehting>something everythign>everything
+evrything>everything wehre>where whree>where wher>where thier>their sicne>since snice>since
+wolrd>world wrold>world rigth>right rihgt>right riht>right nigth>night nihgt>night
+frined>friend freind>friend freinds>friends fiend>fiend hlep>help hepl>help pleaes>please
+plase>please pelase>please pleae>please thnaks>thanks thanx>thanks thnks>thanks thakns>thanks
+sorrry>sorry sory>sorry srry>sorry
+## double_letter_and_vowel
+recieve>receive recieved>received reciept>receipt receipt>receipt beleive>believe belive>believe
+beleived>believed beleif>belief acheive>achieve acheived>achieved achievment>achievement wierd>weird
+sieze>seize seige>siege thier>their peice>piece peices>pieces wich>which whcih>which
+occured>occurred occurence>occurrence occurance>occurrence occuring>occurring occurrance>occurrence
+seperate>separate seperately>separately seperation>separation definately>definitely definatly>definitely
+definitly>definitely definetly>definitely defintely>definitely definately>definitely
+untill>until unitl>until tommorow>tomorrow tomorow>tomorrow tommorrow>tomorrow tomorrw>tomorrow
+accomodate>accommodate acommodate>accommodate accomodation>accommodation adress>address adresses>addresses
+agressive>aggressive aggresive>aggressive apparantly>apparently apparenty>apparently apparant>apparent
+appearence>appearance arguement>argument arguements>arguments athiest>atheist basicly>basically
+basicaly>basically begining>beginning beginnig>beginning buisness>business bussiness>business busness>business
+calender>calendar catagory>category catagories>categories cemetary>cemetery collegue>colleague
+colleauge>colleague comming>coming commited>committed commitee>committee comittee>committee
+comitted>committed completly>completely completley>completely concious>conscious consciencious>conscientious
+consistant>consistent convienient>convenient convinient>convenient convenence>convenience
+curiousity>curiosity decieve>deceive decieved>deceived desparate>desperate desparately>desperately
+diffrent>different diferent>different differnt>different differant>different dissapear>disappear
+dissapoint>disappoint dissapointed>disappointed dissappear>disappear dissappoint>disappoint
+embarass>embarrass embarassed>embarrassed embarassing>embarrassing embarrasing>embarrassing
+enviroment>environment enviornment>environment environmnet>environment equiptment>equipment
+excercise>exercise exersize>exercise existance>existence existant>existent experiance>experience
+experiment>experiment familar>familiar familliar>familiar finaly>finally finnaly>finally foriegn>foreign
+foriegner>foreigner fourty>forty futher>further furthur>further goverment>government governement>government
+govenment>government gaurd>guard garantee>guarantee guarentee>guarantee gurantee>guarantee
+happend>happened happenned>happened harrass>harass harrassment>harassment hieght>height
+immediatly>immediately immediatley>immediately imediately>immediately imediate>immediate
+independant>independent independance>independence indispensible>indispensable interupt>interrupt
+interuption>interruption intresting>interesting interesing>interesting knowlege>knowledge knowledgable>knowledgeable
+liason>liaison libary>library libraray>library lisence>license licence>licence maintainance>maintenance
+maintenence>maintenance millenium>millennium miniscule>minuscule mispell>misspell mispelled>misspelled
+mispelling>misspelling neccessary>necessary necessery>necessary neccesary>necessary necesary>necessary
+necessarily>necessarily noticable>noticeable noticably>noticeably occassion>occasion occassionally>occasionally
+ocasion>occasion ocasionally>occasionally paralell>parallel parrallel>parallel pasttime>pastime
+persistant>persistent persistance>persistence posession>possession possesion>possession possesions>possessions
+prefered>preferred prefering>preferring preferance>preference privelege>privilege priviledge>privilege
+profesional>professional proffesional>professional professionel>professional promiss>promise
+pronounciation>pronunciation pronunciaton>pronunciation realy>really reallly>really recomend>recommend
+recomendation>recommendation recomended>recommended refered>referred refering>referring referance>reference
+relevent>relevant relevence>relevance religous>religious remeber>remember rememeber>remember rember>remember
+resistence>resistance rythm>rhythm rythem>rhythm sargent>sergeant similiar>similar similer>similar
+sincerly>sincerely sincerley>sincerely speach>speech succesful>successful successfull>successful
+succesfully>successfully sucess>success succes>success sucessful>successful suprise>surprise suprised>surprised
+suprising>surprising surprize>surprise tatoo>tattoo tendancy>tendency therefor>therefore threshhold>threshold
+tounge>tongue truely>truly unforseen>unforeseen unfortunatly>unfortunately unfortunatley>unfortunately
+vaccum>vacuum vegtable>vegetable vegatable>vegetable vehical>vehicle whereever>wherever writting>writing
+writen>written yeild>yield accross>across allready>already alot>a_lot anual>annual apreciate>appreciate
+appreciat>appreciate apreciated>appreciated assasination>assassination atempt>attempt attemp>attempt
+awfull>awful bizzare>bizarre brillant>brilliant bureacracy>bureaucracy camoflage>camouflage carribean>caribbean
+carreer>career carrer>career casuality>casualty cheif>chief chilren>children childern>children
+choosen>chosen clasic>classic cleaness>cleanliness comparision>comparison competion>competition
+competative>competitive compatability>compatibility compatable>compatible conciously>consciously
+conscence>conscience conection>connection conected>connected confrence>conference congradulations>congratulations
+congratulation>congratulations contraversy>controversy controvercy>controversy critisism>criticism critisize>criticize
+dacquiri>daiquiri decison>decision desicion>decision decide>decide desireable>desirable develope>develop
+developement>development devide>divide diarhea>diarrhea dilema>dilemma dimention>dimension dimentions>dimensions
+disasterous>disastrous discription>description dispair>despair disgused>disguised dissagree>disagree
+dosent>doesn't dubious>dubious ecstacy>ecstasy effecient>efficient efficent>efficient eigth>eighth
+embrace>embrace emmigrate>emigrate emmit>emit enought>enough enogh>enough enuf>enough enterance>entrance
+entrepeneur>entrepreneur equiped>equipped espesially>especially especialy>especially essencial>essential
+exagerate>exaggerate exellent>excellent excelent>excellent exhilerate>exhilarate exspense>expense
+extreem>extreme facinating>fascinating faliure>failure fasion>fashion feburary>february febuary>february
+fianlly>finally fluoresent>fluorescent forcast>forecast foward>forward fullfil>fulfill fulfil>fulfill
+fundemental>fundamental gaurantee>guarantee geneology>genealogy generaly>generally gnawing>gnawing
+goverance>governance grammer>grammar grammar>grammar gratefull>grateful greatful>grateful guidence>guidance
+gutteral>guttural handwriten>handwritten hapiness>happiness happyness>happiness harasment>harassment
+healty>healthy heirarchy>hierarchy heros>heroes hipocrit>hypocrite hipocracy>hypocrisy hygene>hygiene
+hypocracy>hypocrisy idiosyncracy>idiosyncrasy ignorence>ignorance illegitamate>illegitimate imaginery>imaginary
+immitate>imitate imediatly>immediately importent>important impossable>impossible incidently>incidentally
+incredable>incredible incredibly>incredibly inevitible>inevitable infact>in_fact inocence>innocence
+inteligence>intelligence inteligent>intelligent intelligance>intelligence intentionaly>intentionally
+interferance>interference internation>international interrest>interest intrest>interest irrelevent>irrelevant
+irresistable>irresistible jewelery>jewelry judgement>judgment kernal>kernel kindergarden>kindergarten
+labratory>laboratory lable>label languege>language langauge>language laguage>language lauch>launch
+lazer>laser legitamate>legitimate lenght>length leutenant>lieutenant lightening>lightning loneliness>loneliness
+lonley>lonely maching>machine manuever>maneuver marraige>marriage marrage>marriage mathmatics>mathematics
+medicin>medicine medevil>medieval mediterrean>mediterranean mischevious>mischievous mischievious>mischievous
+misterious>mysterious momento>memento morgage>mortgage mysterous>mysterious naturaly>naturally nearly>nearly
+nessecary>necessary neice>niece nieghbor>neighbor neighbour>neighbour ninty>ninety nineth>ninth noticible>noticeable
+obssesed>obsessed obsticle>obstacle occurr>occur oppurtunity>opportunity opportunty>opportunity oportunity>opportunity
+oppinion>opinion oppisite>opposite orginal>original origional>original orignal>original outragous>outrageous
+pamplet>pamphlet parliment>parliament particulary>particularly pavillion>pavilion peculier>peculiar peice>piece
+percieve>perceive performence>performance perhapse>perhaps perminent>permanent permision>permission perserve>preserve
+personel>personnel persuit>pursuit phenomenom>phenomenon phsyical>physical physicaly>physically playwrite>playwright
+plesant>pleasant politican>politician posible>possible possibley>possibly potatos>potatoes practicaly>practically
+prefect>perfect presense>presence presance>presence pressue>pressure priviledged>privileged probaly>probably
+probablly>probably probally>probably proceedure>procedure proffession>profession programing>programming
+promonent>prominent pronouce>pronounce propoganda>propaganda prosess>process psycology>psychology publicity>publicity
+quanity>quantity quarentine>quarantine questionaire>questionnaire questionnair>questionnaire quiet>quiet
+realise>realize reccomend>recommend reccommend>recommend recognise>recognize reconize>recognize refrence>reference
+regluar>regular reguler>regular relevent>relevant relief>relief religeon>religion remebered>remembered
+repitition>repetition repitition>repetition representitive>representative requirment>requirement resturant>restaurant
+restaraunt>restaurant resteraunt>restaurant responce>response responsability>responsibility responsibilty>responsibility
+reponsible>responsible rediculous>ridiculous ridiculus>ridiculous sacrilegious>sacrilegious safty>safety
+saftey>safety satelite>satellite scedule>schedule schedual>schedule scheduel>schedule sceptic>skeptic
+secratary>secretary secretery>secretary sentance>sentence sentense>sentence seperated>separated sheduled>scheduled
+shedule>schedule shoudn't>shouldn't similarily>similarly simpliest>simplest sinse>since skillfull>skillful
+sofware>software softwear>software soldger>soldier sophmore>sophomore sourcerer>sorcerer speciallly>specially
+specificaly>specifically speach>speech spritual>spiritual stategy>strategy strenght>strength strengh>strength
+stubborness>stubbornness studing>studying stuggle>struggle subtlely>subtly succeded>succeeded succesion>succession
+sugest>suggest suggestin>suggestion supercede>supersede superseed>supersede supplament>supplement suppossed>supposed
+supposably>supposedly supress>suppress suprize>surprise surley>surely surrended>surrendered suround>surround
+surounding>surrounding susceptable>susceptible symetry>symmetry synonomous>synonymous techincal>technical
+techinque>technique technnology>technology temparature>temperature temperture>temperature tendacy>tendency
+tenant>tenant terriffic>terrific testimonal>testimonial theif>thief theese>these thereis>there_is threatning>threatening
+throughly>thoroughly tomatos>tomatoes tonge>tongue tradgedy>tragedy tradegy>tragedy transfered>transferred
+transmision>transmission tranlate>translate tranlation>translation truely>truly twelth>twelfth tyrany>tyranny
+undoubtely>undoubtedly unecessary>unnecessary unfortunetly>unfortunately uniqe>unique univercity>university
+universty>university unkown>unknown unneccessary>unnecessary unnessecary>unnecessary untill>until unuseual>unusual
+usally>usually usualy>usually utilitys>utilities vaccuum>vacuum vacinate>vaccinate valuble>valuable varient>variant
+varity>variety vegitarian>vegetarian vengance>vengeance verison>version vicous>vicious visable>visible visiter>visitor
+volumn>volume wasnt>wasn't wateva>whatever wearied>wearied wether>whether whic>which whith>with wich>which
+wierd>weird wilfull>willful wintery>wintery wich>which withold>withhold witheld>withheld wonderfull>wonderful
+workin>working worshipping>worshipping worthwile>worthwhile writeing>writing yaer>year yeras>years yearly>yearly
+yesturday>yesterday yestarday>yesterday yesteday>yesterday youself>yourself yourselfe>yourself
+## apostrophe_contractions
+dont>don't doesnt>doesn't didnt>didn't isnt>isn't arent>aren't wasnt>wasn't werent>weren't havent>haven't
+hasnt>hasn't hadnt>hadn't wouldnt>wouldn't couldnt>couldn't shouldnt>shouldn't mustnt>mustn't neednt>needn't
+thats>that's whats>what's heres>here's theres>there's wheres>where's whos>who's hows>how's whens>when's
+youre>you're youve>you've youll>you'll youd>you'd theyre>they're theyve>they've theyll>they'll theyd>they'd
+weve>we've wouldve>would've couldve>could've shouldve>should've mightve>might've mustve>must've
+itll>it'll itd>it'd thatll>that'll thatd>that'd wholl>who'll whod>who'd
+## informal_expansion
+thx>thanks thnx>thanks pls>please plz>please plss>please tmrw>tomorrow tmr>tomorrow tmrw>tomorrow
+bcoz>because becoz>because bcos>because cuz>because coz>because b4>before gr8>great
+abt>about wat>what wen>when whn>when thru>through tho>though altho>although

@@ -1,0 +1,11 @@
+{
+ "dropped_words": [
+  "miniscule (is a typo-rule source in another language)",
+  "skillfull (is a typo-rule source in another language)"
+ ],
+ "dropped_rules": [],
+ "added_targets": [],
+ "vocab_files": {
+  "variants_extended.tsv": 1653224
+ }
+}

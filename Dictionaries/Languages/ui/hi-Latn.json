@@ -1,0 +1,28 @@
+{
+  "language_code": "hi-Latn",
+  "display_name": "Hinglish (Romanized Hindi)",
+  "direction": "ltr",
+  "strings": {
+    "app.title": "WinAutoCorrect — Settings aur Correction Lab",
+    "nav.general": "General",
+    "nav.autocorrection": "Autocorrect",
+    "nav.dictionary": "Dictionary aur Lab",
+    "nav.languages": "Bhashayein",
+    "nav.suggestions": "Sujhaav",
+    "nav.exclusions": "App Exclusions",
+    "nav.mcp": "AI / MCP",
+    "nav.diagnostics": "Diagnostics",
+    "action.apply": "Laagu Karein",
+    "action.cancel": "Radd Karein",
+    "action.reset_section": "Section Reset Karein",
+    "action.restore_defaults": "Defaults Wapas Laayein",
+    "status.unsaved": "Unsaved changes baaki hain",
+    "status.saved": "Sab settings save ho gayi hain.",
+    "tray.enable": "Autocorrect Chalu Karein",
+    "tray.disable": "Autocorrect Band Karein",
+    "tray.pause_app": "Is App Mein Rokein",
+    "tray.undo_last": "Pichhla Correction Undo Karein",
+    "tray.exit": "Band Karein",
+    "privacy.banner": "100% offline, koi telemetry nahi, koi keylogging nahi, password fields hamesha excluded."
+  }
+}

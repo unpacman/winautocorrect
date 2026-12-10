@@ -1,0 +1,27 @@
+[package]
+name = "ac-update"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["http"]
+# Real HTTPS transport (the only network code in the whole project). Disable for a build with no
+# networking code at all; the signed-update logic then needs a custom `Transport`.
+http = ["dep:ureq"]
+
+[dependencies]
+ac-core.workspace = true
+ac-dictpack.workspace = true
+ac-storage.workspace = true
+base64.workspace = true
+ed25519-dalek.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+ureq = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true

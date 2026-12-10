@@ -1,0 +1,50 @@
+{
+ "dropped_words": [
+  "heres (overridden by explicit rule)",
+  "hows (overridden by explicit rule)",
+  "whats (overridden by explicit rule)",
+  "whens (overridden by explicit rule)",
+  "wheres (overridden by explicit rule)"
+ ],
+ "dropped_rules": [
+  "calender>calendar (source is a valid word)",
+  "congratulation>congratulations (source is a valid word)",
+  "coz>because (source is a valid word)",
+  "form>from (source is a valid word)",
+  "fro>for (source is a valid word)",
+  "fulfil>fulfill (source is a valid word)",
+  "judgement>judgment (source is a valid word)",
+  "juts>just (source is a valid word)",
+  "lightening>lightning (source is a valid word)",
+  "ont>not (source is a valid word)",
+  "prefect>perfect (source is a valid word)",
+  "realise>realize (source is a valid word)",
+  "recognise>recognize (source is a valid word)",
+  "sargent>sergeant (source is a valid word)",
+  "sceptic>skeptic (source is a valid word)",
+  "therefor>therefore (source is a valid word)",
+  "tho>though (source is a valid word)",
+  "thru>through (source is a valid word)",
+  "wat>what (source is a valid word)",
+  "wen>when (source is a valid word)",
+  "wether>whether (source is a valid word)"
+ ],
+ "added_targets": [
+  "diarrhea",
+  "exhilarate",
+  "how's",
+  "jewelry",
+  "maneuver",
+  "must've",
+  "neighbor",
+  "that'd",
+  "that'll",
+  "when's",
+  "willful",
+  "would've",
+  "you've"
+ ],
+ "vocab_files": {
+  "unigram_symspell_en_82k.txt": 82834
+ }
+}
