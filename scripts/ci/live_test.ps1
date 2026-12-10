@@ -26,8 +26,8 @@ function Press([int]$vk, [bool]$shift = $false) {
 function TypeText([string]$s) {
   foreach ($ch in $s.ToCharArray()) {
     if ($ch -eq ' ') { Press 0x20 }
-    elseif ($ch -match '[a-z]') { Press ([int][char]$ch.ToString().ToUpper()) }
-    elseif ($ch -match '[A-Z]') { Press ([int][char]$ch) $true }
+    elseif ($ch -cmatch '[a-z]') { Press ([int][char]$ch.ToString().ToUpper()) }
+    elseif ($ch -cmatch '[A-Z]') { Press ([int][char]$ch) $true }
     elseif ($ch -eq '.') { Press 0xBE }
     elseif ($ch -eq ',') { Press 0xBC }
     else { throw "unsupported char $ch" }
