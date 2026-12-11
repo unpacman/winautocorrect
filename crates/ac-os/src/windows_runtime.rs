@@ -976,9 +976,13 @@ fn show_tray_menu(hwnd: HWND, anchor: Option<POINT>) {
         (Some(a), Some(c)) => c.is_app_paused(a),
         _ => false,
     };
-    let pause_label = match &app {
-        Some(a) if app_paused => format!("Paused in {}", friendly_app_name(a)),
-        Some(a) => format!("Pause in {}", friendly_app_name(a)),
+    let shown_name = app.as_ref().map(|a| {
+        crate::windows_impl::window_app_display_name(user_hwnd)
+            .unwrap_or_else(|| friendly_app_name(a))
+    });
+    let pause_label = match &shown_name {
+        Some(n) if app_paused => format!("Paused in {n}"),
+        Some(n) => format!("Pause in {n}"),
         None => "Pause in current program".to_string(),
     };
 

@@ -25,6 +25,9 @@ use windows_sys::Win32::Foundation::{
 use windows_sys::Win32::Security::{
     GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY,
 };
+use windows_sys::Win32::Storage::FileSystem::{
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+};
 use windows_sys::Win32::System::DataExchange::{
     CloseClipboard, CountClipboardFormats, EmptyClipboard, GetClipboardData,
     GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard, SetClipboardData,
@@ -535,6 +538,12 @@ pub fn foreground_process_name() -> Option<String> {
 }
 
 fn query_process_exe_name(pid: u32) -> Option<String> {
+    let full = query_process_image_path(pid)?;
+    full.rsplit('\\').next().map(|s| s.to_ascii_lowercase())
+}
+
+/// Full path of the process image, or `None` if it cannot be opened.
+fn query_process_image_path(pid: u32) -> Option<String> {
     if pid == 0 {
         return None;
     }
@@ -554,8 +563,64 @@ fn query_process_exe_name(pid: u32) -> Option<String> {
     if ok == 0 || size == 0 {
         return None;
     }
-    let full = String::from_utf16_lossy(&buf[..size as usize]);
-    full.rsplit('\\').next().map(|s| s.to_ascii_lowercase())
+    Some(String::from_utf16_lossy(&buf[..size as usize]))
+}
+
+/// The program's own display name ("Windows Terminal", "Notepad") from its version resource,
+/// for menus. `None` if the program has no description.
+fn query_file_description(path: &str) -> Option<String> {
+    let wide = to_wide_null(path);
+    let mut ignored = 0u32;
+    // SAFETY: `wide` is NUL-terminated; out-parameter is valid.
+    let len = unsafe { GetFileVersionInfoSizeW(wide.as_ptr(), &mut ignored) };
+    if len == 0 || len > 1 << 20 {
+        return None;
+    }
+    let mut data = vec![0u8; len as usize];
+    // SAFETY: `data` has exactly `len` bytes.
+    if unsafe { GetFileVersionInfoW(wide.as_ptr(), 0, len, data.as_mut_ptr().cast()) } == 0 {
+        return None;
+    }
+    let query = |sub: &str| -> Option<(*const u8, u32)> {
+        let sub = to_wide_null(sub);
+        let mut ptr: *mut c_void = ptr::null_mut();
+        let mut n = 0u32;
+        // SAFETY: `data` holds the version block read above and outlives the returned pointer's
+        // use below; VerQueryValueW returns a pointer into that block.
+        let ok = unsafe { VerQueryValueW(data.as_ptr().cast(), sub.as_ptr(), &mut ptr, &mut n) };
+        (ok != 0 && !ptr.is_null() && n > 0).then_some((ptr as *const u8, n))
+    };
+    let (tp, tn) = query("\\VarFileInfo\\Translation")?;
+    if tn < 4 {
+        return None;
+    }
+    // SAFETY: the translation entry is at least 4 bytes (checked) inside `data`.
+    let (lang, cp) = unsafe {
+        (
+            u16::from_le_bytes([*tp, *tp.add(1)]),
+            u16::from_le_bytes([*tp.add(2), *tp.add(3)]),
+        )
+    };
+    let (dp, dn) = query(&format!(
+        "\\StringFileInfo\\{lang:04x}{cp:04x}\\FileDescription"
+    ))?;
+    // SAFETY: `dn` UTF-16 units (including the NUL) inside `data`; read unaligned-safe.
+    let units: Vec<u16> = (0..dn as usize)
+        .map(|i| unsafe { u16::from_le_bytes([*dp.add(2 * i), *dp.add(2 * i + 1)]) })
+        .take_while(|&u| u != 0)
+        .collect();
+    let text = String::from_utf16_lossy(&units).trim().to_string();
+    (!text.is_empty() && text.chars().count() <= 60).then_some(text)
+}
+
+/// Display name of the program that owns `hwnd`: its description if it has one.
+pub(crate) fn window_app_display_name(hwnd: HWND) -> Option<String> {
+    let mut pid = 0u32;
+    // SAFETY: `pid` is a valid out-parameter; any window handle value is accepted.
+    unsafe {
+        GetWindowThreadProcessId(hwnd, &mut pid);
+    }
+    query_process_image_path(pid).and_then(|p| query_file_description(&p))
 }
 
 /// Window class name of `hwnd` (used by the tray to skip taskbar windows).

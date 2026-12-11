@@ -253,8 +253,9 @@ $mx = 700; $my = 600
 Start-Sleep -Milliseconds 1500
 $menuWnd = [TrayCi]::FindWindow('#32768', [NullString]::Value)
 $shown = ($menuWnd -ne [IntPtr]::Zero) -and [TrayCi]::IsWindowVisible($menuWnd)
-$mb = New-Object System.Drawing.Bitmap(420, 460)
-$mg = [System.Drawing.Graphics]::FromImage($mb); $mg.CopyFromScreen($mx - 10, $my - 450, 0, 0, $mb.Size); $mb.Save((Join-Path $Work 'tray_menu.png'))
+$vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+$mb = New-Object System.Drawing.Bitmap($vs.Width, $vs.Height)
+$mg = [System.Drawing.Graphics]::FromImage($mb); $mg.CopyFromScreen($vs.X, $vs.Y, 0, 0, $mb.Size); $mb.Save((Join-Path $Work 'tray_menu.png'))
 $results.case_tray_menu_opens = [ordered]@{ expected = 'native popup menu window'; got = "host=$hw menu=$menuWnd"; pass = ($hw -ne [IntPtr]::Zero -and $shown) }
 [void][TrayCi]::PostMessage($hw, 0x1F, [IntPtr]0, [IntPtr]0)   # WM_CANCELMODE closes the menu
 Start-Sleep -Milliseconds 500
