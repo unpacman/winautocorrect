@@ -10,7 +10,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ING = ROOT / "datasets/en-US/ingest"
+ING = ROOT / "datasets/en-US/ingest"            # base vocabulary (read only)
+OUT = ROOT / "datasets/en-US-rules/ingest"      # stems in, expanded rules out
 SUFFIXES = ["s", "es", "ed", "d", "ing", "ly", "er", "ers", "ness", "ment", "ments", "ion", "ions",
             "al", "ally", "able", "ably", "ity", "ies", "ence", "ance", "ant", "ent"]
 
@@ -37,7 +38,7 @@ def main():
     vocab = load_vocab()
     have = existing_sources()
     stems = []
-    for line in (ING / "typo_stems_en.txt").read_text(encoding="utf-8").splitlines():
+    for line in (OUT / "typo_stems_en.txt").read_text(encoding="utf-8").splitlines():
         if line.startswith("#"):
             continue
         for tok in line.split():
@@ -81,7 +82,7 @@ def main():
              "# Original work, MIT OR Apache-2.0. Do not edit by hand.", "## expanded_common_typos"]
     items = sorted(out.items())
     lines += [" ".join(f"{t}>{c}" for t, c in items[i:i + 6]) for i in range(0, len(items), 6)]
-    (ING / "rules_en_expanded.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (OUT / "rules_en_expanded.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"stems={len(stems)} rules={len(out)} (plural -ys/-ies: {n_plural})")
 
 

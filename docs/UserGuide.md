@@ -99,7 +99,22 @@ Before every agent change, import and update a backup is taken. `AutoCorrect bac
 ## Troubleshooting
 `AutoCorrect self-test`, `AutoCorrect diagnostics view`, and `AutoCorrect resources` are the first things to run; paste their output when asking for help.
 
-## 13. Optional community dictionaries
-Separate packs in `Dictionaries/Optional/` with their own licences (for example the Wikipedia common-misspellings pack, CC BY-SA 4.0). All are OFF by default.
-`AutoCorrect optional-packs list` shows licence and state; `enable <code>` / `disable <code>` (or Settings -> Languages & Updates, then Apply). They only add
-corrections and can never replace the built-in dictionaries. AI agents cannot switch them.
+## 13. Languages and dictionary packs
+Every language is made of separate packs, and **every pack is ON by default**. You can switch off a whole
+language, or any single pack inside it, without affecting anything else:
+
+| Language | Pack | What it adds | Licence |
+|---|---|---|---|
+| English | `en-US` | Base dictionary (82,853 words) and 756 curated rules | MIT OR Apache-2.0 |
+| English | `en-US-rules` | About 3,000 extra common misspellings | MIT OR Apache-2.0 |
+| English | `en-US-tech` | Tech, brand and chat words that must never be "corrected" (protect-only) | MIT OR Apache-2.0 |
+| English | `en-US-msp` | Wikipedia common-misspellings list | CC BY-SA 4.0 |
+| Hinglish | `hi-Latn` | Base Hinglish dictionary | MIT |
+| Hinglish | `hi-Latn-ext` | 1.65M extra Hinglish spellings (protect-only) | MIT |
+| Hinglish | `hi-Latn-ambig` | Hinglish words that look like English words (protect-only) | MIT |
+
+* Settings -> Languages: a bold checkbox per language, with a checkbox for each of its packs underneath. A pack's box is greyed out while its language is off. Click Apply.
+* Command line: `AutoCorrect packs list`, `AutoCorrect packs disable en-US-rules`, `AutoCorrect packs enable en-US-rules`; `AutoCorrect languages disable hi-Latn` switches a whole language off. `AutoCorrect status` shows how many packs are on and which are off.
+* Changes apply immediately (no restart) and are kept in `Config/settings.json` (`disabled_packs`, `disabled_languages`). A language switch wins over its pack switches: turning a language back on restores the packs you had on before.
+* AI agents (MCP) cannot switch packs or languages.
+* `optional-packs` still works and is the same as `packs`, limited to `Dictionaries/Optional/`.

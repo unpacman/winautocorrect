@@ -5,7 +5,7 @@
 2. Double-click `AutoCorrect.exe`. A tray icon appears (green = on). If SmartScreen warns, choose *More info -> Run anyway* (the exe is unsigned).
 3. Right-click the tray icon -> *Open Settings...* to configure; `AutoCorrect.exe --help` lists every command.
 4. Optional: tray -> *Start with Windows* (per-user, no admin rights).
-5. Optional community dictionary: `AutoCorrect.exe optional-packs list` then `... enable en-US-msp` (read its licence first; or use Settings -> Languages & Updates).
+5. All English and Hinglish dictionary packs are on by default. To see them or switch any off: `AutoCorrect.exe packs list` / `packs disable <code>` (or Settings -> Languages).
 
 ## B. Build from source (maintainers)
 Prerequisites: Windows 10 1607+/11; Rust 1.95+ via rustup (`rustup default stable`); Visual Studio Build Tools with the **Desktop development with C++** workload and a Windows SDK; Python 3.10+.
@@ -27,8 +27,8 @@ Follow `docs/agent_prompts/README.md` (P1 -> P2) to ingest Aksharantar + IndicCo
 ```
 AutoCorrect.exe  START_HERE.txt  README.md  SHA256SUMS.txt
 Config\ Backups\ Diagnostics\ Exports\     (created on first run, next to the exe)
-Dictionaries\Languages\en-US.acpack hi-Latn.acpack   core, always loaded
-Dictionaries\Optional\*.acpack                       optional, OFF by default (own licences)
+Dictionaries\Languages\*.acpack   en-US, en-US-rules, en-US-tech, hi-Latn, hi-Latn-ext (all on by default)
+Dictionaries\Optional\*.acpack    en-US-msp (CC BY-SA), hi-Latn-ambig (all on by default)
 Dictionaries\Updates\                                signed updates (created only if you update)
 LICENSES\   docs\
 ```

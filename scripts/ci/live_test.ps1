@@ -129,6 +129,32 @@ $results.case_plain_form_window = [ordered]@{ typed = 'teh '; expected = 'the ';
 $got = WithTarget 'password' { TypeText 'teh ' }
 $results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; got = $got; pass = ($got -ceq 'teh ') }
 
+# --- per-pack switches, changed through the CLI while the engine keeps running
+& $app --portable-root $root packs list *> (Join-Path $Work 'packs_list_before.txt')
+$packsListed = Get-Content (Join-Path $Work 'packs_list_before.txt') -Raw
+$results.case_packs_listed = [ordered]@{ expected = '7 packs, all on'; pass = (@('en-US','en-US-rules','en-US-tech','en-US-msp','hi-Latn','hi-Latn-ext','hi-Latn-ambig' | Where-Object { $packsListed -notmatch [regex]::Escape($_) }).Count -eq 0) }
+$got = WithTarget 'notepad' { TypeText 'allways ' }
+$results.case_rules_pack_on = [ordered]@{ typed = 'allways '; expected = 'always '; got = $got; pass = ($got -ceq 'always ') }
+& $app --portable-root $root packs disable en-US-rules *> (Join-Path $Work 'packs_disable.txt')
+Start-Sleep -Seconds 3   # the running engine re-reads settings on its next tick
+$got = WithTarget 'notepad' { TypeText 'allways ' }
+$results.case_rules_pack_off = [ordered]@{ typed = 'allways '; expected = 'allways '; got = $got; pass = ($got -ceq 'allways ') }
+$got = WithTarget 'notepad' { TypeText 'teh ' }
+$results.case_base_still_on_when_rules_off = [ordered]@{ typed = 'teh '; expected = 'the '; got = $got; pass = ($got -ceq 'the ') }
+& $app --portable-root $root status *> (Join-Path $Work 'status_rules_off.txt')
+$results.case_status_shows_pack_off = [ordered]@{ pass = ((Get-Content (Join-Path $Work 'status_rules_off.txt') -Raw) -cmatch 'en-US-rules') }
+& $app --portable-root $root packs enable en-US-rules *> (Join-Path $Work 'packs_enable.txt')
+Start-Sleep -Seconds 3
+$got = WithTarget 'notepad' { TypeText 'allways ' }
+$results.case_rules_pack_back_on = [ordered]@{ typed = 'allways '; expected = 'always '; got = $got; pass = ($got -ceq 'always ') }
+# whole Hinglish language off, English unaffected; then back on
+& $app --portable-root $root languages disable hi-Latn *> (Join-Path $Work 'lang_disable.txt')
+Start-Sleep -Seconds 3
+$got = WithTarget 'notepad' { TypeText 'recieve ' }
+$results.case_english_with_hinglish_off = [ordered]@{ typed = 'recieve '; expected = 'receive '; got = $got; pass = ($got -ceq 'receive ') }
+& $app --portable-root $root languages enable hi-Latn *> (Join-Path $Work 'lang_enable.txt')
+& $app --portable-root $root packs list *> (Join-Path $Work 'packs_list_after.txt')
+
 # --- screenshots of the whole desktop while the engine is running
 $bmp = New-Object System.Drawing.Bitmap([System.Windows.Forms.SystemInformation]::VirtualScreen.Width, [System.Windows.Forms.SystemInformation]::VirtualScreen.Height)
 $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen(0,0,0,0,$bmp.Size); $bmp.Save((Join-Path $Work 'desktop_with_engine.png'))

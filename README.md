@@ -20,7 +20,7 @@ Lightweight, portable, **offline-first** system-wide autocorrect for Windows 10/
 3. `AutoCorrect settings` opens the settings window; `AutoCorrect --help` lists every command.
 
 ## What you get
-* 82,853-word English dictionary; Hinglish dictionaries in three tiers (curated + ~30k corpus words core, 1.65M-spelling protect-only extended pack, opt-in ambiguous-with-English pack; see docs/DATA_SOURCES.md); 756 curated English rules, bigrams; optional CC BY-SA Wikipedia typo data pack. Pack format v3 (front-coded, 1-byte log frequency).
+* 82,853-word English dictionary; Hinglish dictionaries in three packs (curated + ~30k corpus words core, 1.65M-spelling protect-only extended pack, ambiguous-with-English pack; see docs/DATA_SOURCES.md); 756 curated English rules plus a separate ~3,000-rule pack, a tech-terms protect pack, bigrams; CC BY-SA Wikipedia typo pack. Every pack is on by default and can be switched off on its own (`AutoCorrect packs`, Settings -> Languages). Pack format v3 (front-coded, 1-byte log frequency).
   Measured on the shipped data (Linux sandbox gate, both default packs mounted): **0 valid words altered**; typo correction on the gate's random typos:
   English 3048 right / 0 wrong of 3947; Hinglish 1293 right / 1 wrong of 2743 (the rest are deliberately left untouched). See [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md).
 * Aggressiveness presets, personal dictionary, "keep as typed", opt-in learning from undone corrections.

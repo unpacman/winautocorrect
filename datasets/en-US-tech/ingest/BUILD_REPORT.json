@@ -1,0 +1,12 @@
+{
+ "dropped_words": [
+  "mp3",
+  "mp4",
+  "pop3"
+ ],
+ "dropped_rules": [],
+ "added_targets": [],
+ "vocab_files": {
+  "unigram_tech_internet_en.txt": 267
+ }
+}

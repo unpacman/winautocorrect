@@ -111,7 +111,8 @@ def main(argv=None):
         "3. Command line help:  AutoCorrect.exe --help\n"
         "4. Full guide: docs\\UserGuide.md   Install & verify: docs\\INSTALL.md\n"
         "Nothing uses the network unless you run 'AutoCorrect.exe update' or enable the monthly check.\n"
-        "Optional community dictionaries (own licences, OFF by default): AutoCorrect.exe optional-packs list\n", encoding="utf-8")
+        "Dictionaries: English and Hinglish packs are all ON by default. See or switch any of them off:\n"
+        "   AutoCorrect.exe packs list    (or Settings > Languages)\n", encoding="utf-8")
     for bad in list(dest.rglob("update_private*")) + list(dest.rglob("verify_logs")):
         raise SystemExit(f"refusing to package sensitive path: {bad}")
     lines = [f"{sha(p)}  {p.relative_to(dest).as_posix()}" for p in sorted(dest.rglob("*")) if p.is_file()]

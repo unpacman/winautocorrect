@@ -390,28 +390,53 @@ impl eframe::App for AutoCorrectGuiApp {
                     });
                 }
                 SettingsSection::Languages => {
-                    ui.heading("Languages");
-                    ui.small("English and Hinglish are separate: switch either one off (press Apply) without affecting the other. Switching a language off also switches off the extra lists that extend it.");
+                    ui.heading("Languages and dictionary packs");
+                    ui.small("Every pack is ON by default and switches on its own (press Apply). The language box is a master switch for all packs of that language; English and Hinglish never affect each other.");
+                    let packs = self.service.list_packs();
                     for code in self.service.available_languages() {
-                        let mut on = !self.model.draft.disabled_languages.contains(&code);
+                        let mut lang_on = !self.model.draft.disabled_languages.contains(&code);
                         let label = match code.as_str() {
                             "en-US" => "English (en-US)".to_string(),
                             "hi-Latn" => "Hinglish - Hindi in Latin letters (hi-Latn)".to_string(),
                             other => other.to_string(),
                         };
                         if ui
-                            .checkbox(&mut on, label)
-                            .on_hover_text("Turn this language dictionary on or off (press Apply). Other languages are not affected.")
+                            .checkbox(&mut lang_on, egui::RichText::new(label).strong())
+                            .on_hover_text("Master switch: turns every pack of this language on or off at once (press Apply). Other languages are not affected.")
                             .changed()
                         {
                             self.model.draft.disabled_languages.retain(|c| c != &code);
-                            if !on {
+                            if !lang_on {
                                 self.model.draft.disabled_languages.push(code.clone());
                             }
                         }
+                        ui.indent(("packs", code.clone()), |ui| {
+                            for pk in packs.iter().filter(|p| p.language == code) {
+                                let mut on = !self.model.draft.disabled_packs.contains(&pk.code);
+                                let kind = if pk.auxiliary { "protects spellings" } else { "corrects" };
+                                let text = format!(
+                                    "{} - {} ({} words, {} rules; licence {})",
+                                    pk.display_name, kind, pk.vocab_words, pk.rules, pk.license
+                                );
+                                if ui
+                                    .add_enabled(lang_on, egui::Checkbox::new(&mut on, text))
+                                    .on_hover_text(if pk.optional {
+                                        "Turn this pack on or off (press Apply). It carries its own licence, different from the core app: keep its attribution if you redistribute."
+                                    } else {
+                                        "Turn this pack on or off (press Apply). Other packs, even of the same language, are not affected."
+                                    })
+                                    .changed()
+                                {
+                                    self.model.draft.disabled_packs.retain(|c| c != &pk.code);
+                                    if !on {
+                                        self.model.draft.disabled_packs.push(pk.code.clone());
+                                    }
+                                }
+                            }
+                        });
                     }
                     ui.separator();
-                    ui.heading("Installed dictionaries");
+                    ui.heading("Installed dictionaries (loaded now)");
                     for (code, rev, lic) in self.service.language_packs() {
                         ui.label(format!("{code}: revision {rev} - licence: {lic}"))
                             .on_hover_text("A language dictionary that is loaded right now. The revision increases with each installed update.");
@@ -419,7 +444,7 @@ impl eframe::App for AutoCorrectGuiApp {
                     let aux = self.service.auxiliary_packs();
                     if !aux.is_empty() {
                         ui.add_space(4.0);
-                        ui.label("Extra spelling lists (not languages)");
+                        ui.label("Extra packs (loaded now)");
                         for a in aux {
                             ui.label(format!(
                                 "{}: extends {} - licence: {}",
@@ -427,7 +452,7 @@ impl eframe::App for AutoCorrectGuiApp {
                                 a.parent_language.as_deref().unwrap_or("-"),
                                 a.license
                             ))
-                            .on_hover_text("Helper list that protects real words of its language from wrong corrections. It is never used to correct text.");
+                            .on_hover_text("An extra pack of its language: extra correction rules, or a list that protects real words from wrong corrections.");
                         }
                     }
                     let st = self.service.update_state();
@@ -436,26 +461,6 @@ impl eframe::App for AutoCorrectGuiApp {
                         st.last_check_unix.map_or("never".to_string(), |t| format!("unix time {t}")),
                         st.last_result.clone().unwrap_or_else(|| "no result yet".into())
                     ));
-                    ui.separator();
-                    ui.heading("Extra dictionaries");
-                    ui.small("Separate packs, some with their own licences (shown below). All are ON by default; each can be switched off, and they never change the built-in dictionaries.");
-                    let optional = self.service.list_optional_packs();
-                    if optional.is_empty() {
-                        ui.label("None installed (Dictionaries/Optional is empty).");
-                    }
-                    for pk in &optional {
-                        let mut on = !self.model.draft.disabled_optional_packs.contains(&pk.code);
-                        if ui
-                            .checkbox(&mut on, format!("{} ({} rules) - licence: {}", pk.display_name, pk.rules, pk.license))
-                            .on_hover_text("Turn this optional pack on or off (press Apply). Its licence differs from the core app: check it before enabling and keep its attribution if you redistribute.")
-                            .changed()
-                        {
-                            self.model.draft.disabled_optional_packs.retain(|c| c != &pk.code);
-                            if !on {
-                                self.model.draft.disabled_optional_packs.push(pk.code.clone());
-                            }
-                        }
-                    }
                     ui.separator();
                     ui.heading("Dictionary updates (optional, never automatic unless you enable it)");
                     ui.small("The app works fully offline. Updates are signed, verified, and only ADD to your dictionaries; your personal words and rules are never touched.");

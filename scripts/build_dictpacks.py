@@ -153,6 +153,9 @@ LANG_WORD_RE = {
     "en-US": _re.compile(r"^[a-z]+(?:'[a-z]+)?$"),
     "hi-Latn": _re.compile(r"^[a-z]+(?:'[a-z]+)?$"),
 }
+# A rules-only pack has no vocabulary of its own: its rule targets take their frequency from the base
+# language dataset (so the pack never inflates ranking) and fall back to the floor only when absent.
+TARGET_FREQ_REFERENCE = {"en-US-rules": "en-US"}
 TARGET_FREQ_FLOOR = 300000  # curated rule targets are asserted valid; guaranteed in vocab
 MAX_BIGRAMS = 150_000
 MAX_WORD_LEN = 40
@@ -201,6 +204,24 @@ def foreign_rule_sources(lang: str) -> set:
         if d.is_dir() and d.name != lang:
             out |= collect_rule_sources(d)
     return out
+
+
+_REF_CACHE = {}
+
+
+def reference_freqs(lang: str) -> dict:
+    base = TARGET_FREQ_REFERENCE.get(lang)
+    if not base:
+        return {}
+    if base not in _REF_CACHE:
+        m = {}
+        for f in sorted((DATASETS_DIR / base / "ingest").glob("unigram*.txt")):
+            for line in _read_lines(f):
+                p = line.split()
+                if len(p) >= 2 and p[1].isdigit():
+                    m[p[0].lower()] = max(m.get(p[0].lower(), 0), scale_freq(int(p[1])))
+        _REF_CACHE[base] = m
+    return _REF_CACHE[base]
 
 
 def load_ingest(lang: str, lang_dir: Path, seed_vocab: dict):
@@ -285,7 +306,7 @@ def load_ingest(lang: str, lang_dir: Path, seed_vocab: dict):
         for tw in r["replacement"].split():
             tw = tw.lower()
             if tw not in merged:
-                merged[tw] = TARGET_FREQ_FLOOR
+                merged[tw] = reference_freqs(lang).get(tw, TARGET_FREQ_FLOOR)
                 report["added_targets"].append(tw)
         kept.append(r)
     # bigrams: both words must be valid vocabulary; keep the most frequent
@@ -574,6 +595,8 @@ def main():
         ("en-US", ["the", "hello", "application", "the", "hello"]),
         ("hi-Latn", ["hai", "kya", "bahut", "theek", "theke", "hai", "kya"]),
     ]
+    langs.append(("en-US-rules", ["receive", "definitely", "accommodate"]))
+    langs.append(("en-US-tech", ["backend", "oauth", "postgres"]))
     if (DATASETS_DIR / "hi-Latn-ext" / "source.json").exists():
         langs.append(("hi-Latn-ext", ["aap", "kahan", "kyunki"]))
     optional = []

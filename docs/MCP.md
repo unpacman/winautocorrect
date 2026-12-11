@@ -27,7 +27,7 @@ your agent **automatically learns** how the app works, the available presets, th
 | Additive merging | existing words/rules are never overwritten; conflicts are reported; settings are patched key-by-key |
 | Automatic undo on failure | a failed apply restores the backup (`rolled_back_automatically`) |
 | No-op calls cost nothing | nothing to change -> no backup, so loops cannot evict real backups |
-| Protected areas | exclusions for password fields/sensitive apps, update source/keys, optional (licence-bearing) packs, startup and diagnostics are not editable via MCP |
+| Protected areas | exclusions for password fields/sensitive apps, update source/keys, dictionary packs and languages, startup and diagnostics are not editable via MCP |
 | Network only on request | `update_dictionaries` needs `apply:true` **and** `confirm_network:true` |
 | Runaway protection | 100 changing calls per session; 512 KiB message limit |
 

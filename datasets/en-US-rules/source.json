@@ -1,0 +1,15 @@
+{
+ "metadata": {
+  "language_code": "en-US-rules",
+  "display_name": "English extra typo rules (about 3,000 common misspellings)",
+  "pack_version": "1",
+  "license": "MIT OR Apache-2.0",
+  "sources": [
+   "Original work (Claude QA pass, 2026-12): hand-written misspelling stems and modern tech/brand/chat terms; no third-party list copied."
+  ]
+ },
+ "vocab": [],
+ "rules": [],
+ "bigrams": [],
+ "homograph_guards": []
+}

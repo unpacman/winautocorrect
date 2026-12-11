@@ -17,7 +17,7 @@ Open a password box (e.g. Windows credential/Run-as dialog; the password field o
 
 ## 4. Settings window, tooltips, new features
 Tray -> Open Settings: opens in <2 s. Hover over every control: each shows a tooltip. Hindi UI (if available): does Devanagari text show as letters (not boxes)?
-Languages & Updates: lists en-US and hi-Latn; optional pack list (if present) shows licence, OFF. Backups & Restore: *Create backup now*, change a setting, Apply, then Restore the backup (two clicks). Learning & Personal Dictionary: add `Zorblax`, then type it: unchanged.
+Languages: English and Hinglish, each with its packs listed underneath and ticked (on). Untick `en-US-rules`, Apply, type `allways ` in Notepad: it stays. Tick it again, Apply: `allways ` becomes `always `. Backups & Restore: *Create backup now*, change a setting, Apply, then Restore the backup (two clicks). Learning & Personal Dictionary: add `Zorblax`, then type it: unchanged.
 Advanced: tick *Keep the entire dictionary in RAM*, press Apply; Diagnostics shows the cache grow (~3.5 MB for English). Untick, Apply.
 
 ## 5. AI agent (optional but please try one)
