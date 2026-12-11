@@ -18,8 +18,8 @@ fn root() -> PathBuf {
 
 fn engine(level: Aggressiveness) -> CorrectionEngine {
     let mgr = Arc::new(MultiPackManager::new());
-    // The core English packs as shipped (all on by default): base + extra rules + tech terms.
-    for code in ["en-US", "en-US-rules", "en-US-tech"] {
+    // The core English packs as shipped (all on by default): base + extra rules + tech + medical terms.
+    for code in ["en-US", "en-US-rules", "en-US-tech", "en-US-med"] {
         mgr.mount(
             root().join(format!("Dictionaries/Languages/{code}.acpack")),
             8 * 1024 * 1024,

@@ -27,7 +27,7 @@ Follow `docs/agent_prompts/README.md` (P1 -> P2) to ingest Aksharantar + IndicCo
 ```
 AutoCorrect.exe  START_HERE.txt  README.md  SHA256SUMS.txt
 Config\ Backups\ Diagnostics\ Exports\     (created on first run, next to the exe)
-Dictionaries\Languages\*.acpack   en-US, en-US-rules, en-US-tech, hi-Latn, hi-Latn-ext (all on by default)
+Dictionaries\Languages\*.acpack   en-US, en-US-rules, en-US-tech, en-US-med, hi-Latn, hi-Latn-ext (all on by default)
 Dictionaries\Optional\*.acpack    en-US-msp (CC BY-SA), hi-Latn-ambig (all on by default)
 Dictionaries\Updates\                                signed updates (created only if you update)
 LICENSES\   docs\

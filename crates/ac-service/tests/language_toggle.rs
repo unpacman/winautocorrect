@@ -70,10 +70,17 @@ fn everything_is_on_by_default_and_each_language_switches_off_independently() {
     assert_eq!(loaded(&svc2), ALL);
 }
 
-const EN: [&str; 4] = ["en-US", "en-US-msp", "en-US-rules", "en-US-tech"];
-const HI: [&str; 3] = ["hi-Latn", "hi-Latn-ambig", "hi-Latn-ext"];
-const ALL: [&str; 7] = [
+const EN: [&str; 5] = [
     "en-US",
+    "en-US-med",
+    "en-US-msp",
+    "en-US-rules",
+    "en-US-tech",
+];
+const HI: [&str; 3] = ["hi-Latn", "hi-Latn-ambig", "hi-Latn-ext"];
+const ALL: [&str; 8] = [
+    "en-US",
+    "en-US-med",
     "en-US-msp",
     "en-US-rules",
     "en-US-tech",

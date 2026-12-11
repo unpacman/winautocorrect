@@ -108,6 +108,7 @@ language, or any single pack inside it, without affecting anything else:
 | English | `en-US` | Base dictionary (82,853 words) and 756 curated rules | MIT OR Apache-2.0 |
 | English | `en-US-rules` | About 3,000 extra common misspellings | MIT OR Apache-2.0 |
 | English | `en-US-tech` | Tech, brand and chat words that must never be "corrected" (protect-only) | MIT OR Apache-2.0 |
+| English | `en-US-med` | Medical terms from all MBBS subjects and generic drug names (British and American spellings), plus about 730 common medical misspellings | MIT OR Apache-2.0; word lists from CC0 / CC BY / public-domain sources (see `LICENSES/data/MEDICAL_SOURCES.md`) |
 | English | `en-US-msp` | Wikipedia common-misspellings list | CC BY-SA 4.0 |
 | Hinglish | `hi-Latn` | Base Hinglish dictionary | MIT |
 | Hinglish | `hi-Latn-ext` | 1.65M extra Hinglish spellings (protect-only) | MIT |

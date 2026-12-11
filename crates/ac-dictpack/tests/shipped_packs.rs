@@ -34,7 +34,7 @@ fn engine_with_level(langs: &[&str], level: Aggressiveness) -> CorrectionEngine 
         // English ships as a base pack plus separately toggleable extras; all are on by default,
         // so the release gates measure what users actually get.
         if *l == "en-US" {
-            for extra in ["en-US-rules", "en-US-tech"] {
+            for extra in ["en-US-rules", "en-US-tech", "en-US-med"] {
                 mgr.mount(pack_path(extra), 8 * 1024 * 1024)
                     .expect("mount shipped English extra pack");
             }
