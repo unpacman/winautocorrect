@@ -126,6 +126,22 @@ pub trait TextInjector: Send + Sync {
 
     /// Sends Ctrl+V paste (used only by guarded clipboard fallback).
     fn send_paste_shortcut(&self) -> OsResult<()>;
+
+    /// True while Ctrl, Alt or a Windows key is physically held: synthetic Backspaces would then
+    /// arrive as Ctrl+Backspace, Alt+Backspace and so on, which many editors treat differently.
+    fn command_modifier_held(&self) -> bool {
+        false
+    }
+
+    /// Erases `backspaces` characters and types `text` as ONE batch, so no other keystroke
+    /// (the user's next key, another program's injected input) can land in between and leave
+    /// the word half-replaced. The default sends the two parts separately.
+    fn send_replacement(&self, backspaces: usize, text: &str) -> OsResult<()> {
+        if backspaces > 0 {
+            self.send_backspaces(backspaces)?;
+        }
+        self.send_unicode_text(text)
+    }
 }
 
 /// Snapshot of plain-text clipboard contents with sequence number for race detection.

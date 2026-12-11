@@ -51,7 +51,10 @@ fn shipped_wikipedia_rules_never_rewrite_valid_hinglish_spellings_and_still_fire
             unchanged_examples.push(t.to_string());
         }
         let in_core = matches!(core.lookup_word_frequency(t), Ok(Some(_)));
-        let in_ext = matches!(ext.lookup_word_frequency(t), Ok(Some(_)));
+        // A spelling the extended list saw almost never (<= 20 times) is itself treated as a
+        // likely typo and may be fixed by one slip; every one of these is a typo on Wikipedia's
+        // list too (adultrated, spritualism). Better-attested extended spellings stay protected.
+        let in_ext = matches!(ext.lookup_word_frequency(t), Ok(Some(f)) if f > 20);
         if in_core {
             core_hit += 1;
             if ch {

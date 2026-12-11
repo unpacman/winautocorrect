@@ -1,0 +1,120 @@
+# Mixed English / Hinglish sentences with intentional misspellings, as people type them.
+# Columns: group <TAB> typed <TAB> wanted. Original work (MIT OR Apache-2.0), written for the
+# owner's real-PC report (2026-12-11). Kinds of slip covered: swapped letters, missing letter,
+# doubled letter, neighbouring key, dropped vowels (Hinglish shorthand), wrong capital at the
+# start, and English look-alikes inside Hindi phrases. Words that are right must stay.
+#
+# --- English, everyday
+en	teh quick bronw fox jumpded ovre the lazy dgo.	the quick brown fox jumped over the lazy dog.
+en	i recieved yoru mesage yesterady	i received your message yesterday
+en	plese send me teh documnet by tommorow	please send me the document by tomorrow
+en	the meeting is schedlued for nxet week	the meeting is scheduled for next week
+en	she definately wnats to go to the libary	she definitely wants to go to the library
+en	we shoud beleive in ourselevs	we should believe in ourselves
+en	his adress chnaged becuase of work	his address changed because of work
+en	the goverment anounced new polcies	the government announced new policies
+en	i can not find my keys anywehre	i can not find my keys anywhere
+en	it was a beautful day at the beahc	it was a beautiful day at the beach
+en	i will see you tomorow	i will see you tomorrow
+en	please see the attached file	please see the attached file
+en	ok k bye	ok k bye
+en	Teh report is ready.	The report is ready.
+en	thier house is acros the street	their house is across the street
+en	we need to dicsuss the buget	we need to discuss the budget
+en	can you chekc the numbres again	can you check the numbers again
+en	the trian was late agian	the train was late again
+en	my freind is comming over tonihgt	my friend is coming over tonight
+en	i dont know waht happend	i don't know what happened
+en	the resturant was realy good	the restaurant was really good
+en	please wirte your naem here	please write your name here
+en	the childern are playign outside	the children are playing outside
+en	this is an importnat decison	this is an important decision
+en	she is a very inteligent student	she is a very intelligent student
+en	he alwasy forgets his pasword	he always forgets his password
+en	the weahter is nice todya	the weather is nice today
+en	call me when you are availble	call me when you are available
+en	thanks for your hepl	thanks for your help
+en	i am lookign forward to it	i am looking forward to it
+en	let us meet at the libraray at noon	let us meet at the library at noon
+en	the compnay hired new emplyees	the company hired new employees
+en	our bussiness is growing quickly	our business is growing quickly
+en	i will be there in a mintue	i will be there in a minute
+en	the price is to high	the price is to high
+en	you are rihgt about that	you are right about that
+en	Waht time is it?	What time is it?
+en	i wnat to learn programing	i want to learn programming
+en	the movie was suprisingly good	the movie was surprisingly good
+en	he gave a breif answer	he gave a brief answer
+# --- medical (MBBS terms) and tech
+med	the patinet has diarrohea and fevr	the patient has diarrhoea and fever
+med	give paracetamol for the haedache	give paracetamol for the headache
+med	check the haemoglobin and platelte count	check the haemoglobin and platelet count
+med	the patient has pnuemonia and tachycardia	the patient has pneumonia and tachycardia
+med	start amoxicilin and monitor the bloood pressure	start amoxicillin and monitor the blood pressure
+med	history of diabetis and hypertention	history of diabetes and hypertension
+med	the docter advised an x ray of the abdomen	the doctor advised an x ray of the abdomen
+med	signs of anaemia and jaundise	signs of anaemia and jaundice
+tech	push the code to githbu and restart the kubernetse cluster	push the code to github and restart the kubernetes cluster
+tech	the bakcend uses postgrse	the backend uses postgres
+tech	open the javscript file in the broswer	open the javascript file in the browser
+tech	the databse query is too slwo	the database query is too slow
+tech	update the dokcer image and deploy	update the docker image and deploy
+tech	send me the link by emial	send me the link by email
+# --- Hinglish
+hi	mjhe nhi pata tum kaha ho	mujhe nahi pata tum kaha ho
+hi	main ghar ja rha hu	main ghar ja raha hu
+hi	kya haal hai bhai	kya haal hai bhai
+hi	tum kal aaoge kya	tum kal aaoge kya
+hi	usne mujhe kuch nhi bataya	usne mujhe kuch nahi bataya
+hi	yeh kaam bahut mushkil hai	yeh kaam bahut mushkil hai
+hi	wo log kal aa rhe the	wo log kal aa rahe the
+hi	mera dost dilli se aa raha hai	mera dost dilli se aa raha hai
+hi	kitna paisa lagega isme	kitna paisa lagega isme
+hi	ghar pe sab thik hai	ghar pe sab thik hai
+hi	abhi kr do	abhi kar do
+hi	ghar pr ho kya	ghar par ho kya
+hi	wo diwar k pass khada tha	wo diwar ke pass khada tha
+hi	upar see dekho	upar se dekho
+hi	mujhe bhuk lagi hai	mujhe bhuk lagi hai
+hi	tum kab aa rhe ho	tum kab aa rahe ho
+hi	maine abih khana khaya	maine abhi khana khaya
+hi	chalo baad mein baat karte hai	chalo baad mein baat karte hai
+hi	aaj bahut garmi hai yaar	aaj bahut garmi hai yaar
+hi	mera phone kho gaya	mera phone kho gaya
+hi	tumhe kya chahiye	tumhe kya chahiye
+hi	kal subah jaldi uthna hai	kal subah jaldi uthna hai
+hi	ye kitab bahut acchi hai	ye kitab bahut acchi hai
+hi	mujhe smjh nhi aaya	mujhe samajh nahi aaya
+hi	wo abhi tak nhi aaya	wo abhi tak nahi aaya
+hi	hum kal milte hai	hum kal milte hai
+hi	usko bolo mjhe call kare	usko bolo mujhe call kare
+hi	paani pee lo	paani pee lo
+hi	thoda ruko main aata hu	thoda ruko main aata hu
+hi	ghar k bahar baarish ho rhi hai	ghar ke bahar baarish ho rahi hai
+hi	kya tum mere saath chaloge	kya tum mere saath chaloge
+# --- mixed
+mix	teh bronw fxo jumpded ovre abih diwra k upr see.	the brown fox jumped over abhi diwar ke upar se.
+mix	kal meeting hai so plese time pe aana	kal meeting hai so please time pe aana
+mix	yaar teh movie bahut achhi thi	yaar the movie bahut achhi thi
+mix	mujhe ye documnet kal tak chahiye	mujhe ye document kal tak chahiye
+mix	uska phone nhi lag raha	uska phone nahi lag raha
+mix	bhai tumhara adress kya hai	bhai tumhara address kya hai
+mix	mai teh report bhej dunga	mai the report bhej dunga
+mix	office ja raha hu traffic bahut hai	office ja raha hu traffic bahut hai
+mix	boss ne bola ki presentaion kal tak ready karo	boss ne bola ki presentation kal tak ready karo
+mix	mera laptop bahut slwo chal raha hai	mera laptop bahut slow chal raha hai
+mix	exam ki prepration kaisi chal rhi hai	exam ki preparation kaisi chal rahi hai
+mix	weekend pe movie dekhne chalein	weekend pe movie dekhne chalein
+mix	usne mujhe birthday pe gift diya	usne mujhe birthday pe gift diya
+mix	kya tumne email chekc kiya	kya tumne email check kiya
+mix	ye problem bahut complicted hai	ye problem bahut complicated hai
+mix	hospital mein patinet ko admit kiya	hospital mein patient ko admit kiya
+mix	doctor ne paracetamol di aur rest bola	doctor ne paracetamol di aur rest bola
+mix	mujhe github pe repo banana hai	mujhe github pe repo banana hai
+mix	kal ka plan cancle ho gaya	kal ka plan cancel ho gaya
+mix	traffic ki wajah se late ho gaya sorry	traffic ki wajah se late ho gaya sorry
+mix	main abhi meeting mein hu baad mein call krta hu	main abhi meeting mein hu baad mein call karta hu
+mix	tumhara number kya hai plese bata do	tumhara number kya hai please bata do
+mix	mujhe ek imporant baat bolni hai	mujhe ek important baat bolni hai
+mix	ye wala restuarant accha hai	ye wala restaurant accha hai
+mix	kal se gym jana start karunga	kal se gym jana start karunga

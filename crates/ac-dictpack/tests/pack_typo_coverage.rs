@@ -165,7 +165,10 @@ fn measure(
         }
         let d = eng.evaluate_word(&typo, &ctx);
         let t = &mut out[kind];
-        match (d.kind == DecisionKind::AutoCorrect, d.replacement.as_deref()) {
+        match (
+            d.kind == DecisionKind::AutoCorrect,
+            d.replacement.as_deref(),
+        ) {
             (true, Some(r)) if r.eq_ignore_ascii_case(w) => t.right += 1,
             (true, r) => {
                 t.wrong += 1;
@@ -238,11 +241,15 @@ fn sources() -> Sources {
         }
     }
     let mut known: HashSet<String> = HashSet::new();
-    known.extend(first_col("datasets/en-US/ingest/unigram_symspell_en_82k.txt"));
+    known.extend(first_col(
+        "datasets/en-US/ingest/unigram_symspell_en_82k.txt",
+    ));
     known.extend(medical.iter().cloned());
     known.extend(tech.iter().cloned());
     known.extend(hinglish.iter().cloned());
-    known.extend(first_col("datasets/hi-Latn/ingest/variants_aksharantar_indiccorp_core.tsv"));
+    known.extend(first_col(
+        "datasets/hi-Latn/ingest/variants_aksharantar_indiccorp_core.tsv",
+    ));
     Sources {
         english,
         medical,
@@ -257,18 +264,48 @@ fn slips_of_words_from_every_pack_are_corrected_and_rarely_miscorrected() {
     let eng = engine();
     let s = sources();
     let known = |w: &str| s.known.contains(w);
-    let en = sum(&measure("en-US", &s.english, &eng, &known, 3000, 0x51ED_2701_A3C4_9B17));
-    let med = sum(&measure("en-US-med", &s.medical, &eng, &known, 1500, 0x2545_F491_4F6C_DD1D));
-    let tech = sum(&measure("en-US-tech", &s.tech, &eng, &known, 600, 0x9E37_79B9_7F4A_7C15));
-    let hi = sum(&measure("hi-Latn", &s.hinglish, &eng, &known, 3000, 0xD1B5_4A32_D192_ED03));
+    let en = sum(&measure(
+        "en-US",
+        &s.english,
+        &eng,
+        &known,
+        3000,
+        0x51ED_2701_A3C4_9B17,
+    ));
+    let med = sum(&measure(
+        "en-US-med",
+        &s.medical,
+        &eng,
+        &known,
+        1500,
+        0x2545_F491_4F6C_DD1D,
+    ));
+    let tech = sum(&measure(
+        "en-US-tech",
+        &s.tech,
+        &eng,
+        &known,
+        600,
+        0x9E37_79B9_7F4A_7C15,
+    ));
+    let hi = sum(&measure(
+        "hi-Latn",
+        &s.hinglish,
+        &eng,
+        &known,
+        3000,
+        0xD1B5_4A32_D192_ED03,
+    ));
 
     // Gates (Balanced, default install). Wrong corrections stay rare everywhere; the right
     // rates are floors measured on 2026-12-11 with a margin, so a regression fails the build.
     for (name, t, min_right, max_wrong) in [
-        ("English", en, 70.0, 2.5),
-        ("medical", med, 60.0, 3.0),
-        ("tech", tech, 40.0, 3.0),
-        ("Hinglish", hi, 40.0, 3.0),
+        ("English", en, 77.0, 2.0),  // measured 80.3% right, 1.4% wrong
+        ("medical", med, 96.0, 1.0), // measured 98.8% / 0.0%
+        ("tech", tech, 65.0, 3.0),   // measured 70.2% / 2.0% (small list: 600 slips)
+        ("Hinglish", hi, 52.0, 2.5), // measured 56.1% / 2.0%: romanised Hindi has no fixed
+                                     // spelling, so a slip that is itself a plausible variant
+                                     // (`pachaas`, `paaon`) is rightly left alone
     ] {
         assert!(
             t.right_pct() >= min_right,
@@ -300,14 +337,20 @@ fn every_auto_rule_of_the_community_list_applies_with_all_packs_on() {
         checked += 1;
         let d = eng.evaluate_word(cols[0], &ctx);
         if d.replacement.as_deref() != Some(cols[1]) {
-            failures.push(format!("{} -> {:?} (want {})", cols[0], d.replacement, cols[1]));
+            failures.push(format!(
+                "{} -> {:?} (want {})",
+                cols[0], d.replacement, cols[1]
+            ));
         }
     }
     assert!(checked > 500, "{checked}");
     let pct = 100.0 * failures.len() as f64 / checked as f64;
-    eprintln!("community list: {checked} checked, {} not applied ({pct:.2}%)", failures.len());
+    eprintln!(
+        "community list: {checked} checked, {} not applied ({pct:.2}%)",
+        failures.len()
+    );
     assert!(
-        pct < 1.0,
+        pct < 0.5,
         "{} of {checked} community rules not applied: {:?}",
         failures.len(),
         &failures[..failures.len().min(30)]

@@ -6,7 +6,7 @@
 # This script types with SendInput, real scan codes, key holds and rollover at several speeds
 # into Notepad with the real background engine (ci-inject build) running, and records exactly
 # what Notepad ends up containing. Results: $Work\human_typing.json. Exit 1 on any failed case.
-param([string]$Exe, [string]$Dicts, [string]$Work)
+param([string]$Exe, [string]$Dicts, [string]$Work, [string]$Ahk = '')
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @"
 using System;
@@ -127,6 +127,34 @@ foreach ($s in $speeds.Keys) {
     "{0,-22} {1,-13} pass={2}  got=[{3}]" -f $s, $c, $pass, $got
   }
 }
+# The owner runs small AutoHotkey scripts all day (Ctrl+Shift+T: new text file in Explorer;
+# Ctrl+Space: toggle always-on-top). Run look-alikes, with and without AutoHotkey's own keyboard
+# hook, and type the same sentences again.
+if ($Ahk -and (Test-Path $Ahk)) {
+  $variants = [ordered]@{
+    ahk_hotkeys      = "#Requires AutoHotkey v2.0`n#SingleInstance Force`n^+t::FileAppend('', A_Temp '\ahk_new.txt')`n^Space::WinSetAlwaysOnTop(-1, 'A')`n"
+    ahk_keyboardhook = "#Requires AutoHotkey v2.0`n#SingleInstance Force`nInstallKeybdHook`n#UseHook`n^+t::FileAppend('', A_Temp '\ahk_new.txt')`n^Space::WinSetAlwaysOnTop(-1, 'A')`n"
+  }
+  foreach ($v in $variants.Keys) {
+    $ahkFile = Join-Path $Work "$v.ahk"
+    Set-Content -Path $ahkFile -Value $variants[$v] -Encoding UTF8
+    $ap = Start-Process $Ahk -ArgumentList @('/ErrorStdOut', $ahkFile) -PassThru
+    Start-Sleep -Seconds 2
+    foreach ($s in @('normal_rollover', 'very_fast_rollover')) {
+      foreach ($c in @('the_only', 'owner_report')) {
+        $typed = $cases[$c][0]; $want = $cases[$c][1]
+        $got = InNotepad { [Human]::Type($typed, $speeds[$s][0], $speeds[$s][1], 40) }
+        $pass = $got -ceq $want
+        if (-not $pass) { $failed++ }
+        $results["${v}__${s}__$c"] = [ordered]@{ typed = $typed; expected = $want; got = $got; pass = $pass }
+        "{0,-18} {1,-20} {2,-13} pass={3}  got=[{4}]" -f $v, $s, $c, $pass, $got
+      }
+    }
+    Stop-Process -Id $ap.Id -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
+  }
+} else { "AutoHotkey not given: AutoHotkey look-alike cases skipped" }
+
 # the same with the engine off: proves the harness itself types exactly what it is given
 & $app --portable-root $root toggle off *> $null
 Start-Sleep -Seconds 3

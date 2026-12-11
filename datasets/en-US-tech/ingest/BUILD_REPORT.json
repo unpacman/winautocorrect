@@ -1,12 +1,19 @@
 {
  "dropped_words": [
+  "bcoz (is a typo-rule source in another language)",
+  "coz (is a typo-rule source in another language)",
   "mp3",
   "mp4",
-  "pop3"
+  "pls (is a typo-rule source in another language)",
+  "plz (is a typo-rule source in another language)",
+  "pop3",
+  "thx (is a typo-rule source in another language)",
+  "upto (is a typo-rule source in another language)",
+  "wat (is a typo-rule source in another language)"
  ],
  "dropped_rules": [],
  "added_targets": [],
  "vocab_files": {
-  "unigram_tech_internet_en.txt": 267
+  "unigram_tech_internet_en.txt": 313
  }
 }

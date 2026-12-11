@@ -666,8 +666,10 @@ impl MultiPackManager {
         langs.sort();
         let mut out: Vec<(String, u32)> = Vec::new();
         for lang in langs {
-            // Protect-only packs (e.g. the extended Hinglish tier) never supply correction targets.
-            if guard[lang].is_protect_only() || !include(lang) {
+            // Protect-only romanised-Hindi packs (the extended and ambiguous tiers, full of noise)
+            // never supply correction targets. English protect-only packs (tech and internet
+            // terms) do: a slip of `kubernetes` should become `kubernetes`, not a dictionary word.
+            if (guard[lang].is_protect_only() && !lang.starts_with("en")) || !include(lang) {
                 continue;
             }
             let Ok(shards) = guard[lang].vocab_shards_for_fuzzy(len, max_dist, first) else {

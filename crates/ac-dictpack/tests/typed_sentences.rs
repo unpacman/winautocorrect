@@ -18,6 +18,7 @@ fn engine() -> CorrectionEngine {
         "Languages/hi-Latn",
         "Languages/hi-Latn-ext",
         "Optional/hi-Latn-ambig",
+        "Optional/en-US-msp",
     ] {
         mgr.mount(
             root.join(format!("Dictionaries/{p}.acpack")),
@@ -60,11 +61,27 @@ fn hinglish_typos_and_shorthand_are_written_out() {
     let eng = engine();
     for (typed, want) in [
         ("abih", "abhi"),
+        ("diwra", "diwar"),
         ("upr", "upar"),
         ("nhi", "nahi"),
         ("rhe", "rahe"),
         ("rha", "raha"),
         ("mjhe", "mujhe"),
+    ] {
+        assert_eq!(out(&eng, typed), want, "typed {typed}");
+    }
+}
+
+#[test]
+fn slips_of_tech_medical_and_community_list_words_are_fixed() {
+    let eng = engine();
+    for (typed, want) in [
+        ("kubernetse", "kubernetes"),
+        ("postgrse", "postgres"),
+        ("githbu", "github"),
+        ("diarrohea", "diarrhoea"),
+        ("beeing", "being"),
+        ("acused", "accused"),
     ] {
         assert_eq!(out(&eng, typed), want, "typed {typed}");
     }
@@ -78,7 +95,7 @@ fn real_words_and_unclear_cases_are_left_alone() {
         "kya", "haal", "hai", "mai", "thik", "hu", "tum", "kaha", "ho", "bus", "main", "hum", "log",
         "par", "mat", "see", "abhi", "upar", "nahi", "yaar", "bahut", "accha",
         // unclear: several likely meanings, so no guess
-        "yarr", "bhot", "helo", "diwra", // two-letter shorthand and abbreviations
+        "yarr", "bhot", "helo", // two-letter shorthand and abbreviations
         "kr", "tm", "hm", "mr", "dr", "pr",
     ] {
         assert_eq!(out(&eng, w), w, "{w} must stay as typed");
