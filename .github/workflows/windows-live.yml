@@ -49,7 +49,9 @@ jobs:
         shell: pwsh
         run: |
           $zip = "$env:RUNNER_TEMP\ahk.zip"
-          Invoke-WebRequest https://www.autohotkey.com/download/2.0/AutoHotkey_2.0.33.zip -OutFile $zip
+          # GitHub release asset first (autohotkey.com sits behind a browser challenge that blocks CI).
+          try { Invoke-WebRequest https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.33/AutoHotkey_2.0.33.zip -OutFile $zip }
+          catch { Invoke-WebRequest https://www.autohotkey.com/download/2.0/AutoHotkey_2.0.33.zip -OutFile $zip }
           $h = (Get-FileHash $zip -Algorithm SHA256).Hash
           if ($h -ne '6764462EEF507850500C372453841512DA503D9BFDABE0130F8FB6DDC8AF6B49') { throw "AutoHotkey zip hash mismatch: $h" }
           Expand-Archive $zip "$env:RUNNER_TEMP\ahk" -Force
