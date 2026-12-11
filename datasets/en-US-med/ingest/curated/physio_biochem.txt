@@ -1,0 +1,39 @@
+# Physiology and biochemistry. Original curated list, MIT OR Apache-2.0.
+acetylcholine acetylcholinesterase acidosis acinar acini acinus actin adenylate adenylyl adiponectin adrenaline adrenergic aldosterone alkalosis allosteric amylase anabolic anabolism androgen androgens angiotensin angiotensinogen antidiuretic antiport antiporter apoptosis apoptotic aquaporin aquaporins autoregulation axoplasmic
+baroreceptor baroreceptors baroreflex bicarbonate bilirubin biliverdin bradykinin
+calcitonin calcitriol calmodulin carboxypeptidase catecholamine catecholamines chemoreceptor chemoreceptors cholecystokinin cholinergic chylomicron chylomicrons chyme chymotrypsin chymotrypsinogen colipase compliance corticosteroid corticosterone corticotropin cortisol cotransport cotransporter creatinine cytokine cytokines cytosol cytosolic
+depolarisation depolarization diastole diastolic diuresis dopamine dopaminergic
+electrolyte electrolytes endocytosis endorphin endorphins enkephalin enterokinase enteropeptidase epinephrine erythropoiesis erythropoietin exocytosis
+ferritin fibrinogen fibrinolysis
+gastrin ghrelin glucagon glucocorticoid glucocorticoids gluconeogenesis glucose glycogen glycogenesis glycogenolysis glycolysis glycolytic glycoprotein glycoproteins glycosylation gonadotropin gonadotrophin gonadotropins
+haematopoiesis hematopoiesis haemostasis hemostasis heparin histamine homeostasis hyperpolarisation hyperpolarization
+incretin inotropic inotropy insulin interleukin interleukins interstitial
+ketogenesis ketone ketones kinin
+lactation lipase lipolysis lipoprotein lipoproteins luteinizing luteinising
+melatonin micelle micelles mineralocorticoid mineralocorticoids motilin myelin myelinated myofibril myofibrils myoglobin myosin
+natriuretic nephron nephrons neurotransmitter neurotransmitters nociception nociceptor nociceptors noradrenaline norepinephrine
+oncotic osmolality osmolarity osmoreceptor osmoreceptors osmotic oxyhaemoglobin oxyhemoglobin oxytocin
+parathormone pepsin pepsinogen peristalsis peristaltic phagocytosis pinocytosis plasmin plasminogen polycythaemia polycythemia presynaptic postsynaptic progesterone prolactin prostacyclin prostaglandin prostaglandins proprioception proprioceptive
+reabsorption refractory renin repolarisation repolarization
+sarcolemma sarcomere sarcomeres sarcoplasmic secretin serotonin somatostatin spirometry surfactant synapse synapses synaptic systole systolic
+testosterone thermoregulation thrombin thrombopoietin thromboxane thyroglobulin thyrotropin thyroxine tropomyosin troponin trypsin trypsinogen
+ultrafiltration vasoconstriction vasodilatation vasodilation vasopressin ventilation
+acetyl acyl adenine adenosine adenosylmethionine alanine albumin aldolase aminotransferase ammonia apolipoprotein apoenzyme arginase arginine asparagine aspartate
+biotin carboxylase carnitine catalase cellulose cerebroside ceruloplasmin cholesterol choline citrate citrulline cobalamin coenzyme cofactor collagen creatine cyanocobalamin cysteine cystine cytochrome cytosine
+decarboxylase deaminase dehydrogenase deoxyribose deoxyribonucleic dextrin disaccharide
+eicosanoid eicosanoids elastin elongation enolase enzyme enzymes epimerase esterase
+flavin folate formylmethionine fructokinase fructose fumarate
+galactose galactosaemia galactosemia ganglioside gangliosides globin globulin glucokinase glucuronic glutamate glutamine glutathione glyceraldehyde glycerol glycine glycosaminoglycan glycosaminoglycans guanine guanosine
+haem heme haemoglobin hemoglobin hexokinase histidine histone histones homocysteine hyaluronic hydrolase hydroxylase hydroxyproline
+isocitrate isoenzyme isoenzymes isoleucine isomerase isozyme
+ketoacidosis ketogenic kinase kinases
+lactate lactose lecithin leucine ligase linoleic linolenic lipid lipids lyase lysine lysosomal lysosome lysosomes
+malate maltose methionine mevalonate micronutrient micronutrients mitochondria mitochondrial mitochondrion monosaccharide mucopolysaccharide mucopolysaccharides mutase
+niacin nicotinamide nucleoside nucleosides nucleotide nucleotides
+oligosaccharide ornithine oxaloacetate oxidase oxidoreductase
+palmitate pantothenic peptidase peptide peptides peroxidase peroxisome peroxisomes phenylalanine phosphatase phosphatidylcholine phospholipid phospholipids phosphorylase phosphorylation polymerase polypeptide polysaccharide porphyrin porphyrins proline proteoglycan proteoglycans purine purines pyridoxal pyridoxine pyrimidine pyrimidines pyruvate
+retinol riboflavin ribonucleic ribose ribosomal ribosome ribosomes
+serine sphingolipid sphingomyelin sphingosine succinate sucrose synthase synthetase
+thiamine thiamin threonine thymidine thymine transaminase transamination transcription transferase translocase triacylglycerol triglyceride triglycerides tryptophan tyrosine
+ubiquinone ubiquitin uracil urea uric uridine
+valine xanthine zymogen zymogens

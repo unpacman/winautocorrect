@@ -1,0 +1,21 @@
+# Microbiology and parasitology: medically important organisms and terms. Original curated list, MIT OR Apache-2.0.
+acinetobacter actinomyces actinomycetes actinomycosis adenovirus aeromonas anaerobe anaerobes anaerobic ancylostoma antibody antibodies antigen antigenic antigens arbovirus arenavirus ascaris aspergillosis aspergillus
+bacillus bacilli bacteriophage bacteroides bartonella blastomyces bordetella borrelia brucella brucellosis burkholderia
+campylobacter candida candidiasis capsid capsule chlamydia chlamydiae chlamydial cholera citrobacter clostridia clostridium clostridioides coagulase cocci coccidioides coccus coliform conjugation coronavirus corynebacterium coxiella coxsackie cryptococcus cryptococcal cryptosporidium cytomegalovirus
+dengue dermatophyte dermatophytes diphtheria diphtheroids
+echinococcus echinococcosis entamoeba enterobacter enterobius enterococcus enterococci enterotoxin enterovirus epidermophyton epitope escherichia exotoxin
+filarial filariasis flagella flagellum flavivirus francisella fusobacterium
+gardnerella giardia giardiasis gonococcal gonococcus gonorrhoea gonorrhea
+haemophilus hemophilus hantavirus helicobacter helminth helminths hepadnavirus herpes herpesvirus histoplasma histoplasmosis
+immunoglobulin immunoglobulins kala klebsiella
+lactobacillus legionella leishmania leishmaniasis leprosy leptospira leptospirosis listeria loa
+malassezia measles meningococcal meningococcus microsporum molluscum moraxella morbillivirus mucor mucormycosis mumps mycobacteria mycobacterium mycoplasma mycosis
+necator neisseria nocardia nocardiosis norovirus
+onchocerca orthomyxovirus
+papillomavirus paramyxovirus parvovirus pasteurella pathogen pathogenic pathogens penicillium peptidoglycan peptostreptococcus picornavirus plasmid plasmids plasmodium pneumococcal pneumococcus pneumocystis poliovirus polyomavirus poxvirus prion prions proteus pseudomonas
+rabies retrovirus rhabdovirus rhinovirus rhizopus rickettsia rickettsiae rickettsial rotavirus rubella
+salmonella salmonellae schistosoma schistosomiasis serratia shigella spirochaete spirochete sporothrix staphylococcal staphylococci staphylococcus streptococcal streptococci streptococcus strongyloides syphilis
+taenia taeniasis tetanus toxocara toxoplasma toxoplasmosis transduction trematode treponema trichomonas trichophyton trichuris trypanosoma trypanosomiasis
+ureaplasma varicella vibrio virion virulence wuchereria yersinia zoster
+anthrax brucellosis chickenpox chikungunya cysticercosis diphtheritic falciparum vivax ovale malariae scrub typhoid typhus paratyphoid tetani botulinum perfringens difficile aureus epidermidis saprophyticus pyogenes agalactiae pneumoniae viridans faecalis faecium coli typhi paratyphi dysenteriae flexneri sonnei aeruginosa tuberculosis bovis leprae meningitidis gonorrhoeae pertussis influenzae pallidum trachomatis psittaci albicans fumigatus neoformans histolytica lamblia vaginalis donovani gondii lumbricoides duodenale americanus stercoralis vermicularis bancrofti malayi solium saginata granulosus haematobium mansoni japonicum
+agglutination autoclave autoclaving coagglutination complement culture immunofluorescence opsonisation opsonization precipitation sterilisation sterilization serology serological serotype serotypes gram haemagglutination hemagglutination haemagglutinin hemagglutinin neuraminidase widal vdrl elisa

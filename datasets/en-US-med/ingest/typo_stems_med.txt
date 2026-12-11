@@ -1,0 +1,62 @@
+# Common real-world misspellings of medical terms (original curated list, MIT OR Apache-2.0).
+# Format: typo>correct. Fed to scripts/build_medical_pack.py, which keeps a rule only if the typo is
+# NOT a valid word in any pack (English, medical, Hinglish) and the target IS a medical/English word.
+diarrohea>diarrhoea diarrhoe>diarrhoea diarhoea>diarrhoea diarreha>diarrhea diarrea>diarrhea diahrrea>diarrhea diarrhoae>diarrhoea
+opthalmology>ophthalmology opthalmic>ophthalmic opthalmologist>ophthalmologist ophtalmology>ophthalmology opthamology>ophthalmology ophthalmolgy>ophthalmology opthalmoscope>ophthalmoscope opthalmoscopy>ophthalmoscopy
+haemorrage>haemorrhage hemorrage>hemorrhage haemorhage>haemorrhage hemorhage>hemorrhage hemmorhage>hemorrhage haemmorhage>haemorrhage hemorrhge>hemorrhage haemorrhoid>haemorrhoids hemmorhoids>hemorrhoids hemorroids>hemorrhoids haemorroids>haemorrhoids
+pnuemonia>pneumonia pneumona>pneumonia neumonia>pneumonia pnemonia>pneumonia pneumothrax>pneumothorax pnuemothorax>pneumothorax
+rhythym>rhythm arrythmia>arrhythmia arrhythmea>arrhythmia arythmia>arrhythmia arrythmias>arrhythmias
+tachicardia>tachycardia tachycardiya>tachycardia bradicardia>bradycardia
+anaestesia>anaesthesia anesthsia>anesthesia anasthesia>anaesthesia anaesthetic>anaesthetic
+gynaecolgy>gynaecology gynecolgy>gynecology gynaecologyst>gynaecologist gynacology>gynaecology gyneacology>gynaecology
+peadiatrics>paediatrics paeditrics>paediatrics pediatics>pediatrics paediatircs>paediatrics peadiatric>paediatric
+orthopeadics>orthopaedics orthopadics>orthopaedics orthopedecs>orthopedics orthopeadic>orthopaedic
+dermatolgy>dermatology dermotology>dermatology psychiatary>psychiatry pyschiatry>psychiatry psychatry>psychiatry phsychiatry>psychiatry pyschology>psychology psycology>psychology
+pharmocology>pharmacology pharmacolgy>pharmacology pharmocokinetics>pharmacokinetics pharmacokinatics>pharmacokinetics
+physiolgy>physiology physiolgoy>physiology phisiology>physiology biochemestry>biochemistry biochemisty>biochemistry
+anatamy>anatomy anotomy>anatomy patholgy>pathology pathalogy>pathology microbiolgy>microbiology microbiolgoy>microbiology
+radiolgy>radiology radiolagy>radiology
+paracetemol>paracetamol paracetmol>paracetamol paracitamol>paracetamol ibuprofin>ibuprofen ibruprofen>ibuprofen amoxycilin>amoxycillin amoxicilin>amoxicillin amoxicillan>amoxicillin metformine>metformin metfromin>metformin azithromicin>azithromycin azithromycine>azithromycin ciprofloxacine>ciprofloxacin ciprofloxacn>ciprofloxacin cetrizine>cetirizine omeprazol>omeprazole pantaprazole>pantoprazole pantoprazol>pantoprazole ondansteron>ondansetron ondensetron>ondansetron atorvastatine>atorvastatin amlodepine>amlodipine amlodipin>amlodipine diclofenec>diclofenac diclofanac>diclofenac salbutomol>salbutamol salbutamole>salbutamol prednisolon>prednisolone dexamethazone>dexamethasone dexamethasone>dexamethasone hydrocortizone>hydrocortisone frusemid>frusemide furosemid>furosemide spironolacton>spironolactone gentamycin>gentamicin vancomicin>vancomycin metronidazol>metronidazole metronidazale>metronidazole rifampacin>rifampicin isoniazide>isoniazid pyrazinamid>pyrazinamide ethambutal>ethambutol chloroquin>chloroquine artesunat>artesunate albendazol>albendazole ivermectine>ivermectin warfarine>warfarin heparine>heparin clopidogral>clopidogrel aspirine>aspirin morphene>morphine lignocain>lignocaine lidocain>lidocaine bupivacain>bupivacaine propofal>propofol ketamin>ketamine midazolem>midazolam diazepem>diazepam lorazepem>lorazepam haloperidal>haloperidol olanzepine>olanzapine risperidon>risperidone fluoxetin>fluoxetine sertralin>sertraline carbamazepin>carbamazepine phenytion>phenytoin valproat>valproate levetiracetum>levetiracetam
+haemoglobin>haemoglobin heamoglobin>haemoglobin hemaglobin>hemoglobin haemaglobin>haemoglobin hemoglobine>hemoglobin
+oesophogus>oesophagus esophogus>esophagus oesophagous>oesophagus esophagous>esophagus
+abcess>abscess absess>abscess abscees>abscess
+aneurism>aneurysm anuerysm>aneurysm aneurysim>aneurysm
+artheritis>arthritis arthiritis>arthritis athritis>arthritis osteoarthiritis>osteoarthritis rheumatiod>rheumatoid rhuematoid>rheumatoid rheumetoid>rheumatoid rhematoid>rheumatoid
+schizophrena>schizophrenia schizophernia>schizophrenia schizophrania>schizophrenia skizophrenia>schizophrenia
+diabeties>diabetes diabetis>diabetes diabeetes>diabetes diebetes>diabetes melitus>mellitus mellitis>mellitus
+hypertention>hypertension hypotention>hypotension hypertenson>hypertension
+tuberclosis>tuberculosis tuberculosys>tuberculosis tubercolosis>tuberculosis
+leukaemea>leukaemia leukimia>leukemia leukemea>leukemia lukemia>leukemia
+anemea>anemia anaemea>anaemia anaemiya>anaemia
+cirrosis>cirrhosis cirhosis>cirrhosis sirrhosis>cirrhosis
+hepatitus>hepatitis hepititis>hepatitis heptitis>hepatitis
+appendicitus>appendicitis appendisitis>appendicitis apendicitis>appendicitis
+menengitis>meningitis meningitus>meningitis encephalitus>encephalitis
+bronchitus>bronchitis bronkitis>bronchitis bronchietasis>bronchiectasis bronchiectesis>bronchiectasis
+gastritus>gastritis gastroenteritus>gastroenteritis gastroentritis>gastroenteritis
+sinusitus>sinusitis tonsilitis>tonsillitis tonsilectomy>tonsillectomy
+conjunctivitus>conjunctivitis conjuctivitis>conjunctivitis conjuctiva>conjunctiva
+glaucomma>glaucoma catarract>cataract cateract>cataract
+psoraisis>psoriasis psoriosis>psoriasis exzema>eczema eczma>eczema ecsema>eczema
+dyspnoe>dyspnoea dyspnoae>dyspnoea dispnea>dyspnea dysphagea>dysphagia disphagia>dysphagia
+ischaemea>ischaemia ischemea>ischemia ischeamia>ischaemia
+thrombosys>thrombosis thrombocytopaenia>thrombocytopenia thrombocytopinia>thrombocytopenia
+neutropaenia>neutropenia
+haematuria>haematuria hematurea>hematuria proteinurea>proteinuria
+pancreatits>pancreatitis pancreatitus>pancreatitis pancreus>pancreas pancrease>pancreas
+duodenom>duodenum duodemum>duodenum jejenum>jejunum illeum>ileum
+oedma>oedema odema>oedema eodema>oedema
+sphygmomanometre>sphygmomanometer sphygmomanomter>sphygmomanometer stethescope>stethoscope stethoscop>stethoscope
+cardiomyopthy>cardiomyopathy cardiomyopaty>cardiomyopathy
+endometriosus>endometriosis endometrium>endometrium
+episiotomey>episiotomy ceasarean>caesarean caeserean>caesarean cesarian>cesarean ceaserean>caesarean
+preeclampsia>preeclampsia eclampsa>eclampsia ecclampsia>eclampsia
+osteoporosys>osteoporosis osteoperosis>osteoporosis osteomyelitus>osteomyelitis
+pharyngitus>pharyngitis laryngitus>laryngitis otitus>otitis
+lymphnode>lymph_node lymphadenopathy>lymphadenopathy lymphadenopaty>lymphadenopathy lymphadenopahty>lymphadenopathy
+septicaemea>septicaemia septicemea>septicemia
+staphylococus>staphylococcus staphlococcus>staphylococcus streptococus>streptococcus streptoccocus>streptococcus pseudomonus>pseudomonas klebsialla>klebsiella salmonela>salmonella shigela>shigella mycobacterum>mycobacterium plasmodim>plasmodium
+vaccum>vacuum vacinne>vaccine vacine>vaccine vaccinne>vaccine immunisaton>immunisation immunizaton>immunization
+pneumococus>pneumococcus meningococus>meningococcus gonococus>gonococcus
+sterlization>sterilization sterlisation>sterilisation
+malphigian>malpighian malpigian>malpighian

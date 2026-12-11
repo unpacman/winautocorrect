@@ -132,7 +132,7 @@ $results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; go
 # --- per-pack switches, changed through the CLI while the engine keeps running
 & $app --portable-root $root packs list *> (Join-Path $Work 'packs_list_before.txt')
 $packsListed = Get-Content (Join-Path $Work 'packs_list_before.txt') -Raw
-$results.case_packs_listed = [ordered]@{ expected = '7 packs, all on'; pass = (@('en-US','en-US-rules','en-US-tech','en-US-msp','hi-Latn','hi-Latn-ext','hi-Latn-ambig' | Where-Object { $packsListed -notmatch [regex]::Escape($_) }).Count -eq 0) }
+$results.case_packs_listed = [ordered]@{ expected = '8 packs, all on'; pass = (@('en-US','en-US-rules','en-US-tech','en-US-med','en-US-msp','hi-Latn','hi-Latn-ext','hi-Latn-ambig' | Where-Object { $packsListed -notmatch [regex]::Escape($_) }).Count -eq 0) }
 $got = WithTarget 'notepad' { TypeText 'allways ' }
 $results.case_rules_pack_on = [ordered]@{ typed = 'allways '; expected = 'always '; got = $got; pass = ($got -ceq 'always ') }
 & $app --portable-root $root packs disable en-US-rules *> (Join-Path $Work 'packs_disable.txt')
@@ -147,6 +147,19 @@ $results.case_status_shows_pack_off = [ordered]@{ pass = ((Get-Content (Join-Pat
 Start-Sleep -Seconds 3
 $got = WithTarget 'notepad' { TypeText 'allways ' }
 $results.case_rules_pack_back_on = [ordered]@{ typed = 'allways '; expected = 'always '; got = $got; pass = ($got -ceq 'always ') }
+# medical sub-pack: fixes a medical misspelling, leaves an American medical spelling alone, switches off on its own
+$got = WithTarget 'notepad' { TypeText 'diarrohea ' }
+$results.case_med_pack_on = [ordered]@{ typed = 'diarrohea '; expected = 'diarrhoea '; got = $got; pass = ($got -ceq 'diarrhoea ') }
+$got = WithTarget 'notepad' { TypeText 'anemia ' }
+$results.case_med_word_untouched = [ordered]@{ typed = 'anemia '; expected = 'anemia '; got = $got; pass = ($got -ceq 'anemia ') }
+& $app --portable-root $root packs disable en-US-med *> (Join-Path $Work 'packs_disable_med.txt')
+Start-Sleep -Seconds 3
+$got = WithTarget 'notepad' { TypeText 'diarrohea ' }
+$results.case_med_pack_off = [ordered]@{ typed = 'diarrohea '; expected = 'diarrohea '; got = $got; pass = ($got -ceq 'diarrohea ') }
+$got = WithTarget 'notepad' { TypeText 'teh ' }
+$results.case_base_still_on_when_med_off = [ordered]@{ typed = 'teh '; expected = 'the '; got = $got; pass = ($got -ceq 'the ') }
+& $app --portable-root $root packs enable en-US-med *> (Join-Path $Work 'packs_enable_med.txt')
+Start-Sleep -Seconds 3
 # whole Hinglish language off, English unaffected; then back on
 & $app --portable-root $root languages disable hi-Latn *> (Join-Path $Work 'lang_disable.txt')
 Start-Sleep -Seconds 3

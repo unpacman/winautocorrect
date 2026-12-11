@@ -22,7 +22,8 @@ class PackageGates(unittest.TestCase):
         folder = self.d / "out" / "WinAutoCorrect-t-portable"
         for rel in ["AutoCorrect.exe", "START_HERE.txt", "SHA256SUMS.txt", "Dictionaries/Languages/en-US.acpack",
                     "Dictionaries/Languages/hi-Latn.acpack", "Dictionaries/Languages/en-US-rules.acpack",
-                    "Dictionaries/Languages/en-US-tech.acpack", "LICENSES/data/SCOWL_Copyright.txt", "docs/UserGuide.md"]:
+                    "Dictionaries/Languages/en-US-tech.acpack", "Dictionaries/Languages/en-US-med.acpack",
+                    "LICENSES/data/SCOWL_Copyright.txt", "LICENSES/data/MEDICAL_SOURCES.md", "docs/UserGuide.md"]:
             self.assertTrue((folder / rel).is_file(), rel)
         self.assertFalse(list(folder.rglob("update_private*")))
         self.assertFalse((folder / "docs" / "agent_prompts").exists(), "internal agent prompts are not shipped")

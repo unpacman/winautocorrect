@@ -7,3 +7,4 @@
 /target/**/Diagnostics
 *.tmp
 __pycache__/
+/datasets/en-US-med/raw/
