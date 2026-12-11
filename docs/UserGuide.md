@@ -17,6 +17,8 @@ Nothing is written to AppData. The registry is touched only for the optional "st
 ## 2. How it decides what to change
 - **Valid words are never changed** without an explicit rule, and neither are your personal words, URLs, e-mail addresses, file paths, numbers, code names, acronyms and names in the middle of a sentence.
 - Every possible fix gets a confidence: **high** = fixed silently at the end of the word; **medium** = shown in the optional suggestions box (section 5), otherwise left alone; **low or unclear** = left alone.
+- English and Hinglish work together: a word that is real in either language is left alone, but a rare romanised spelling that is just a typing slip of a far more common word is fixed (`ovre` -> `over`, `abih` -> `abhi`). Unclear cases (`yarr`: yaar, yard or yarn?) are left as typed.
+- **Hinglish shorthand** (on by default, Settings > Autocorrection, or `AutoCorrect config set engine.improvements.hinglish_shorthand false`): words typed without their vowels are written out when the full spelling is much more common: `nhi` -> `nahi`, `upr` -> `upar`, `mjhe` -> `mujhe`, `smjh` -> `samajh`. Right after a Hindi word, a few very common short forms are written out too: `k` -> `ke`, `kr` -> `kar`, `pr` -> `par`, `tm` -> `tum`, `hm` -> `hum`, `mt` -> `mat`, and `see` -> `se` (`diwar k upr see` -> `diwar ke upar se`). Elsewhere two-letter forms and capitalised abbreviations are never changed. English chat words missing their only vowel become the common word (`wht` -> `what`, `frm` -> `from`); stretched words (`hiii`, `sooo`) are left alone. Turn it off if you write shorthand on purpose.
 - Optional small fixes, each with its own switch (Settings > Autocorrection): `THis` -> `This`, `dont` -> `don't`, `hellooo` -> `hello`, `-ign` -> `-ing` (with exceptions such as sign, align, benign), common accents (`cafe` -> `café`, off by default) and double spaces (off by default).
 - **How aggressive** (Settings > Autocorrection or `AutoCorrect aggressiveness conservative|balanced|aggressive`): *Conservative* makes the fewest changes, *Balanced* (default) only clear fixes, *Aggressive* also expands chat shorthand (`thx` -> `thanks`) and takes more risks.
 - Settings > Dictionary & Lab (or `AutoCorrect lab "some text"`) shows what would be changed and why, without changing anything.
@@ -133,7 +135,7 @@ language, or any single pack inside it, without affecting anything else:
 |---|---|---|---|
 | English | `en-US` | Base dictionary (82,853 words) and 756 curated rules | MIT OR Apache-2.0 |
 | English | `en-US-rules` | About 3,000 extra common misspellings | MIT OR Apache-2.0 |
-| English | `en-US-tech` | Tech, brand and chat words that must never be "corrected" (protect-only) | MIT OR Apache-2.0 |
+| English | `en-US-tech` | Tech, brand and chat words: never "corrected", and slips of them are fixed (`kubernetse` -> `kubernetes`) | MIT OR Apache-2.0 |
 | English | `en-US-med` | Medical terms from all MBBS subjects and generic drug names (British and American spellings), plus about 730 common medical misspellings | MIT OR Apache-2.0; word lists from CC0 / CC BY / public-domain sources (see `LICENSES/data/MEDICAL_SOURCES.md`) |
 | English | `en-US-msp` | Wikipedia common-misspellings list | CC BY-SA 4.0 |
 | Hinglish | `hi-Latn` | Base Hinglish dictionary | MIT |

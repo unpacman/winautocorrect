@@ -98,6 +98,13 @@ pub struct Candidate {
     pub source: MatchSource,
     pub rule_id: Option<String>,
     pub rationale: String,
+    /// Corpus frequency of the replacement word (fuzzy candidates only; 0 = not applicable).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub frequency: u32,
+}
+
+fn is_zero(v: &u32) -> bool {
+    *v == 0
 }
 
 /// Transient, minimal local context passed to the engine (never persisted).
@@ -223,6 +230,24 @@ pub struct EnginePolicy {
     /// more context than a lone word, e.g. short typos or prefix/suffix-derived forms). Off unless Aggressive.
     #[serde(default)]
     pub allow_uncertain_community_rules: bool,
+    /// Two close candidates are NOT ambiguous when the best one is at least this many times
+    /// more common (same or fewer edits), e.g. `bronw` -> `brown` (8M) over `brow` (165k).
+    /// 0 disables the check.
+    #[serde(default = "default_dominance_ratio")]
+    pub frequency_dominance_ratio: f32,
+    /// A spelling found only in the large romanised-Hindi lists is corrected when a word one
+    /// typing slip away is at least this many times more common (`ovre` -> `over`,
+    /// `upr` -> `upar`). 0 disables it, so every such spelling stays protected.
+    #[serde(default = "default_weak_override_ratio")]
+    pub weak_word_override_ratio: f32,
+}
+
+fn default_dominance_ratio() -> f32 {
+    20.0
+}
+
+fn default_weak_override_ratio() -> f32 {
+    50.0
 }
 
 /// User-facing correction aggressiveness. Conservative favours never touching text;
@@ -267,6 +292,8 @@ impl Aggressiveness {
                 p.min_fuzzy_word_len = 5;
                 p.allow_informal_expansion = false;
                 p.allow_uncertain_community_rules = false;
+                p.frequency_dominance_ratio = 100.0;
+                p.weak_word_override_ratio = 200.0;
             }
             Self::Balanced => {
                 p.high_confidence_threshold = 0.86;
@@ -275,6 +302,8 @@ impl Aggressiveness {
                 p.min_fuzzy_word_len = 4;
                 p.allow_informal_expansion = false;
                 p.allow_uncertain_community_rules = false;
+                p.frequency_dominance_ratio = default_dominance_ratio();
+                p.weak_word_override_ratio = default_weak_override_ratio();
             }
             Self::Aggressive => {
                 p.high_confidence_threshold = 0.80;
@@ -283,6 +312,8 @@ impl Aggressiveness {
                 p.min_fuzzy_word_len = 4;
                 p.allow_informal_expansion = true;
                 p.allow_uncertain_community_rules = true;
+                p.frequency_dominance_ratio = 10.0;
+                p.weak_word_override_ratio = 20.0;
             }
         }
     }
@@ -302,6 +333,8 @@ impl Default for EnginePolicy {
             aggressiveness: Aggressiveness::Balanced,
             allow_informal_expansion: false,
             allow_uncertain_community_rules: false,
+            frequency_dominance_ratio: default_dominance_ratio(),
+            weak_word_override_ratio: default_weak_override_ratio(),
         }
     }
 }
@@ -321,6 +354,14 @@ pub struct LanguageImprovementFlags {
     pub double_spaces: bool,
     /// Apply safe prefix/suffix typo rules with explicit exception lists (e.g. `-ign` -> `-ing`).
     pub safe_affix_rules: bool,
+    /// Write out Hinglish words typed without their vowels (`upr` -> `upar`, `nhi` -> `nahi`)
+    /// when the full spelling is far more common.
+    #[serde(default = "default_true")]
+    pub hinglish_shorthand: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 impl Default for LanguageImprovementFlags {
@@ -332,6 +373,7 @@ impl Default for LanguageImprovementFlags {
             repeated_characters: true,
             double_spaces: false,
             safe_affix_rules: true,
+            hinglish_shorthand: true,
         }
     }
 }

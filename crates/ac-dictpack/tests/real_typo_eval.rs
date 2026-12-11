@@ -16,8 +16,23 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn engine(level: Aggressiveness) -> CorrectionEngine {
+fn engine(level: Aggressiveness, with_hinglish: bool) -> CorrectionEngine {
     let mgr = Arc::new(MultiPackManager::new());
+    if with_hinglish {
+        // The default install also has every Hinglish pack on; their huge spelling lists must
+        // not shield English typos from correction.
+        for p in [
+            "Languages/hi-Latn",
+            "Languages/hi-Latn-ext",
+            "Optional/hi-Latn-ambig",
+        ] {
+            mgr.mount(
+                root().join(format!("Dictionaries/{p}.acpack")),
+                8 * 1024 * 1024,
+            )
+            .expect("mount");
+        }
+    }
     // The core English packs as shipped (all on by default): base + extra rules + tech + medical terms.
     for code in ["en-US", "en-US-rules", "en-US-tech", "en-US-med"] {
         mgr.mount(
@@ -49,8 +64,12 @@ fn load(path: &PathBuf) -> Vec<(String, String)> {
         .collect()
 }
 
-fn run(level: Aggressiveness, pairs: &[(String, String)]) -> (usize, usize, usize) {
-    let eng = engine(level);
+fn run(
+    level: Aggressiveness,
+    with_hinglish: bool,
+    pairs: &[(String, String)],
+) -> (usize, usize, usize) {
+    let eng = engine(level, with_hinglish);
     let ctx = WordContext::default();
     let (mut right, mut wrong, mut missed) = (0, 0, 0);
     for (typo, want) in pairs {
@@ -74,19 +93,27 @@ fn real_world_typo_accuracy_of_core_english_pack() {
         .unwrap_or_else(|_| root().join("Dictionaries/Optional/en-US-msp/en-US-msp.tsv"));
     let pairs = load(&path);
     assert!(pairs.len() > 500, "corpus too small: {}", pairs.len());
-    for level in [Aggressiveness::Balanced, Aggressiveness::Aggressive] {
-        let (r, w, m) = run(level, &pairs);
+    for (level, hinglish) in [
+        (Aggressiveness::Balanced, false),
+        (Aggressiveness::Aggressive, false),
+        (Aggressiveness::Balanced, true),
+        (Aggressiveness::Conservative, true),
+    ] {
+        let (r, w, m) = run(level, hinglish, &pairs);
         let n = pairs.len() as f64;
         eprintln!(
-            "REAL-TYPO {:?}: n={} right={:.1}% wrong={:.2}% missed={:.1}%",
+            "REAL-TYPO {:?}{}: n={} right={:.1}% wrong={:.2}% missed={:.1}%",
             level,
+            if hinglish { " +Hinglish packs" } else { "" },
             pairs.len(),
             100.0 * r as f64 / n,
             100.0 * w as f64 / n,
             100.0 * m as f64 / n
         );
         if level == Aggressiveness::Balanced {
-            assert!((w as f64) / n < 0.05, "too many wrong corrections: {w}/{n}");
+            // Measured 2026-12-11: 72.0 % right / 1.35 % wrong (71.3 / 1.44 with Hinglish packs).
+            assert!((w as f64) / n < 0.02, "too many wrong corrections: {w}/{n}");
+            assert!((r as f64) / n > 0.70, "too few right corrections: {r}/{n}");
         }
     }
 }
@@ -100,7 +127,10 @@ fn dump_real_typo_decisions() {
     let path = std::env::var("AC_TYPO_CORPUS")
         .map(PathBuf::from)
         .unwrap_or_else(|_| root().join("Dictionaries/Optional/en-US-msp/en-US-msp.tsv"));
-    let eng = engine(Aggressiveness::Balanced);
+    let eng = engine(
+        Aggressiveness::Balanced,
+        std::env::var("AC_TYPO_HINGLISH").is_ok(),
+    );
     let ctx = WordContext::default();
     let mut s = String::new();
     for (typo, want) in load(&path) {

@@ -150,12 +150,15 @@ $results.case_rules_pack_back_on = [ordered]@{ typed = 'allways '; expected = 'a
 # medical sub-pack: fixes a medical misspelling, leaves an American medical spelling alone, switches off on its own
 $got = WithTarget 'notepad' { TypeText 'diarrohea ' }
 $results.case_med_pack_on = [ordered]@{ typed = 'diarrohea '; expected = 'diarrhoea '; got = $got; pass = ($got -ceq 'diarrhoea ') }
+$got = WithTarget 'notepad' { TypeText 'omeprazloe ' }
+$results.case_med_only_word_on = [ordered]@{ typed = 'omeprazloe '; expected = 'omeprazole '; got = $got; pass = ($got -ceq 'omeprazole ') }
 $got = WithTarget 'notepad' { TypeText 'anemia ' }
 $results.case_med_word_untouched = [ordered]@{ typed = 'anemia '; expected = 'anemia '; got = $got; pass = ($got -ceq 'anemia ') }
 & $app --portable-root $root packs disable en-US-med *> (Join-Path $Work 'packs_disable_med.txt')
 Start-Sleep -Seconds 3
-$got = WithTarget 'notepad' { TypeText 'diarrohea ' }
-$results.case_med_pack_off = [ordered]@{ typed = 'diarrohea '; expected = 'diarrohea '; got = $got; pass = ($got -ceq 'diarrohea ') }
+# a slip of a word only the medical pack knows: fixed with the pack on, left alone with it off
+$got = WithTarget 'notepad' { TypeText 'omeprazloe ' }
+$results.case_med_pack_off = [ordered]@{ typed = 'omeprazloe '; expected = 'omeprazloe '; got = $got; pass = ($got -ceq 'omeprazloe ') }
 $got = WithTarget 'notepad' { TypeText 'teh ' }
 $results.case_base_still_on_when_med_off = [ordered]@{ typed = 'teh '; expected = 'the '; got = $got; pass = ($got -ceq 'the ') }
 & $app --portable-root $root packs enable en-US-med *> (Join-Path $Work 'packs_enable_med.txt')

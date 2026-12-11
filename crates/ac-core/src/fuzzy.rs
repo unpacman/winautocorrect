@@ -131,6 +131,18 @@ fn single_edit_bonus(typed: &str, candidate: &str) -> (f32, &'static str) {
             return (0.0, "single character substitution");
         }
     } else if a.len() + 1 == b.len() {
+        // The missing letter is one of a doubled pair (`helo` -> `hello`, `adress` -> `address`):
+        // the most common omission of all.
+        let doubled = (1..b.len()).any(|i| {
+            b[i] == b[i - 1] && {
+                let mut c = b.clone();
+                c.remove(i);
+                c == a
+            }
+        });
+        if doubled {
+            return (0.08, "missing doubled letter");
+        }
         return (0.04, "single character omission");
     } else if a.len() == b.len() + 1 {
         return (0.05, "single extra/duplicated character");
@@ -160,7 +172,10 @@ pub fn find_fuzzy_candidates_with_packs(
     limit: usize,
 ) -> Vec<Candidate> {
     let char_len = typed_lower.chars().count();
-    if char_len < policy.min_fuzzy_word_len {
+    // Three-letter words: only a swap of two neighbouring letters is considered (`fxo` -> `fox`,
+    // `adn` -> `and`); anything looser on so short a word guesses too often.
+    let swaps_only = char_len == 3 && (4..=4).contains(&policy.min_fuzzy_word_len);
+    if char_len < policy.min_fuzzy_word_len && !swaps_only {
         return Vec::new();
     }
 
@@ -224,6 +239,9 @@ pub fn find_fuzzy_candidates_with_packs(
         } else {
             (0.0, "two-edit fuzzy match")
         };
+        if swaps_only && edit_label != "adjacent character transposition" {
+            continue;
+        }
 
         let score = (base + freq_bonus + first_bonus + edit_bonus).clamp(0.0, 0.99);
         candidates.push(Candidate {
@@ -233,6 +251,7 @@ pub fn find_fuzzy_candidates_with_packs(
             source: MatchSource::FuzzyDictionary,
             rule_id: None,
             rationale: format!("{} (distance={}, freq={})", edit_label, dist, freq),
+            frequency: freq,
         });
     }
 

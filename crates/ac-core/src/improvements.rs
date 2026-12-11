@@ -118,6 +118,7 @@ pub fn evaluate_improvements(
                 source: MatchSource::LanguageImprovement,
                 rule_id: Some("imp:double_cap".to_string()),
                 rationale: "accidental double capitalization on valid word".to_string(),
+                frequency: 0,
             };
             return Some(CorrectionDecision::auto_correct(
                 original,
@@ -151,6 +152,7 @@ pub fn evaluate_improvements(
                         source: MatchSource::LanguageImprovement,
                         rule_id: Some(format!("imp:contraction:{}", src)),
                         rationale: "unambiguous missing contraction apostrophe".to_string(),
+                        frequency: 0,
                     };
                     return Some(CorrectionDecision::auto_correct(
                         original,
@@ -178,6 +180,7 @@ pub fn evaluate_improvements(
                     source: MatchSource::LanguageImprovement,
                     rule_id: Some(format!("imp:diacritic:{}", src)),
                     rationale: "common diacritic restoration (opt-in)".to_string(),
+                    frequency: 0,
                 };
                 return Some(CorrectionDecision::auto_correct(
                     original,
@@ -206,6 +209,7 @@ pub fn evaluate_improvements(
                 source: MatchSource::LanguageImprovement,
                 rule_id: Some("imp:repeated_chars".to_string()),
                 rationale: "collapsed 3+ repeated characters to valid word".to_string(),
+                frequency: 0,
             };
             return Some(CorrectionDecision::auto_correct(
                 original,
@@ -230,6 +234,7 @@ pub fn evaluate_improvements(
                 source: MatchSource::PrefixSuffixRule,
                 rule_id: Some(rule_id.to_string()),
                 rationale: desc.to_string(),
+                frequency: 0,
             };
             return Some(CorrectionDecision::auto_correct(
                 original,

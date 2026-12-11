@@ -61,6 +61,10 @@ jobs:
             if ($p.ExitCode -ne 0) { throw "$f failed validation (exit $($p.ExitCode))" }
             "$f validated"
           }
+      - name: Human-like typing test (key holds, rollover, scan codes, AutoHotkey look-alikes)
+        if: always()
+        shell: pwsh
+        run: ./scripts/ci/human_typing.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work" -Ahk "$env:RUNNER_TEMP\ahk\AutoHotkey64.exe"
       - name: AutoHotkey integration test (off by default, live on/off, security, resources)
         if: always()
         shell: pwsh

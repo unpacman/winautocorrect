@@ -44,7 +44,7 @@ ACPK1 version 3 keeps v2 sharding (length x first letter) and replaces the JSON 
 (shared-prefix byte, suffix, no JSON) plus a 1-byte frequency (counts 1-16 exact, above that logarithmic with relative error <= 5 %; re-encoding is idempotent so updates never drift). Rules and homograph guards stay JSON (small).
 Header flag byte (offset 11) bit 0 = protect-only. v1/v2 packs remain readable (fixture `crates/ac-dictpack/tests/fixtures/legacy_v2_hi-Latn.acpack`). Decoders validate counts,
 lengths, UTF-8 and strict ascending order (hostile-payload test). en-US 1,546,154 B -> 866,313 B (-44 %); hi-Latn core words for the same data would be about 40 % smaller than v2.
-RAM unchanged in design: only the shards touched by lookups are decompressed, bounded by the LRU budget; protect-only packs are consulted per word (one small shard) and skipped for fuzzy candidate generation.
+RAM unchanged in design: only the shards touched by lookups are decompressed, bounded by the LRU budget; protect-only packs are consulted per word (one small shard) and skipped for fuzzy candidate generation, except English ones (`en-US-tech`), whose terms are correction targets. Romanised spellings in the extended / ambiguous tiers are weak evidence: one the corpus saw at most 20 times, or one in the ambiguous-with-English list, may be fixed when it is a single typing slip of a far more common word (engine `PackValidity::Weak`).
 
 ## Quality gates enforced by the build (`scripts/build_dictpacks.py`) and tests
 * Rule sources that are valid words are dropped (except explicit apostrophe rules); rule targets must be valid.

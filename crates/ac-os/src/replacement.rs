@@ -99,8 +99,12 @@ where
                 req.decision_age_ms,
                 cfg,
             )?;
-            self.injector.send_backspaces(backspaces)?;
-            self.injector.send_unicode_text(&payload)?;
+            if self.injector.command_modifier_held() {
+                return Err(OsError::ReplacementAborted(
+                    "Ctrl, Alt or Windows key held; not injecting.".into(),
+                ));
+            }
+            self.injector.send_replacement(backspaces, &payload)?;
             return Ok(ReplacementOutcome {
                 method: InjectionMethod::UnicodeSendInput,
                 backspaces_sent: backspaces,
@@ -146,10 +150,8 @@ where
             restore_text.push(d);
         }
 
-        if remaining_backspaces > 0 {
-            self.injector.send_backspaces(remaining_backspaces)?;
-        }
-        self.injector.send_unicode_text(&restore_text)?;
+        self.injector
+            .send_replacement(remaining_backspaces, &restore_text)?;
 
         Ok(ReplacementOutcome {
             method: InjectionMethod::UnicodeSendInput,

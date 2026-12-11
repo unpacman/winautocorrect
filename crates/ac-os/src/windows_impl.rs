@@ -708,20 +708,16 @@ impl Win32SendInputInjector {
     }
 }
 
-impl TextInjector for Win32SendInputInjector {
-    fn send_backspaces(&self, count: usize) -> OsResult<()> {
-        let mut inputs = Vec::with_capacity(count * 2);
+impl Win32SendInputInjector {
+    fn push_backspaces(inputs: &mut Vec<INPUT>, count: usize) {
         for _ in 0..count {
             inputs.push(Self::key_event(VK_BACK, 0, 0));
             inputs.push(Self::key_event(VK_BACK, 0, KEYEVENTF_KEYUP));
         }
-        Self::dispatch_inputs(&inputs)
     }
 
-    fn send_unicode_text(&self, text: &str) -> OsResult<()> {
-        let units: Vec<u16> = text.encode_utf16().collect();
-        let mut inputs = Vec::with_capacity(units.len() * 2);
-        for code_unit in units {
+    fn push_text(inputs: &mut Vec<INPUT>, text: &str) {
+        for code_unit in text.encode_utf16() {
             inputs.push(Self::key_event(0, code_unit, KEYEVENTF_UNICODE));
             inputs.push(Self::key_event(
                 0,
@@ -729,6 +725,35 @@ impl TextInjector for Win32SendInputInjector {
                 KEYEVENTF_UNICODE | KEYEVENTF_KEYUP,
             ));
         }
+    }
+}
+
+impl TextInjector for Win32SendInputInjector {
+    fn send_backspaces(&self, count: usize) -> OsResult<()> {
+        let mut inputs = Vec::with_capacity(count * 2);
+        Self::push_backspaces(&mut inputs, count);
+        Self::dispatch_inputs(&inputs)
+    }
+
+    fn send_unicode_text(&self, text: &str) -> OsResult<()> {
+        let mut inputs = Vec::with_capacity(text.len() * 2);
+        Self::push_text(&mut inputs, text);
+        Self::dispatch_inputs(&inputs)
+    }
+
+    fn command_modifier_held(&self) -> bool {
+        key_is_down(VK_CONTROL)
+            || key_is_down(VK_MENU)
+            || key_is_down(VK_LWIN)
+            || key_is_down(VK_RWIN)
+    }
+
+    /// One `SendInput` call: Windows inserts the whole batch into the input stream without
+    /// interleaving any other keyboard or mouse input.
+    fn send_replacement(&self, backspaces: usize, text: &str) -> OsResult<()> {
+        let mut inputs = Vec::with_capacity((backspaces + text.len()) * 2);
+        Self::push_backspaces(&mut inputs, backspaces);
+        Self::push_text(&mut inputs, text);
         Self::dispatch_inputs(&inputs)
     }
 
