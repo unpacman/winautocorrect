@@ -9,6 +9,13 @@ mode := A_Args.Length >= 1 ? A_Args[1] : "on"
 WinAutoCorrect.Exe := A_Args.Length >= 2 ? A_Args[2] : ""
 root := A_Args.Length >= 3 ? A_Args[3] : ""
 fails := 0
+; Never block on an error dialog (CI has nobody to click it): report and exit.
+OnError(Unhandled)
+Unhandled(e, mode) {
+    global fails
+    Out("RESULT uncaught_error fail " e.Message " (line " e.Line ")")
+    ExitApp(fails + 100)
+}
 
 Out(s) {
     FileAppend(s "`n", "*", "UTF-8")

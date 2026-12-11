@@ -28,7 +28,8 @@ $R = [ordered]@{ pipe = "\\.\pipe\$pipeShort"; elevated = ([Security.Principal.W
 function Rec([string]$name, $pass, $detail = '') { $R[$name] = [ordered]@{ pass = [bool]$pass; detail = "$detail" }; Write-Host ("{0,-48} {1}  {2}" -f $name, ($(if ($pass) { 'PASS' } else { 'FAIL' })), $detail) }
 function Info([string]$name, $value) { $R[$name] = $value; Write-Host ("{0,-48} {1}" -f $name, ($value | ConvertTo-Json -Compress -Depth 4)) }
 function PipeExists { [bool]([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -like "*\$pipeShort" }) }
-function Cli { $o = & $app --portable-root $root @args 2>&1 | Out-String; [pscustomobject]@{ Code = $LASTEXITCODE; Out = $o.Trim() } }
+# NB: not named 'Cli': PowerShell's alias cli (Clear-Item) takes precedence over a function of that name.
+function Wac { $o = & $app --portable-root $root @args 2>&1 | Out-String; [pscustomobject]@{ Code = $LASTEXITCODE; Out = $o.Trim() } }
 function Main { Get-Process AutoCorrect -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $app } | Sort-Object StartTime | Select-Object -First 1 }
 function Snap($p, [int]$cpuWindowSec = 10) {
   $p = Get-Process -Id $p.Id; $c0 = $p.TotalProcessorTime.TotalMilliseconds
@@ -48,7 +49,8 @@ function RawCall([byte[]]$bytes, [int]$timeout = 3000) {
 }
 function RunAhk([string]$mode) {
   $out = Join-Path $W "ahk_$mode.txt"
-  $p = Start-Process $Ahk -ArgumentList @('/ErrorStdOut', (Join-Path $PSScriptRoot 'ahk_selftest.ahk'), $mode, $app, $root) -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+  $p = Start-Process $Ahk -ArgumentList @('/ErrorStdOut', (Join-Path $PSScriptRoot 'ahk_selftest.ahk'), $mode, $app, $root) -PassThru -RedirectStandardOutput $out -RedirectStandardError "$out.err"
+  if (-not $p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force; Rec "ahk_script_${mode}_finished" $false 'killed after 240 s' }
   $lines = @(Get-Content $out -ErrorAction SilentlyContinue)
   $err = Get-Content "$out.err" -Raw -ErrorAction SilentlyContinue
   foreach ($l in $lines) { if ($l -match '^RESULT (\S+) (pass|fail) ?(.*)$') { Rec "ahk_$($Matches[1])" ($Matches[2] -eq 'pass') $Matches[3] } }
@@ -86,7 +88,7 @@ RunAhk 'lib-only'
 # ============================================================ phase 1: default (integration OFF)
 Get-Process AutoCorrect -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 1
-$cfg = Cli config get
+$cfg = Wac config get
 Rec 'off_default_in_config' ($cfg.Out -match '"ahk_enabled":\s*false') ''
 Start-Process $app -ArgumentList @('--portable-root', $root) | Out-Null
 Start-Sleep -Seconds 6
@@ -96,17 +98,17 @@ if (-not $main) { $R | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $W 'ahk_
 Rec 'off_no_pipe' (-not (PipeExists)) ''
 $off = Snap $main
 Info 'res_off' $off
-$t = [Diagnostics.Stopwatch]::StartNew(); $r = Cli remote ping; $t.Stop()
+$t = [Diagnostics.Stopwatch]::StartNew(); $r = Wac remote ping; $t.Stop()
 Rec 'off_remote_ping_exit7' ($r.Code -eq 7) "exit=$($r.Code) $($t.ElapsedMilliseconds)ms out=$($r.Out)"
 RunAhk 'off'
 TypeCase 'off_typing_corrects' 'teh ' 'the '
 TypeCase 'off_valid_untouched' 'bus house ' 'bus house '
 
 # ============================================================ phase 2: switch ON while running
-$r = Cli ahk on
+$r = Wac ahk on
 Rec 'cli_ahk_on' ($r.Code -eq 0) $r.Out
 Rec 'on_pipe_appears_live' (WaitFor { PipeExists } 5000) ''
-$r = Cli remote ping
+$r = Wac remote ping
 Rec 'on_remote_ping' ($r.Code -eq 0 -and $r.Out -like 'OK app=WinAutoCorrect*') "exit=$($r.Code) $($r.Out)"
 $on = Snap $main
 Info 'res_on' $on
@@ -126,28 +128,28 @@ RunAhk 'on'
 # typing regression with the integration ON, and pipe-driven state changes in a real window
 TypeCase 'on_typing_corrects' 'teh ' 'the '
 TypeCase 'on_valid_untouched' 'bus house ' 'bus house '
-TypeCase 'on_remote_disable_stops_corrections' 'teh ' 'teh ' { $null = Cli remote disable; Start-Sleep -Milliseconds 300 }
-TypeCase 'on_remote_enable_restores' 'teh ' 'the ' { $null = Cli remote enable; Start-Sleep -Milliseconds 300 }
-$got = InNotepad { TypeText 'teh '; Start-Sleep -Milliseconds 700; $null = Cli remote undo; Start-Sleep -Milliseconds 700 }
+TypeCase 'on_remote_disable_stops_corrections' 'teh ' 'teh ' { $null = Wac remote disable; Start-Sleep -Milliseconds 300 }
+TypeCase 'on_remote_enable_restores' 'teh ' 'the ' { $null = Wac remote enable; Start-Sleep -Milliseconds 300 }
+$got = InNotepad { TypeText 'teh '; Start-Sleep -Milliseconds 700; $null = Wac remote undo; Start-Sleep -Milliseconds 700 }
 Rec 'on_remote_undo_restores_original' ($got -ceq 'teh ') "got='$got'"
 $pa = $null
-TypeCase 'on_remote_pause_app' 'teh ' 'teh ' { $script:pa = Cli remote pause-app; Start-Sleep -Milliseconds 300 }
+TypeCase 'on_remote_pause_app' 'teh ' 'teh ' { $script:pa = Wac remote pause-app; Start-Sleep -Milliseconds 300 }
 Info 'pause_reply' $pa.Out
 Rec 'on_pause_names_notepad' ($pa.Out -match 'app_paused=1' -and $pa.Out -match 'app=notepad.exe') $pa.Out
 $pb = $null
-TypeCase 'on_remote_resume_app' 'teh ' 'the ' { $script:pb = Cli remote pause-app; Start-Sleep -Milliseconds 300 }
+TypeCase 'on_remote_resume_app' 'teh ' 'the ' { $script:pb = Wac remote pause-app; Start-Sleep -Milliseconds 300 }
 Rec 'on_resume_reply' ($pb.Out -match 'app_paused=0') $pb.Out
 
 # Settings window through the pipe (and only one, however often it is asked)
 $before = @(Get-Process AutoCorrect -ErrorAction SilentlyContinue).Count
-$r = Cli remote settings languages
+$r = Wac remote settings languages
 $opened = WaitFor { @(Get-Process AutoCorrect -ErrorAction SilentlyContinue).Count -gt $before } 8000
 Rec 'on_remote_settings_opens_window' ($r.Code -eq 0 -and $opened) "exit=$($r.Code) $($r.Out)"
 Start-Sleep -Seconds 2
-$r2 = Cli remote settings
+$r2 = Wac remote settings
 Start-Sleep -Seconds 2
 Rec 'on_remote_settings_single_window' (@(Get-Process AutoCorrect -ErrorAction SilentlyContinue).Count -eq ($before + 1)) "count=$(@(Get-Process AutoCorrect).Count) before=$before"
-$r = Cli remote settings no-such-section
+$r = Wac remote settings no-such-section
 Rec 'on_remote_settings_bad_section_exit2' ($r.Code -eq 2) $r.Out
 Get-Process AutoCorrect -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $main.Id } | Stop-Process -Force
 Start-Sleep -Seconds 1
@@ -158,12 +160,12 @@ try { $x = RawCall ([Text.Encoding]::ASCII.GetBytes(('A' * 300))); Rec 'sec_over
 try { $x = RawCall ([byte[]](0x50, 0x00, 0xFF, 0x0A, 0x1B)); Rec 'sec_binary_rejected' ($x -like 'ERR 2*') $x } catch { Rec 'sec_binary_rejected' $false "$_" }
 try { $x = RawCall ([Text.Encoding]::ASCII.GetBytes("PING`nQUIT")); Rec 'sec_two_lines_rejected' ($x -like 'ERR 2*') $x } catch { Rec 'sec_two_lines_rejected' $false "$_" }
 try { $x = RawCall ([Text.Encoding]::ASCII.GetBytes('TYPE hello')); Rec 'sec_no_typing_verb' ($x -like 'ERR 2*') $x } catch { Rec 'sec_no_typing_verb' $false "$_" }
-Rec 'sec_alive_after_hostile' ((Cli remote ping).Code -eq 0) ''
+Rec 'sec_alive_after_hostile' ((Wac remote ping).Code -eq 0) ''
 # a client that connects and never writes must not block others for long
 $silent = New-Object System.IO.Pipes.NamedPipeClientStream('.', $pipeShort, [System.IO.Pipes.PipeDirection]::InOut)
 try {
   $silent.Connect(3000)
-  $t = [Diagnostics.Stopwatch]::StartNew(); $r = Cli remote ping --timeout-ms 6000; $t.Stop()
+  $t = [Diagnostics.Stopwatch]::StartNew(); $r = Wac remote ping --timeout-ms 6000; $t.Stop()
   Rec 'sec_silent_client_times_out' ($r.Code -eq 0 -and $t.ElapsedMilliseconds -lt 5000) "served after $($t.ElapsedMilliseconds)ms exit=$($r.Code)"
 } catch { Rec 'sec_silent_client_times_out' $false "$_" } finally { $silent.Dispose() }
 # a non-elevated (medium integrity) process against the elevated app must be refused
@@ -199,23 +201,23 @@ Rec 'stress_concurrent_200_calls' ($sum -eq 200) "ok=$sum of 200"
 Rec 'stress_typing_after_load' ((InNotepad { TypeText 'teh ' }) -ceq 'the ') ''
 
 # ============================================================ phase 4: switch OFF live, rapid toggling
-$r = Cli ahk off
+$r = Wac ahk off
 Rec 'cli_ahk_off' ($r.Code -eq 0) $r.Out
 Rec 'off_again_pipe_gone' (WaitFor { -not (PipeExists) } 5000) ''
 $after = Snap $main
 Info 'res_after_off' $after
 Rec 'res_after_off_threads_back' ($after.threads -le $off.threads) "baseline=$($off.threads) now=$($after.threads)"
-Rec 'off_again_remote_exit7' ((Cli remote ping).Code -eq 7) ''
-for ($i = 0; $i -lt 10; $i++) { $null = Cli ahk on; Start-Sleep -Milliseconds 150; $null = Cli ahk off; Start-Sleep -Milliseconds 150 }
-$null = Cli ahk on
-Rec 'rapid_toggle_ends_on' (WaitFor { (Cli remote ping).Code -eq 0 } 6000) ''
-$null = Cli ahk off
+Rec 'off_again_remote_exit7' ((Wac remote ping).Code -eq 7) ''
+for ($i = 0; $i -lt 10; $i++) { $null = Wac ahk on; Start-Sleep -Milliseconds 150; $null = Wac ahk off; Start-Sleep -Milliseconds 150 }
+$null = Wac ahk on
+Rec 'rapid_toggle_ends_on' (WaitFor { (Wac remote ping).Code -eq 0 } 6000) ''
+$null = Wac ahk off
 Rec 'rapid_toggle_ends_off' (WaitFor { -not (PipeExists) } 6000) ''
 Rec 'rapid_toggle_engine_alive' ([bool](Get-Process -Id $main.Id -ErrorAction SilentlyContinue)) ''
 TypeCase 'rapid_toggle_typing_ok' 'teh ' 'the '
 
 # ============================================================ phase 5: second instance, quit, cold start
-$null = Cli ahk on
+$null = Wac ahk on
 $null = WaitFor { PipeExists } 5000
 $root2 = Join-Path $W 'portable2'
 New-Item -ItemType Directory -Force $root2 | Out-Null
@@ -228,20 +230,20 @@ Start-Process $app2 -ArgumentList @('--portable-root', $root2) | Out-Null
 Start-Sleep -Seconds 6
 $second = Get-Process AutoCorrect -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $app2 } | Select-Object -First 1
 Rec 'second_instance_runs_without_pipe' ([bool]$second) 'pipe name already taken: the second copy keeps working without the channel'
-$r = Cli remote status
+$r = Wac remote status
 Rec 'first_instance_still_answers' ($r.Code -eq 0 -and $r.Out -match 'enabled=1') $r.Out
 if ($second) { Stop-Process -Id $second.Id -Force }
 
-$t = [Diagnostics.Stopwatch]::StartNew(); $r = Cli remote quit
+$t = [Diagnostics.Stopwatch]::StartNew(); $r = Wac remote quit
 Rec 'remote_quit_reply' ($r.Code -eq 0 -and $r.Out -match 'quit=1') "$($r.Out) after $($t.ElapsedMilliseconds)ms"
 Rec 'remote_quit_exits_process' (WaitFor { -not (Get-Process -Id $main.Id -ErrorAction SilentlyContinue) } 8000) ''
 Rec 'remote_quit_pipe_gone' (WaitFor { -not (PipeExists) } 3000) ''
 
 Start-Process $app -ArgumentList @('--portable-root', $root) | Out-Null
-Rec 'cold_start_with_ahk_on' (WaitFor { (Cli remote ping).Code -eq 0 } 10000) ''
+Rec 'cold_start_with_ahk_on' (WaitFor { (Wac remote ping).Code -eq 0 } 10000) ''
 $main = Main
 TypeCase 'cold_start_typing_ok' 'teh ' 'the '
-$null = Cli ahk off
+$null = Wac ahk off
 Rec 'final_off_pipe_gone' (WaitFor { -not (PipeExists) } 5000) ''
 if ($main) { Stop-Process -Id $main.Id -Force }
 
