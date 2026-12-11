@@ -82,6 +82,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_Graphics_Gdi",
     "Win32_UI_Accessibility",
     "Win32_UI_HiDpi",
+    "Win32_Storage_FileSystem",
 ] }
 # COM bindings, used ONLY for the UI Automation `IsPassword` probe (Chromium/Electron/UWP).
 windows = { version = "0.62", features = [
