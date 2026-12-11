@@ -155,7 +155,7 @@ LANG_WORD_RE = {
 }
 # A rules-only pack has no vocabulary of its own: its rule targets take their frequency from the base
 # language dataset (so the pack never inflates ranking) and fall back to the floor only when absent.
-TARGET_FREQ_REFERENCE = {"en-US-rules": "en-US"}
+TARGET_FREQ_REFERENCE = {"en-US-rules": "en-US", "en-US-med": "en-US"}
 TARGET_FREQ_FLOOR = 300000  # curated rule targets are asserted valid; guaranteed in vocab
 MAX_BIGRAMS = 150_000
 MAX_WORD_LEN = 40
@@ -597,6 +597,7 @@ def main():
     ]
     langs.append(("en-US-rules", ["receive", "definitely", "accommodate"]))
     langs.append(("en-US-tech", ["backend", "oauth", "postgres"]))
+    langs.append(("en-US-med", ["paracetamol", "haemoglobin", "tachycardia"]))
     if (DATASETS_DIR / "hi-Latn-ext" / "source.json").exists():
         langs.append(("hi-Latn-ext", ["aap", "kahan", "kyunki"]))
     optional = []

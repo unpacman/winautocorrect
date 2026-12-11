@@ -1,0 +1,19 @@
+{
+ "metadata": {
+  "language_code": "en-US-med",
+  "display_name": "English medical terms (MBBS subjects, drug names)",
+  "pack_version": "1",
+  "license": "MIT OR Apache-2.0 (curated lists and rules); derived word lists: Disease Ontology CC0 1.0, Uberon CC BY 3.0, Cell Ontology CC BY 4.0, Drugs@FDA public domain",
+  "sources": [
+   "Curated MBBS vocabulary by subject, British/American variants and real-world medical misspelling stems: original work, MIT OR Apache-2.0 (datasets/en-US-med/ingest/curated/, typo_stems_med.txt).",
+   "Human Disease Ontology (doid.obo), https://disease-ontology.org - CC0 1.0. Single-word tokens only.",
+   "Uberon anatomy ontology (basic.obo), classes cross-referenced to the human FMA, http://uberon.org - CC BY 3.0, (c) Uberon contributors. Single-word tokens only.",
+   "Cell Ontology (cl-basic.obo), https://obophenotype.github.io/cell-ontology - CC BY 4.0, (c) CL contributors. Single-word tokens only.",
+   "Drugs@FDA data files (Products.txt active ingredients), US Food and Drug Administration - US Government work, public domain."
+  ]
+ },
+ "vocab": [],
+ "rules": [],
+ "bigrams": [],
+ "homograph_guards": []
+}

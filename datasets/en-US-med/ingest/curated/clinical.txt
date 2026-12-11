@@ -1,0 +1,27 @@
+# Clinical subjects: medicine, surgery, OBG, paediatrics, orthopaedics, ENT, ophthalmology, dermatology,
+# psychiatry, anaesthesia, radiology. Original curated list, MIT OR Apache-2.0.
+abdominoperineal abortion achondroplasia adenoidectomy adenoids adhesiolysis amenorrhoea amenorrhea amniocentesis amniotomy anaesthesia anesthesia anaesthetist anesthesiologist anastomotic angiography angioplasty antenatal antepartum appendicectomy appendectomy appendicitis arthrodesis arthroplasty arthroscopy ascitic auscultation
+biopsy bradycardia bronchoscopy bunion bursitis
+caesarean cesarean cannula cannulation cardiomyopathy cardiotocography catheter catheterisation catheterization cerclage cholecystectomy circumcision clubfoot colectomy colonoscopy colostomy colporrhaphy colposcopy craniotomy crepitations crepitus curettage cystoscopy
+debridement decompensated dehiscence dilatation dyspepsia dysphagia dysphonia dyspnoea dyspnea dysmenorrhoea dysmenorrhea dystocia dysuria
+echocardiography ectropion electrocardiogram electrocardiography electroencephalography endoscopy endotracheal entropion enucleation epidural episiotomy epistaxis
+fasciotomy fibroid fibroids fundoscopy
+gastrectomy gastroscopy gastrostomy gravida gynaecology gynecology
+haemodialysis hemodialysis hemicolectomy hepatectomy herniorrhaphy herniotomy hydrocele hysterectomy hysterosalpingography hysteroscopy
+ileostomy intrapartum intubation
+keratoplasty keratitis laparoscopy laparoscopic laparotomy laryngoscopy laryngoscope lithotomy lithotripsy lobectomy lochia lumpectomy
+mammography mastectomy mastoidectomy menarche menopause menorrhagia metrorrhagia multigravida multipara myomectomy myopia myringotomy
+neonatal neonate neonates nephrectomy nulliparous
+obstetric obstetrics oligohydramnios oophorectomy ophthalmoscopy orchidectomy orchidopexy orchiectomy orthopaedic orthopedic orthopaedics orthopedics osteotomy otoscopy
+paediatric pediatric paediatrics pediatrics paediatrician pediatrician palpation pancreatectomy paracentesis parturition percussion perinatal pericardiocentesis phimosis placenta polyhydramnios postpartum preeclampsia primigravida primipara prolapse prostatectomy puerperal puerperium pyloromyotomy
+radiograph radiography radiology radiotherapy rhinoplasty
+salpingectomy salpingitis septoplasty sigmoidoscopy splenectomy splint sterilisation stoma suturing
+tachycardia tachypnoea tachypnea thoracentesis thoracotomy thyroidectomy tonsillectomy tracheostomy tracheotomy trimester tympanometry tympanoplasty
+ultrasonography ultrasound urethroplasty vasectomy vitrectomy
+ankylosis arthralgia callus chondromalacia colles dislocation epiphysiolysis fracture fractures hallux kyphosis lordosis malunion nonunion osteophyte osteophytes plaster scoliosis spondylitis spondylolisthesis spondylosis subluxation synovitis tenosynovitis torticollis valgus varus
+adenotonsillectomy anosmia audiometry cholesteatoma otalgia otitis otomycosis otorrhoea otorrhea otosclerosis pharyngitis presbycusis rhinitis rhinosinusitis sinusitis tinnitus tonsillitis vertigo laryngitis
+amblyopia anisocoria aphakia astigmatism blepharitis cataract chalazion conjunctivitis dacryocystitis diplopia episcleritis exophthalmos glaucoma hordeolum hypermetropia hyperopia iridocyclitis iritis keratoconus miosis mydriasis nystagmus papilloedema papilledema presbyopia proptosis pterygium ptosis retinopathy scleritis strabismus trachoma uveitis
+acne alopecia bullous dermatophytosis erythroderma folliculitis furuncle hyperpigmentation ichthyosis impetigo intertrigo lichen melasma onychomycosis pemphigoid pemphigus pityriasis pruritus psoriasis psoriatic pyoderma rosacea scabies seborrhoeic seborrheic tinea vitiligo xerosis
+agoraphobia akathisia anhedonia anorexia anxiety bipolar bulimia catatonia catatonic delirium delusion delusions dementia depersonalisation depersonalization derealisation derealization dysthymia hallucination hallucinations hypochondriasis hypomania insomnia mania manic neurosis obsessive paranoia paranoid phobia psychosis psychotic psychotherapy schizoaffective schizophrenia schizophrenic somatoform
+anaesthetic laryngeal intravenous intramuscular subcutaneous intradermal intrathecal premedication spinal tourniquet capnography oximetry pulseoximetry
+angiogram arteriogram cholangiography fluoroscopy mammogram myelography pyelography radiographic radiolucent radiopaque scintigraphy sonography tomography urography venography
