@@ -30,7 +30,19 @@ pub fn run_settings_window_at(
             .with_title("WinAutoCorrect — Settings & Correction Laboratory")
             .with_inner_size([920.0, 620.0])
             .with_min_inner_size([640.0, 440.0])
+            .with_clamp_size_to_monitor_size(true)
             .with_resizable(true),
+        // Without this Windows cascades new windows from the top-left, so on 1024x768 / 1366x768
+        // screens the right and bottom edges (Apply/Cancel buttons) could be off-screen.
+        centered: true,
+        // OpenGL is the default (light, fast). When it cannot start (Remote Desktop, VMs, old
+        // drivers) the launcher re-runs this window with AC_GUI_RENDERER=wgpu: Direct3D 12, which
+        // falls back to the WARP software rasteriser when no GPU is present.
+        renderer: if std::env::var("AC_GUI_RENDERER").as_deref() == Ok("wgpu") {
+            eframe::Renderer::Wgpu
+        } else {
+            eframe::Renderer::Glow
+        },
         ..Default::default()
     };
 
@@ -39,6 +51,7 @@ pub fn run_settings_window_at(
         options,
         Box::new(move |cc| {
             install_system_fallback_fonts(&cc.egui_ctx);
+            polish_style(&cc.egui_ctx);
             let mut app = AutoCorrectGuiApp::new(service);
             if let Some(sec) = section {
                 app.model.active_section = sec;
@@ -110,6 +123,20 @@ struct AutoCorrectGuiApp {
     confirm_restore: Option<String>,
     update_job: std::sync::Arc<std::sync::Mutex<Option<String>>>,
     updating: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// Visual affordance fixes found in the real-window screenshots: text boxes were white on a white
+/// panel with no border (invisible), and `small` hint text was too tiny to read comfortably.
+fn polish_style(ctx: &egui::Context) {
+    ctx.all_styles_mut(|st| {
+        let border = egui::Stroke::new(1.0, egui::Color32::from_gray(150));
+        st.visuals.widgets.inactive.bg_stroke = border;
+        st.visuals.widgets.noninteractive.bg_stroke =
+            egui::Stroke::new(1.0, egui::Color32::from_gray(190));
+        if let Some(small) = st.text_styles.get_mut(&egui::TextStyle::Small) {
+            small.size = small.size.max(11.5);
+        }
+    });
 }
 
 impl AutoCorrectGuiApp {
@@ -363,6 +390,27 @@ impl eframe::App for AutoCorrectGuiApp {
                     });
                 }
                 SettingsSection::Languages => {
+                    ui.heading("Languages");
+                    ui.small("English and Hinglish are separate: switch either one off (press Apply) without affecting the other. Switching a language off also switches off the extra lists that extend it.");
+                    for code in self.service.available_languages() {
+                        let mut on = !self.model.draft.disabled_languages.contains(&code);
+                        let label = match code.as_str() {
+                            "en-US" => "English (en-US)".to_string(),
+                            "hi-Latn" => "Hinglish - Hindi in Latin letters (hi-Latn)".to_string(),
+                            other => other.to_string(),
+                        };
+                        if ui
+                            .checkbox(&mut on, label)
+                            .on_hover_text("Turn this language dictionary on or off (press Apply). Other languages are not affected.")
+                            .changed()
+                        {
+                            self.model.draft.disabled_languages.retain(|c| c != &code);
+                            if !on {
+                                self.model.draft.disabled_languages.push(code.clone());
+                            }
+                        }
+                    }
+                    ui.separator();
                     ui.heading("Installed dictionaries");
                     for (code, rev, lic) in self.service.language_packs() {
                         ui.label(format!("{code}: revision {rev} - licence: {lic}"))
@@ -389,22 +437,22 @@ impl eframe::App for AutoCorrectGuiApp {
                         st.last_result.clone().unwrap_or_else(|| "no result yet".into())
                     ));
                     ui.separator();
-                    ui.heading("Optional community dictionaries");
-                    ui.small("Separate packs with their own licences. All are OFF by default; they only add corrections and never change the built-in dictionaries.");
+                    ui.heading("Extra dictionaries");
+                    ui.small("Separate packs, some with their own licences (shown below). All are ON by default; each can be switched off, and they never change the built-in dictionaries.");
                     let optional = self.service.list_optional_packs();
                     if optional.is_empty() {
                         ui.label("None installed (Dictionaries/Optional is empty).");
                     }
                     for pk in &optional {
-                        let mut on = self.model.draft.optional_packs.contains(&pk.code);
+                        let mut on = !self.model.draft.disabled_optional_packs.contains(&pk.code);
                         if ui
                             .checkbox(&mut on, format!("{} ({} rules) - licence: {}", pk.display_name, pk.rules, pk.license))
                             .on_hover_text("Turn this optional pack on or off (press Apply). Its licence differs from the core app: check it before enabling and keep its attribution if you redistribute.")
                             .changed()
                         {
-                            self.model.draft.optional_packs.retain(|c| c != &pk.code);
-                            if on {
-                                self.model.draft.optional_packs.push(pk.code.clone());
+                            self.model.draft.disabled_optional_packs.retain(|c| c != &pk.code);
+                            if !on {
+                                self.model.draft.disabled_optional_packs.push(pk.code.clone());
                             }
                         }
                     }

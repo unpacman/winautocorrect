@@ -17,3 +17,8 @@ thiserror.workspace = true
 [target.'cfg(windows)'.dependencies]
 windows-sys.workspace = true
 windows.workspace = true
+
+[features]
+# CI-only: lets the Windows CI job drive the real keyboard hook with SendInput by treating keys
+# tagged with `CI_INJECT_TAG` as ordinary typing. NEVER enabled in release builds.
+ci-inject = []

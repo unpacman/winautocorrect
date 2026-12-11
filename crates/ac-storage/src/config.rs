@@ -66,11 +66,15 @@ pub struct AppConfig {
     /// Online dictionary updates (OFF by default; no network without explicit action).
     #[serde(default)]
     pub updates: UpdateConfig,
-    /// Codes of optional community packs (Dictionaries/Optional/*.acpack) the user switched ON.
-    /// Empty by default: optional packs carry their own licences (e.g. share-alike) and are never
-    /// loaded unless chosen.
+    /// Codes of optional packs (Dictionaries/Optional/*.acpack) the user switched OFF. Optional
+    /// packs (English community typo data, Hinglish ambiguity list) are ON by default.
     #[serde(default)]
-    pub optional_packs: Vec<String>,
+    pub disabled_optional_packs: Vec<String>,
+    /// Language dictionaries the user switched OFF (for example `hi-Latn`). Switching a language
+    /// off also unloads every pack that extends it (`hi-Latn-ext`, `hi-Latn-ambig`, ...), and never
+    /// affects any other language.
+    #[serde(default)]
+    pub disabled_languages: Vec<String>,
 }
 
 /// Dictionary memory management. All switches default to OFF.
@@ -247,7 +251,8 @@ impl Default for AppConfig {
             resources: ResourceConfig::default(),
             learning: LearningConfig::default(),
             updates: UpdateConfig::default(),
-            optional_packs: Vec::new(),
+            disabled_optional_packs: Vec::new(),
+            disabled_languages: Vec::new(),
             compatibility: CompatibilityConfig {
                 disable_in_ides: true,
                 disable_in_terminals: true,
@@ -344,16 +349,21 @@ impl AppConfig {
                 "updates.check_interval_days must be within [7, 90]".into(),
             ));
         }
-        if self.optional_packs.len() > 16
-            || self.optional_packs.iter().any(|c| {
-                c.is_empty()
-                    || c.len() > 16
-                    || !c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
-            })
-        {
-            return Err(StorageError::Validation(
-                "optional_packs must be at most 16 short language codes".into(),
-            ));
+        for (name, list) in [
+            ("disabled_optional_packs", &self.disabled_optional_packs),
+            ("disabled_languages", &self.disabled_languages),
+        ] {
+            if list.len() > 16
+                || list.iter().any(|c| {
+                    c.is_empty()
+                        || c.len() > 16
+                        || !c.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
+                })
+            {
+                return Err(StorageError::Validation(format!(
+                    "{name} must be at most 16 short language codes"
+                )));
+            }
         }
         if !(1..=50).contains(&self.mcp.backups_to_keep) {
             return Err(StorageError::Validation(

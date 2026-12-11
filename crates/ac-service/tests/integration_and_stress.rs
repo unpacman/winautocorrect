@@ -562,14 +562,18 @@ fn optional_community_packs_are_off_by_default_switchable_and_never_replace_core
         "core-code, corrupt and misnamed packs are ignored: {listed:?}"
     );
     assert_eq!(listed[0].code, "en-US-msp");
-    assert!(!listed[0].enabled && listed[0].license == "CC-BY-SA-4.0");
+    assert!(listed[0].enabled && listed[0].license == "CC-BY-SA-4.0");
 
-    // OFF by default: its rule has no effect
-    assert_eq!(svc.analyze_lab_text("zzteh", None).corrected_text, "zzteh");
+    // ON by default: its rule is live
+    assert_eq!(svc.analyze_lab_text("zzteh", None).corrected_text, "the");
 
-    // enable (as the GUI/CLI do) -> live, no restart
+    // switch it off (as the GUI/CLI do) -> live, no restart
     let mut cfg = svc.config.read().clone();
-    cfg.optional_packs = vec!["en-US-msp".into()];
+    cfg.disabled_optional_packs = vec!["en-US-msp".into()];
+    svc.apply_config(cfg).expect("apply");
+    assert_eq!(svc.analyze_lab_text("zzteh", None).corrected_text, "zzteh");
+    let mut cfg = svc.config.read().clone();
+    cfg.disabled_optional_packs.clear();
     svc.apply_config(cfg).expect("apply");
     assert_eq!(svc.analyze_lab_text("zzteh", None).corrected_text, "the");
     assert!(
@@ -586,14 +590,15 @@ fn optional_community_packs_are_off_by_default_switchable_and_never_replace_core
     let svc2 = AppService::open(PortablePaths::from_root(dir.path())).expect("reopen");
     assert_eq!(svc2.analyze_lab_text("zzteh", None).corrected_text, "the");
     let mut cfg = svc2.config.read().clone();
-    cfg.optional_packs.clear();
+    cfg.disabled_optional_packs = vec!["en-US-msp".into()];
     svc2.apply_config(cfg).expect("apply");
     assert_eq!(svc2.analyze_lab_text("zzteh", None).corrected_text, "zzteh");
 
     // agents cannot toggle it (licence-relevant choice stays with the user)
     use ac_mcp::agent::AgentHost;
     let r = svc2.plan(&ac_mcp::agent::AgentOp::Settings(
-        serde_json::from_value(serde_json::json!({"optional_packs":["en-US-msp"]})).expect("map"),
+        serde_json::from_value(serde_json::json!({"disabled_optional_packs":["en-US-msp"]}))
+            .expect("map"),
     ));
     assert!(
         r.is_err(),
@@ -601,6 +606,6 @@ fn optional_community_packs_are_off_by_default_switchable_and_never_replace_core
     );
     // invalid config values are rejected
     let mut bad = svc2.config.read().clone();
-    bad.optional_packs = vec!["../evil".into()];
+    bad.disabled_optional_packs = vec!["../evil".into()];
     assert!(svc2.apply_config(bad).is_err());
 }

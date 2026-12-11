@@ -15,6 +15,9 @@ eframe.workspace = true
 egui.workspace = true
 serde.workspace = true
 zeroize.workspace = true
+# Software-capable fallback renderer (Direct3D 12 incl. the WARP CPU rasteriser) used only when
+# OpenGL 2.0 is unavailable; see `run_settings_window_at`.
+wgpu = { version = "30", default-features = false, features = ["dx12", "wgsl", "std", "parking_lot"] }
 
 # winit refuses to build on Linux without a windowing backend. Shipping target is Windows;
 # this only lets dev/CI hosts on Linux compile and unit-test the GUI crate.
