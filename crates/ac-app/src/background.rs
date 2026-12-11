@@ -19,7 +19,9 @@ use crossbeam_channel::{unbounded, RecvTimeoutError};
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
 use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
 use windows_sys::Win32::System::Threading::CreateMutexW;
-use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONINFORMATION, MB_OK};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    MessageBoxW, MB_ICONERROR, MB_ICONINFORMATION, MB_OK,
+};
 
 use ac_os::traits::{StartupRegistrar, TrayMenuAction};
 use ac_os::windows_impl::{
@@ -114,6 +116,23 @@ pub fn spawn_settings(root: &Path, section: Option<&str>) -> std::io::Result<Chi
         .spawn()
 }
 
+/// Modal error box for a failed Settings launch. The Settings process is started by the tray with
+/// stdio detached, so without this a failure (for example no OpenGL 2.0 under Remote Desktop or in
+/// a VM) looked like "nothing happens".
+pub fn show_error_blocking(title: &str, body: &str) {
+    let t: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
+    let b: Vec<u16> = body.encode_utf16().chain(std::iter::once(0)).collect();
+    // SAFETY: valid NUL-terminated strings that outlive the blocking call.
+    unsafe {
+        MessageBoxW(
+            ptr::null_mut(),
+            b.as_ptr(),
+            t.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+}
+
 fn message_box(title: &str, body: String) {
     let t: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
     let b: Vec<u16> = body.encode_utf16().chain(std::iter::once(0)).collect();
@@ -205,16 +224,20 @@ pub fn run(service: Arc<AppService>) -> u8 {
                     },
                     {
                         let svc2 = svc_outcomes;
-                        move |o| match o {
-                            ac_os::PipelineEventOutcome::AutoCorrected { .. } => {
-                                svc2.record_correction_applied()
+                        move |o| {
+                            #[cfg(feature = "ci-inject")]
+                            ci_trace(&svc2.paths.root, o);
+                            match o {
+                                ac_os::PipelineEventOutcome::AutoCorrected { .. } => {
+                                    svc2.record_correction_applied()
+                                }
+                                ac_os::PipelineEventOutcome::Undone {
+                                    restored_original, ..
+                                } => {
+                                    let _ = svc2.record_correction_undone(restored_original);
+                                }
+                                _ => {}
                             }
-                            ac_os::PipelineEventOutcome::Undone {
-                                restored_original, ..
-                            } => {
-                                let _ = svc2.record_correction_undone(restored_original);
-                            }
-                            _ => {}
                         }
                     },
                 );
@@ -343,5 +366,30 @@ fn handle_action(
             );
         }
         TrayMenuAction::ToggleSuggestions | TrayMenuAction::Exit => {}
+    }
+}
+
+/// CI-only outcome trace (variant names and skip reasons, never typed text) used to debug the
+/// live Windows test. Compiled only with `--features ci-inject`.
+#[cfg(feature = "ci-inject")]
+fn ci_trace(root: &Path, o: &ac_os::PipelineEventOutcome) {
+    use ac_os::PipelineEventOutcome as O;
+    use std::io::Write;
+    let line = match o {
+        O::Buffered => "Buffered".to_string(),
+        O::ResetBuffer => "ResetBuffer".to_string(),
+        O::SkippedDisabledOrCompat(r) => format!("Skipped: {r}"),
+        O::NoChange(d) => format!("NoChange: {:?}", d.kind),
+        O::Suggested(_) => "Suggested".to_string(),
+        O::AutoCorrected { .. } => "AutoCorrected".to_string(),
+        O::ReplacementAborted(r) => format!("ReplacementAborted: {r}"),
+        O::Undone { .. } => "Undone".to_string(),
+    };
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(root.join("ci_trace.log"))
+    {
+        let _ = writeln!(f, "{line}");
     }
 }

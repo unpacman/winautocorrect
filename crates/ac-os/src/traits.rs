@@ -12,6 +12,8 @@ use thiserror::Error;
 /// Sentinel value placed in `KEYBDINPUT.dwExtraInfo` on synthetic keystrokes
 /// so the low-level keyboard hook immediately ignores our own injected events.
 pub const SYNTHETIC_EVENT_TAG: usize = 0xAC00_7E57;
+/// Only honoured when built with the `ci-inject` feature (CI live tests).
+pub const CI_INJECT_TAG: usize = 0xC1_1E57;
 
 #[derive(Debug, Error)]
 pub enum OsError {
@@ -73,7 +75,8 @@ pub struct ActiveWindowInfo {
     pub window_class: String,
     /// True if the focused control is a password field (`ES_PASSWORD` or UIA `IsPassword`).
     pub is_password_field: bool,
-    /// True if the target process is running elevated (high/system integrity level).
+    /// True if the target is off-limits across the UAC boundary: it runs elevated while this app does
+    /// not, or its token cannot be inspected. (An elevated app may type into elevated windows.)
     pub is_elevated: bool,
     /// True if the foreground window occupies the full monitor (e.g., fullscreen game/video).
     pub is_fullscreen: bool,

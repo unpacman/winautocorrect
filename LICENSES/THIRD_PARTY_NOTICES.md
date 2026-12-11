@@ -30,7 +30,7 @@ Status: **verification pending.** The exact font set depends on the pinned `epai
 
 ## Dictionary Data Sources (planned ingestion; not yet bundled at scale)
 - SymSpell `frequency_dictionary_en_82_765.txt`: the SymSpell *code* is MIT (Wolf Garbe), but the project author states this file was created by intersecting **Google Books Ngram** data (Creative Commons Attribution 3.0 Unported; attribution required) with **SCOWL**. The data file therefore carries those upstream terms, not only MIT. Required: attribution to Google Books Ngram Viewer and the SCOWL copyright/license notice (SCOWL license text still to be verified and recorded here) before bundling.
-- AI4Bharat Aksharantar (Hinglish source): per its dataset card, mined pairs are CC0, manually collected data and the benchmark are CC-BY 4.0. Earlier card revisions carried inconsistent license metadata (including a CC BY-NC 4.0 reference) and listed Dakshina as a possible `source` value. Ingestion MUST filter on the per-row `source` field, exclude Dakshina-derived rows (CC-BY-SA-4.0) and any source not individually audited, and record the exact dataset revision used.
+- AI4Bharat Aksharantar (Hinglish source): per its dataset card, mined pairs are CC0, manually collected data and the benchmark are CC-BY 4.0. Earlier card revisions carried inconsistent license metadata (including a CC BY-NC 4.0 reference) and listed Dakshina as a possible `source` value. Ingestion MUST filter on the per-row `source` field, exclude any source not individually audited, and record the exact dataset revision used. Dakshina-derived rows (CC-BY-SA-4.0 upstream) are included only under the permission of the Dakshina creators held by the project owner (see the Hinglish packs section below).
 - Birkbeck Spelling Error Corpus: CC BY-NC-SA 3.0 — internal evaluation only, never bundled.
 
 
@@ -63,3 +63,15 @@ SCOWL (Kevin Atkinson; incl. Princeton WordNet, Ispell, public-domain lists), Go
 - `LICENSES/bundled/OFL.txt`, `UFL.txt`, `Hack-Regular.txt`, `egui-icons.txt`, `emoji-icon-font-mit-license.txt` - licences of the fonts
   bundled by egui/eframe `default_fonts` (OFL-1.1, Ubuntu Font Licence 1.0, MIT/OFL variants), copied verbatim from `epaint_default_fonts` 0.37.0.
 - `LICENSES/bundled/webpki-roots-CDLA-Permissive-2.0.txt` - Mozilla CA bundle licence (used only by the optional update transport).
+
+## Hinglish packs (`hi-Latn`, `hi-Latn-ext`, `hi-Latn-ambig`)
+
+The Hinglish dictionary packs are licensed under the **MIT** licence (pack metadata `license: "MIT"`), consistently in
+`datasets/*/source.json`, the pack builders, the shipped `.acpack` files and the documentation. Provenance and attribution:
+
+- AI4Bharat Aksharantar (Hindi romanisations): mined pairs CC0, manually collected data CC-BY 4.0 - attribution required and given here.
+- AI4Bharat IndicCorp v2 (Hindi): used only to rank words by frequency (CC0).
+- Romanisation data from the Dakshina dataset (Google Research): used in this open-source project with the permission of the dataset's creators (obtained by the project owner; the correspondence is private and is deliberately not included).
+- Hand-curated Hinglish spellings (`scripts/gen_hinglish_lexicon.py`): original work, MIT.
+
+The `hi-Latn-ext` and `hi-Latn-ambig` packs are *auxiliary* (protect-only) resources, not selectable languages.

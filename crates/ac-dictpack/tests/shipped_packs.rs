@@ -67,12 +67,7 @@ fn no_valid_english_word_is_ever_auto_corrected() {
     let ctx = WordContext::default();
     // Words that carry an EXPLICIT rule (curated ingest rules + Stage-2 seed rules such as
     // cant/wont -> can't/won't) are intentionally rewritten; everything else must be untouched.
-    let mut rules: std::collections::HashSet<String> =
-        std::fs::read_to_string(root().join("datasets/en-US/ingest/rules_curated.txt"))
-            .expect("rules")
-            .split_whitespace()
-            .filter_map(|t| t.split_once('>').map(|(a, _)| a.to_string()))
-            .collect();
+    let mut rules = curated_rule_sources();
     let seed: serde_json::Value = serde_json::from_str(
         &std::fs::read_to_string(root().join("datasets/en-US/source.json")).expect("seed"),
     )
@@ -185,14 +180,31 @@ fn explicit_rule_sources() -> std::collections::HashSet<String> {
             rules.insert(r["source"].as_str().expect("s").to_string());
         }
     }
-    let curated = std::fs::read_to_string(root().join("datasets/en-US/ingest/rules_curated.txt"))
-        .expect("rules");
-    for t in curated.split_whitespace() {
-        if let Some((a, _)) = t.split_once('>') {
-            rules.insert(a.to_string());
+    rules.extend(curated_rule_sources());
+    rules
+}
+
+/// Sources of every `rules*.txt` file in the English ingest directory (the pack builder globs
+/// the same pattern).
+fn curated_rule_sources() -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    let dir = root().join("datasets/en-US/ingest");
+    for entry in std::fs::read_dir(dir).expect("ingest dir") {
+        let path = entry.expect("entry").path();
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if !(name.starts_with("rules") && name.ends_with(".txt")) {
+            continue;
+        }
+        for t in std::fs::read_to_string(&path)
+            .expect("rules")
+            .split_whitespace()
+        {
+            if let Some((a, _)) = t.split_once('>') {
+                out.insert(a.to_string());
+            }
         }
     }
-    rules
+    out
 }
 
 #[test]

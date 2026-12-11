@@ -171,7 +171,12 @@ pub enum Commands {
     UpdateRollback { language: String },
     /// Remove a language's update and return to the pack that shipped with the app.
     UpdateReset { language: String },
-    /// Optional community dictionaries (separate files with their own licences; all OFF by default).
+    /// English / Hinglish dictionaries: list them, or switch one off or on without touching the others.
+    Languages {
+        #[command(subcommand)]
+        action: LanguageCmd,
+    },
+    /// Optional extra dictionaries (separate files with their own licences; ON by default, each can be switched off).
     OptionalPacks {
         #[command(subcommand)]
         action: OptionalCmd,
@@ -342,6 +347,17 @@ pub enum OptionalCmd {
     /// Turn an optional pack ON (read its licence first; shown by `list`).
     Enable { code: String },
     /// Turn an optional pack OFF.
+    Disable { code: String },
+}
+
+/// `AutoCorrect languages ...` actions.
+#[derive(Subcommand, Debug, Clone)]
+pub enum LanguageCmd {
+    /// List the language dictionaries and whether each is ON.
+    List,
+    /// Turn a language (and the extra lists that extend it) ON.
+    Enable { code: String },
+    /// Turn a language (and the extra lists that extend it) OFF; other languages are unaffected.
     Disable { code: String },
 }
 
@@ -554,8 +570,9 @@ fn execute_inner(
         Commands::UpdateStatus => {
             let st = service.update_state();
             let packs = service.language_packs();
+            let aux = service.auxiliary_packs();
             emit(
-                &serde_json::json!({"state": st, "mounted": packs}),
+                &serde_json::json!({"state": st, "mounted": packs, "auxiliary": aux}),
                 json_mode,
                 || {
                     let mut out = format!(
@@ -616,9 +633,9 @@ fn execute_inner(
                         )));
                     }
                     let mut cfg = service.config.read().clone();
-                    cfg.optional_packs.retain(|c| c != code);
-                    if on {
-                        cfg.optional_packs.push(code.clone());
+                    cfg.disabled_optional_packs.retain(|c| c != code);
+                    if !on {
+                        cfg.disabled_optional_packs.push(code.clone());
                     }
                     service.apply_config(cfg)?;
                 }
@@ -647,6 +664,47 @@ fn execute_inner(
                     }
                 },
             );
+            Ok(0)
+        }
+        Commands::Languages { action } => {
+            if let LanguageCmd::Enable { code } | LanguageCmd::Disable { code } = &action {
+                let on = matches!(action, LanguageCmd::Enable { .. });
+                if !service.available_languages().contains(code) {
+                    return Err(ServiceError::InvalidInput(format!(
+                        "unknown language '{}' (see: AutoCorrect languages list)",
+                        code.chars().take(32).collect::<String>()
+                    )));
+                }
+                let mut cfg = service.config.read().clone();
+                cfg.disabled_languages.retain(|c| c != code);
+                if !on {
+                    cfg.disabled_languages.push(code.clone());
+                }
+                service.apply_config(cfg)?;
+            }
+            let off = service.config.read().disabled_languages.clone();
+            let langs: Vec<_> = service
+                .available_languages()
+                .into_iter()
+                .map(|c| serde_json::json!({"code": c, "enabled": !off.contains(&c)}))
+                .collect();
+            emit(&serde_json::json!({"languages": langs}), json_mode, || {
+                langs
+                    .iter()
+                    .map(|l| {
+                        format!(
+                            "{} [{}]",
+                            l["code"].as_str().unwrap_or("?"),
+                            if l["enabled"].as_bool().unwrap_or(false) {
+                                "ON"
+                            } else {
+                                "off"
+                            }
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            });
             Ok(0)
         }
         Commands::Learning { state, threshold } => {

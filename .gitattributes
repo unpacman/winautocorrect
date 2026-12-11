@@ -1,0 +1,8 @@
+# Keep bytes identical on every OS: signed fixtures and packs must never be line-ending converted
+# (a Windows autocrlf checkout broke the Ed25519 fixture test on a real Windows runner).
+* text=auto eol=lf
+*.acpack binary
+*.b64 -text
+*.sig -text
+crates/ac-update/tests/fixtures/** -text
+datasets_optional/en-US-msp/raw/** -text

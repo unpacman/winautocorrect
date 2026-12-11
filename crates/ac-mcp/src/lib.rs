@@ -138,6 +138,9 @@ impl OneShotMcpServer {
                             if !peer.ip().is_loopback() {
                                 continue;
                             }
+                            // Windows: accepted sockets inherit the listener's non-blocking mode (Unix does not),
+                            // which made read_line fail instantly and drop the client. Force blocking I/O.
+                            let _ = stream.set_nonblocking(false);
                             let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
                             let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
 

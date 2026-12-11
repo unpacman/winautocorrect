@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic generator for the curated Hinglish (Romanized Hindi) lexicon.
 
-Original work (MIT OR Apache-2.0). Output: datasets/hi-Latn/ingest/variants_curated.tsv
+Original work (MIT). Output: datasets/hi-Latn/ingest/variants_curated.tsv
     canonical <TAB> frequency <TAB> variant,variant,...
 Principles:
   * Latin script only. Devanagari is out of scope by design.

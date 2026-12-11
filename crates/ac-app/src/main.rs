@@ -50,6 +50,7 @@ fn main() -> ExitCode {
 
     match args.command {
         Some(Commands::Settings { section }) => {
+            let section_name = section.clone();
             let section = match section.as_deref() {
                 None => None,
                 Some(name) => match ac_gui::model::SettingsSection::from_cli_name(name) {
@@ -61,14 +62,51 @@ fn main() -> ExitCode {
                     }
                 },
             };
-            let code =
-                match ac_gui::run_settings_window_at(std::sync::Arc::clone(&service), section) {
-                    Ok(()) => ExitCode::SUCCESS,
-                    Err(e) => {
-                        eprintln!("GUI error: {}", e);
+            let code = match ac_gui::run_settings_window_at(
+                std::sync::Arc::clone(&service),
+                section,
+            ) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("GUI error: {e}");
+                    // OpenGL unavailable (Remote Desktop, some VMs, old drivers): retry once in a
+                    // child process with the Direct3D renderer, which falls back to the WARP CPU
+                    // rasteriser. A window cannot be re-created inside this process.
+                    let retried_ok = std::env::var("AC_GUI_RENDERER").is_err() && {
+                        let mut cmd = std::process::Command::new(
+                            std::env::current_exe().unwrap_or_else(|_| "AutoCorrect".into()),
+                        );
+                        cmd.env("AC_GUI_RENDERER", "wgpu")
+                            .arg("--portable-root")
+                            .arg(&service.paths.root)
+                            .arg("settings");
+                        if let Some(s) = &section_name {
+                            cmd.args(["--section", s]);
+                        }
+                        #[cfg(windows)]
+                        {
+                            use std::os::windows::process::CommandExt;
+                            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+                        }
+                        cmd.status().map(|st| st.success()).unwrap_or(false)
+                    };
+                    if retried_ok {
+                        ExitCode::SUCCESS
+                    } else {
+                        #[cfg(windows)]
+                        background::show_error_blocking(
+                            "WinAutoCorrect - Settings could not open",
+                            &format!(
+                                "{e}\n\nNeither OpenGL nor the fallback renderer could start, so the \
+                                 Settings window is unavailable. Autocorrect itself keeps running. You can \
+                                 manage it from a terminal: AutoCorrect status, AutoCorrect toggle off, \
+                                 AutoCorrect --help."
+                            ),
+                        );
                         ExitCode::from(1)
                     }
-                };
+                }
+            };
             service.shutdown();
             code
         }
