@@ -196,6 +196,9 @@ pub fn run(service: Arc<AppService>) -> u8 {
         let _ = spawn_settings(&root, None);
         return 0;
     }
+    // The test-mode build (feature test-mode, used only with tools/typing-sim on its own branch) must
+    // never repoint the "start with Windows" entry at itself.
+    #[cfg(not(feature = "test-mode"))]
     if let Ok(exe) = std::env::current_exe() {
         let registrar = Win32StartupRegistrar;
         let _ = service.check_and_repair_startup(&registrar, &exe);
@@ -523,6 +526,9 @@ fn left_click_code(a: ac_storage::TrayLeftClickAction) -> u8 {
 /// Creates or removes the per-user Run entry when it disagrees with the setting.
 /// `registered` caches the last known registry state (`None` = not checked yet).
 fn sync_startup_registration(wanted: bool, registered: &mut Option<bool>) {
+    if cfg!(feature = "test-mode") {
+        return; // test-mode build: never touch the "start with Windows" entry
+    }
     let Ok(exe) = std::env::current_exe() else {
         return;
     };

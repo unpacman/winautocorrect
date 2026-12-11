@@ -28,12 +28,42 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build (ci-inject test seam; never shipped)
         run: cargo build --release -p ac-app --features ci-inject
+      - name: Build typing tester + test-mode engine (typing-sim branch only)
+        shell: pwsh
+        run: |
+          # Test-mode engine first, kept aside, then the ci-inject build again for the other steps
+          # (only the ac-app crate itself recompiles between the two).
+          cargo build --release -p ac-app --features test-mode
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force target-testmode | Out-Null
+          Copy-Item target/release/AutoCorrect.exe target-testmode/AutoCorrect.exe -Force
+          cargo build --release -p ac-app --features ci-inject
+          if ($LASTEXITCODE) { exit 1 }
+          Push-Location tools/typing-sim
+          $env:RUSTFLAGS = '-C target-feature=+crt-static'
+          cargo test --release
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --release
+          if ($LASTEXITCODE) { exit 1 }
+          Pop-Location
       - name: Display info
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Windows.Forms
           [System.Windows.Forms.Screen]::AllScreens | ForEach-Object { "$($_.DeviceName) $($_.Bounds)" }
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\work" | Out-Null
+      - name: Typing tester live test (random human-like typing into Notepad)
+        if: always()
+        shell: pwsh
+        run: ./scripts/ci/typing_sim_test.ps1 -Sim tools/typing-sim/target/release/typing-sim.exe -Exe target-testmode/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: typing-sim-bundle
+          path: |
+            tools/typing-sim/target/release/typing-sim.exe
+            target-testmode/AutoCorrect.exe
+            ${{ runner.temp }}/work/typing_sim
       - name: GUI screenshots
         shell: pwsh
         continue-on-error: true

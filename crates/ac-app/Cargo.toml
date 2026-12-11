@@ -26,6 +26,9 @@ parking_lot.workspace = true
 
 [features]
 ci-inject = ["ac-os/ci-inject"]
+# AutoCorrect-TestMode.exe for tools/typing-sim (its own branch only, never merged into main):
+# accepts the typing tester's marked keys and never touches the "start with Windows" entry.
+test-mode = ["ci-inject"]
 
 [build-dependencies]
 embed-resource = "3.0.12"
