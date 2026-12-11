@@ -23,7 +23,7 @@ Copy-Item $Dicts (Join-Path $root 'Dictionaries') -Recurse
 $app = Join-Path $root 'AutoCorrect.exe'
 $sid = (Get-Process -Id $PID).SessionId
 $pipeShort = "WinAutoCorrect.AHK.$sid"
-$Results = [ordered]@{ pipe = "\\.\pipe\$pipeShort"; elevated = ((whoami /groups) -match 'S-1-16-12288').Count -gt 0   # High Mandatory Level }
+$Results = [ordered]@{ pipe = "\\.\pipe\$pipeShort"; elevated = ((whoami /groups) -match 'S-1-16-12288').Count -gt 0 }   # elevated = token has the High Mandatory Level
 
 function Rec([string]$name, $pass, $detail = '') { $Results[$name] = [ordered]@{ pass = [bool]$pass; detail = "$detail" }; Write-Host ("{0,-48} {1}  {2}" -f $name, ($(if ($pass) { 'PASS' } else { 'FAIL' })), $detail) }
 function Info([string]$name, $value) { $Results[$name] = $value; Write-Host ("{0,-48} {1}" -f $name, ($value | ConvertTo-Json -Compress -Depth 4)) }
