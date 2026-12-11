@@ -608,8 +608,8 @@ impl<'a> Builder<'a> {
                 } else {
                     self.type_str(" ");
                 }
-                if self.rng.chance(0.07) {
-                    self.pause(300.0, 1500.0); // thinking
+                if self.rng.chance(0.05) {
+                    self.pause(300.0, 1200.0); // thinking
                 } else if self.rng.chance(0.01) {
                     self.pause(2500.0, 6000.0); // distracted
                 }
@@ -627,7 +627,7 @@ impl<'a> Builder<'a> {
             self.type_str(" ");
             self.type_str(e);
         }
-        self.pause(400.0, 2000.0);
+        self.pause(300.0, 1500.0);
     }
 
     fn newline(&mut self, s: &str) {
@@ -702,7 +702,7 @@ pub fn plan(s: &Settings) -> Plan {
         } else {
             "\n\n\n"
         });
-        b.pause(1500.0, 4000.0);
+        b.pause(1000.0, 3000.0);
     }
     Plan {
         planned_ms: b.t,

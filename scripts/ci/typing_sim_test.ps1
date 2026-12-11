@@ -100,7 +100,14 @@ $r = Run-Sim 'D_esc' @('--minutes', '2', '--seed', '104') { param($np) Start-Sle
 Check 'D_esc_stops_early_and_files_match' ($r.details.stop_reason -eq 'esc' -and $r.details.typing_ms -lt 30000 -and $r.actual -ceq $r.intended -and $r.intended.Length -gt 10) (Brief $r)
 
 # E: switching to another window stops it at once (no typing into the wrong window)
-$r = Run-Sim 'E_focus' @('--minutes', '2', '--seed', '105') { param($np) Start-Sleep -Seconds 10; Start-Process charmap.exe; Start-Sleep -Seconds 4 }
+$r = Run-Sim 'E_focus' @('--minutes', '2', '--seed', '105') {
+  param($np)
+  Start-Sleep -Seconds 10
+  $cm = Start-Process charmap.exe -PassThru
+  for ($i = 0; $i -lt 20 -and $cm.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 300; $cm.Refresh() }
+  Focus $cm.MainWindowHandle   # like the user clicking into another window
+  Start-Sleep -Seconds 4
+}
 Get-Process charmap -ErrorAction SilentlyContinue | Stop-Process -Force
 Check 'E_focus_change_stops_and_files_match' ($r.details.stop_reason -eq 'focus_changed' -and $r.details.typing_ms -lt 30000 -and $r.actual -ceq $r.intended) (Brief $r)
 
