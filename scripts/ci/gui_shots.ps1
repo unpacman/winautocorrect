@@ -48,7 +48,7 @@ foreach ($s in $sections) {
   $bmp.Save((Join-Path $shots "$s.png")); $w = $vs.Width; $ht = $vs.Height
   $pr = Get-Process -Id $p.Id
   $report += "$s : ok ${w}x${ht} ws=$([math]::Round($pr.WorkingSet64/1MB,1))MB"
-  Stop-Process -Id $p.Id -Force
+  Get-Process AutoCorrect -ErrorAction SilentlyContinue | Stop-Process -Force   # also the fallback-renderer child
 }
 $report | Set-Content (Join-Path $Work 'gui_report.txt')
 $report

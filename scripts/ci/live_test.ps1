@@ -81,7 +81,9 @@ function WithTarget([string]$kind, [scriptblock]$body) {
   return [IO.File]::ReadAllText($out)
 }
 
-# --- start engine
+# --- start engine (first make sure no leftover GUI/fallback-renderer child skews the measurements)
+Get-Process AutoCorrect -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 1
 Start-Process $app -ArgumentList @('--portable-root', $root) | Out-Null
 Start-Sleep -Seconds 6
 $proc = Get-Process AutoCorrect -ErrorAction SilentlyContinue | Select-Object -First 1
