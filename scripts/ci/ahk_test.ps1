@@ -23,10 +23,10 @@ Copy-Item $Dicts (Join-Path $root 'Dictionaries') -Recurse
 $app = Join-Path $root 'AutoCorrect.exe'
 $sid = (Get-Process -Id $PID).SessionId
 $pipeShort = "WinAutoCorrect.AHK.$sid"
-$R = [ordered]@{ pipe = "\\.\pipe\$pipeShort"; elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) }
+$Results = [ordered]@{ pipe = "\\.\pipe\$pipeShort"; elevated = ((whoami /groups) -match 'S-1-16-12288').Count -gt 0   # High Mandatory Level }
 
-function Rec([string]$name, $pass, $detail = '') { $R[$name] = [ordered]@{ pass = [bool]$pass; detail = "$detail" }; Write-Host ("{0,-48} {1}  {2}" -f $name, ($(if ($pass) { 'PASS' } else { 'FAIL' })), $detail) }
-function Info([string]$name, $value) { $R[$name] = $value; Write-Host ("{0,-48} {1}" -f $name, ($value | ConvertTo-Json -Compress -Depth 4)) }
+function Rec([string]$name, $pass, $detail = '') { $Results[$name] = [ordered]@{ pass = [bool]$pass; detail = "$detail" }; Write-Host ("{0,-48} {1}  {2}" -f $name, ($(if ($pass) { 'PASS' } else { 'FAIL' })), $detail) }
+function Info([string]$name, $value) { $Results[$name] = $value; Write-Host ("{0,-48} {1}" -f $name, ($value | ConvertTo-Json -Compress -Depth 4)) }
 function PipeExists { [bool]([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -like "*\$pipeShort" }) }
 # NB: not named 'Cli': PowerShell's alias cli (Clear-Item) takes precedence over a function of that name.
 function Wac { $o = & $app --portable-root $root @args 2>&1 | Out-String; [pscustomobject]@{ Code = $LASTEXITCODE; Out = $o.Trim() } }
@@ -94,7 +94,7 @@ Start-Process $app -ArgumentList @('--portable-root', $root) | Out-Null
 Start-Sleep -Seconds 6
 $main = Main
 Rec 'engine_running' ([bool]$main) ''
-if (-not $main) { $R | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $W 'ahk_results.json'); throw 'engine did not start' }
+if (-not $main) { $Results | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $W 'ahk_results.json'); throw 'engine did not start' }
 Rec 'off_no_pipe' (-not (PipeExists)) ''
 $off = Snap $main
 Info 'res_off' $off
@@ -145,10 +145,12 @@ $before = @(Get-Process AutoCorrect -ErrorAction SilentlyContinue).Count
 $r = Wac remote settings languages
 $opened = WaitFor { @(Get-Process AutoCorrect -ErrorAction SilentlyContinue).Count -gt $before } 8000
 Rec 'on_remote_settings_opens_window' ($r.Code -eq 0 -and $opened) "exit=$($r.Code) $($r.Out)"
-Start-Sleep -Seconds 2
+Start-Sleep -Seconds 4   # Settings may restart itself once with the fallback renderer (no OpenGL 2 on the runner)
+$afterFirst = @(Get-Process AutoCorrect -ErrorAction SilentlyContinue).Count
 $r2 = Wac remote settings
-Start-Sleep -Seconds 2
-Rec 'on_remote_settings_single_window' (@(Get-Process AutoCorrect -ErrorAction SilentlyContinue).Count -eq ($before + 1)) "count=$(@(Get-Process AutoCorrect).Count) before=$before"
+Start-Sleep -Seconds 3
+$afterSecond = @(Get-Process AutoCorrect -ErrorAction SilentlyContinue).Count
+Rec 'on_remote_settings_single_window' ($r2.Code -eq 0 -and $afterSecond -eq $afterFirst) "processes: before=$before after first=$afterFirst after second=$afterSecond"
 $r = Wac remote settings no-such-section
 Rec 'on_remote_settings_bad_section_exit2' ($r.Code -eq 2) $r.Out
 Get-Process AutoCorrect -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $main.Id } | Stop-Process -Force
@@ -169,7 +171,7 @@ try {
   Rec 'sec_silent_client_times_out' ($r.Code -eq 0 -and $t.ElapsedMilliseconds -lt 5000) "served after $($t.ElapsedMilliseconds)ms exit=$($r.Code)"
 } catch { Rec 'sec_silent_client_times_out' $false "$_" } finally { $silent.Dispose() }
 # a non-elevated (medium integrity) process against the elevated app must be refused
-if ($R.elevated) {
+if ($Results.elevated) {
   $probeOut = Join-Path $W 'medium_probe.txt'
   Remove-Item $probeOut -ErrorAction SilentlyContinue
   $probe = Join-Path $W 'medium_probe.ps1'
@@ -247,7 +249,7 @@ $null = Wac ahk off
 Rec 'final_off_pipe_gone' (WaitFor { -not (PipeExists) } 5000) ''
 if ($main) { Stop-Process -Id $main.Id -Force }
 
-$R.all_pass = -not ($R.GetEnumerator() | Where-Object { $_.Value -is [System.Collections.IDictionary] -and $_.Value.Contains('pass') -and -not $_.Value.pass })
-$R | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $W 'ahk_results.json')
-Write-Host "ALL PASS: $($R.all_pass)"
-if (-not $R.all_pass) { exit 1 }
+$Results.all_pass = -not ($Results.GetEnumerator() | Where-Object { $_.Value -is [System.Collections.IDictionary] -and $_.Value.Contains('pass') -and -not $_.Value.pass })
+$Results | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $W 'ahk_results.json')
+Write-Host "ALL PASS: $($Results.all_pass)"
+if (-not $Results.all_pass) { exit 1 }

@@ -480,6 +480,17 @@ fn reconcile_ahk(
     }
 }
 
+/// Executable name of the app that has the keyboard focus right now. (An AHK hotkey keeps the
+/// user's app in the foreground, unlike the tray menu, which records it before opening.)
+fn focused_app() -> Option<String> {
+    use ac_os::traits::WindowFocusProvider;
+    Win32FocusProvider::new()
+        .active_window_verified()
+        .ok()
+        .map(|w| w.process_name)
+        .filter(|n| !n.is_empty())
+}
+
 /// Executes one AHK request. Returns the reply and whether the app should exit.
 fn handle_remote(
     req: ac_ahk::Request,
@@ -509,7 +520,7 @@ fn handle_remote(
             .with("protocol", ac_ahk::PROTOCOL_VERSION),
         R::Status => {
             let st = service.status();
-            let app = last_foreground_app();
+            let app = focused_app();
             let paused = app
                 .as_deref()
                 .map(|a| service.compat.is_app_paused(a))
@@ -532,14 +543,14 @@ fn handle_remote(
                 Response::err(code::FAILED, "worker not running")
             }
         }
-        R::PauseApp => match last_foreground_app() {
+        R::PauseApp => match focused_app() {
             Some(app) => {
                 let paused = service.compat.toggle_pause_app(&app);
                 Response::ok()
                     .with("app_paused", u8::from(paused))
                     .with("app", &app)
             }
-            None => Response::err(code::FAILED, "no foreground app seen yet"),
+            None => Response::err(code::FAILED, "no foreground app"),
         },
         R::Settings(section) => {
             if let Some(s) = section.as_deref() {
