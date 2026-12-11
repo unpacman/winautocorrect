@@ -10,6 +10,17 @@ param([string]$Exe, [string]$Dicts, [string]$Work, [string]$Ahk)
 $ErrorActionPreference = 'Continue'
 Add-Type -TypeDefinition @"
 using System; using System.Runtime.InteropServices;
+public static class AThr {
+  [DllImport("kernel32.dll", SetLastError=true)] public static extern IntPtr OpenThread(uint access, bool inherit, uint tid);
+  [DllImport("kernel32.dll")] public static extern int GetThreadDescription(IntPtr h, out IntPtr desc);
+  [DllImport("kernel32.dll")] public static extern IntPtr LocalFree(IntPtr p);
+  [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+  public static string Name(uint tid) {
+    IntPtr h = OpenThread(0x0800, false, tid); if (h == IntPtr.Zero) return null;
+    try { IntPtr d; if (GetThreadDescription(h, out d) < 0) return null; string s = Marshal.PtrToStringUni(d); LocalFree(d); return s; }
+    finally { CloseHandle(h); }
+  }
+}
 public static class AKb { [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte sc, uint fl, UIntPtr ex);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); }
 "@
@@ -27,6 +38,9 @@ $Results = [ordered]@{ pipe = "\\.\pipe\$pipeShort"; elevated = ((whoami /groups
 
 function Rec([string]$name, $pass, $detail = '') { $Results[$name] = [ordered]@{ pass = [bool]$pass; detail = "$detail" }; Write-Host ("{0,-48} {1}  {2}" -f $name, ($(if ($pass) { 'PASS' } else { 'FAIL' })), $detail) }
 function Info([string]$name, $value) { $Results[$name] = $value; Write-Host ("{0,-48} {1}" -f $name, ($value | ConvertTo-Json -Compress -Depth 4)) }
+# Threads of the app named ac-ahk-pipe (Rust names its threads with SetThreadDescription).
+function PipeThreads($p) { @((Get-Process -Id $p.Id).Threads | Where-Object { [AThr]::Name([uint32]$_.Id) -eq 'ac-ahk-pipe' }).Count }
+function ThreadNames($p) { (@((Get-Process -Id $p.Id).Threads | ForEach-Object { [AThr]::Name([uint32]$_.Id) }) | Where-Object { $_ }) -join ',' }
 function PipeExists { [bool]([System.IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -like "*\$pipeShort" }) }
 # NB: not named 'Cli': PowerShell's alias cli (Clear-Item) takes precedence over a function of that name.
 function Wac { $o = & $app --portable-root $root @args 2>&1 | Out-String; [pscustomobject]@{ Code = $LASTEXITCODE; Out = $o.Trim() } }
@@ -98,6 +112,8 @@ if (-not $main) { $Results | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $W
 Rec 'off_no_pipe' (-not (PipeExists)) ''
 $off = Snap $main
 Info 'res_off' $off
+Info 'thread_names_off' (ThreadNames $main)
+Rec 'off_no_pipe_thread' ((PipeThreads $main) -eq 0) ''
 $t = [Diagnostics.Stopwatch]::StartNew(); $r = Wac remote ping; $t.Stop()
 Rec 'off_remote_ping_exit7' ($r.Code -eq 7) "exit=$($r.Code) $($t.ElapsedMilliseconds)ms out=$($r.Out)"
 RunAhk 'off'
@@ -112,16 +128,20 @@ $r = Wac remote ping
 Rec 'on_remote_ping' ($r.Code -eq 0 -and $r.Out -like 'OK app=WinAutoCorrect*') "exit=$($r.Code) $($r.Out)"
 $on = Snap $main
 Info 'res_on' $on
-Rec 'res_on_threads_plus_at_most_1' (($on.threads - $off.threads) -le 1) "off=$($off.threads) on=$($on.threads)"
+Info 'thread_names_on' (ThreadNames $main)
+Rec 'on_exactly_one_pipe_thread' ((PipeThreads $main) -eq 1) ''
+Info 'res_thread_totals_note' "total thread counts include Windows thread-pool threads that come and go; the named-thread checks are the precise ones"
 Rec 'res_on_idle_cpu_small' ($on.idle_cpu_ms -le ($off.idle_cpu_ms + 50)) "off=$($off.idle_cpu_ms)ms on=$($on.idle_cpu_ms)ms per 10 s"
 Rec 'res_on_ram_delta_under_2mb' (($on.private_mb - $off.private_mb) -lt 2) "off=$($off.private_mb)MB on=$($on.private_mb)MB"
 # pipe security descriptor
 try {
   $acl = Get-Acl -Path "\\.\pipe\$pipeShort" -ErrorAction Stop
-  $sddl = $acl.Sddl
   $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-  Rec 'sec_acl_current_user_only' (($sddl -match [regex]::Escape($me)) -and ($sddl -notmatch '\(A;[^)]*;;;(WD|AN|NU|BU|AU|IU)\)')) $sddl
+  $who = @($acl.Access | ForEach-Object { "$($_.AccessControlType):" + $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value })
+  Rec 'sec_acl_current_user_only' (($who.Count -eq 1) -and ($who[0] -eq "Allow:$me")) "$($acl.Sddl) | entries: $($who -join ' ') | me: $me"
 } catch { Rec 'sec_acl_current_user_only' $false "Get-Acl failed: $_" }
+$st = Wac ahk status --json
+Info 'ahk_status_json' $st.Out
 
 RunAhk 'on'
 
@@ -177,12 +197,14 @@ if ($Results.elevated) {
   $probe = Join-Path $W 'medium_probe.ps1'
   @"
 `$c = New-Object System.IO.Pipes.NamedPipeClientStream('.', '$pipeShort', [System.IO.Pipes.PipeDirection]::InOut)
-try { `$c.Connect(3000); 'CONNECTED' | Set-Content '$probeOut' } catch [System.UnauthorizedAccessException] { 'DENIED' | Set-Content '$probeOut' } catch { ('OTHER ' + `$_.Exception.GetType().Name + ' ' + `$_) | Set-Content '$probeOut' } finally { `$c.Dispose() }
+`$il = ((whoami /groups) | Select-String 'Mandatory Label') -join ' '
+try { `$c.Connect(3000); ('CONNECTED ' + `$il) | Set-Content '$probeOut' } catch [System.UnauthorizedAccessException] { ('DENIED ' + `$il) | Set-Content '$probeOut' } catch { ('OTHER ' + `$_.Exception.GetType().Name + ' ' + `$_) | Set-Content '$probeOut' } finally { `$c.Dispose() }
 "@ | Set-Content $probe
   & runas.exe /trustlevel:0x20000 "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$probe`"" 2>&1 | Out-Null
   $got = if (WaitFor { Test-Path $probeOut } 15000) { (Get-Content $probeOut -Raw).Trim() } else { '<probe did not run>' }
   if ($got -eq '<probe did not run>') { Info 'sec_medium_il_client_denied' "NOT TESTED: runas /trustlevel did not start the probe" }
-  else { Rec 'sec_medium_il_client_denied' ($got -eq 'DENIED') $got }
+  elseif ($got -notmatch 'Medium Mandatory') { Info 'sec_medium_il_client_denied' "NOT TESTED: the probe did not run at Medium integrity: $got" }
+  else { Rec 'sec_medium_il_client_denied' ($got -like 'DENIED*') $got }
 } else { Info 'sec_medium_il_client_denied' 'NOT TESTED: runner not elevated' }
 
 # leak / stability check: 1000 raw round trips
@@ -208,7 +230,8 @@ Rec 'cli_ahk_off' ($r.Code -eq 0) $r.Out
 Rec 'off_again_pipe_gone' (WaitFor { -not (PipeExists) } 5000) ''
 $after = Snap $main
 Info 'res_after_off' $after
-Rec 'res_after_off_threads_back' ($after.threads -le $off.threads) "baseline=$($off.threads) now=$($after.threads)"
+Info 'thread_names_after_off' (ThreadNames $main)
+Rec 'off_again_no_pipe_thread' ((PipeThreads $main) -eq 0) ''
 Rec 'off_again_remote_exit7' ((Wac remote ping).Code -eq 7) ''
 for ($i = 0; $i -lt 10; $i++) { $null = Wac ahk on; Start-Sleep -Milliseconds 150; $null = Wac ahk off; Start-Sleep -Milliseconds 150 }
 $null = Wac ahk on

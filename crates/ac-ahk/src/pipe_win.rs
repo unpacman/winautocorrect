@@ -583,6 +583,90 @@ mod tests {
         srv.stop();
     }
 
+    /// Reads back the security descriptor Windows actually applied to a live pipe (DACL and
+    /// integrity label), through a client handle opened with READ_CONTROL only.
+    #[test]
+    fn applied_descriptor_matches_policy() {
+        use windows_sys::Win32::Security::Authorization::{
+            ConvertSecurityDescriptorToStringSecurityDescriptorW, GetSecurityInfo, SE_KERNEL_OBJECT,
+        };
+        use windows_sys::Win32::Security::{DACL_SECURITY_INFORMATION, LABEL_SECURITY_INFORMATION};
+        use windows_sys::Win32::Storage::FileSystem::{CreateFileW, OPEN_EXISTING, READ_CONTROL};
+        let name = unique("sd");
+        let srv = echo_server(&name, Arc::new(AtomicUsize::new(0)));
+        let w = wide(&name);
+        // SAFETY: valid name; handle closed below.
+        let h = unsafe {
+            CreateFileW(
+                w.as_ptr(),
+                READ_CONTROL,
+                0,
+                ptr::null(),
+                OPEN_EXISTING,
+                0,
+                ptr::null_mut(),
+            )
+        };
+        assert_ne!(h, INVALID_HANDLE_VALUE, "{}", io::Error::last_os_error());
+        let mut sd: PSECURITY_DESCRIPTOR = ptr::null_mut();
+        let info = DACL_SECURITY_INFORMATION | LABEL_SECURITY_INFORMATION;
+        // SAFETY: valid handle and out pointers; `sd` freed with LocalFree.
+        let rc = unsafe {
+            GetSecurityInfo(
+                h,
+                SE_KERNEL_OBJECT,
+                info,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                &mut sd,
+            )
+        };
+        assert_eq!(rc, 0, "GetSecurityInfo");
+        let mut text: *mut u16 = ptr::null_mut();
+        // SAFETY: valid descriptor; output freed with LocalFree.
+        let ok = unsafe {
+            ConvertSecurityDescriptorToStringSecurityDescriptorW(
+                sd,
+                SDDL_REVISION_1,
+                info,
+                &mut text,
+                ptr::null_mut(),
+            )
+        };
+        assert_ne!(ok, 0);
+        let mut n = 0;
+        // SAFETY: NUL-terminated string from the API.
+        while unsafe { *text.add(n) } != 0 {
+            n += 1;
+        }
+        let applied = String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, n) });
+        unsafe {
+            LocalFree(text.cast());
+            LocalFree(sd);
+            CloseHandle(h);
+        }
+        println!(
+            "applied pipe descriptor: {applied} (elevated: {})",
+            is_elevated()
+        );
+        let dacl = applied.split("S:").next().unwrap();
+        assert_eq!(
+            dacl.matches("(A;").count(),
+            1,
+            "exactly one allow entry: {applied}"
+        );
+        assert!(!dacl.contains(";;;WD)") && !dacl.contains(";;;AN)") && !dacl.contains(";;;NU)"));
+        if is_elevated() {
+            assert!(
+                applied.contains("S:") && applied.contains(";;;HI)"),
+                "elevated app must label its pipe High: {applied}"
+            );
+        }
+        srv.stop();
+    }
+
     #[test]
     fn sddl_grants_only_the_current_user() {
         let s = pipe_sddl().unwrap();

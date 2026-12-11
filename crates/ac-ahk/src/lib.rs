@@ -71,6 +71,19 @@ pub fn own_pipe_name() -> Option<String> {
     }
 }
 
+/// Whether this process runs elevated (administrator). The pipe of an elevated app accepts
+/// elevated clients only.
+pub fn process_elevated() -> bool {
+    #[cfg(windows)]
+    {
+        is_elevated()
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
 /// Sends one request to the running instance and returns its reply.
 pub fn send(request: &Request, timeout_ms: u32) -> Result<Response, ClientError> {
     #[cfg(windows)]

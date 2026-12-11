@@ -480,15 +480,11 @@ fn reconcile_ahk(
     }
 }
 
-/// Executable name of the app that has the keyboard focus right now. (An AHK hotkey keeps the
-/// user's app in the foreground, unlike the tray menu, which records it before opening.)
+/// Executable name of the app in the foreground right now. (An AHK hotkey keeps the user's app
+/// in the foreground, unlike the tray menu, which records it before opening.) Deliberately not
+/// the full focus probe: that starts UI Automation/COM threads on the calling thread for good.
 fn focused_app() -> Option<String> {
-    use ac_os::traits::WindowFocusProvider;
-    Win32FocusProvider::new()
-        .active_window_verified()
-        .ok()
-        .map(|w| w.process_name)
-        .filter(|n| !n.is_empty())
+    ac_os::windows_impl::foreground_process_name().filter(|n| !n.is_empty())
 }
 
 /// Executes one AHK request. Returns the reply and whether the app should exit.
