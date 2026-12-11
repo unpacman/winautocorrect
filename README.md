@@ -16,7 +16,7 @@ Lightweight, portable, **offline-first** system-wide autocorrect for Windows 10/
 
 ## Quick start
 1. Unzip anywhere (portable). Keep `Dictionaries/` next to `AutoCorrect.exe`.
-2. Double-click `AutoCorrect.exe`: a tray icon appears and autocorrect is active. Right-click it for options.
+2. Double-click `AutoCorrect.exe`: its icon (blue tile, white "A", green tick) appears in the notification area (it may be under the `^` arrow) and autocorrect is active. Right-click it for options; it stays there until you choose *Exit WinAutoCorrect*.
 3. `AutoCorrect settings` opens the settings window; `AutoCorrect --help` lists every command.
 
 ## What you get

@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use crossbeam_channel::{select, Receiver};
 
-use crate::pipeline::{InputPipeline, PipelineEventOutcome};
+use crate::pipeline::{InputPipeline, ManualUndoSource, PipelineEventOutcome};
 use crate::traits::{ClipboardGuard, TextInjector, WindowFocusProvider};
 
 /// Interval of the idle callback while no input arrives.
@@ -18,8 +18,10 @@ pub const IDLE_TICK: Duration = Duration::from_millis(250);
 /// Commands accepted by the worker besides keystrokes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorkerCommand {
-    /// Undo the most recent automatic correction (tray menu / hotkey).
-    UndoLast,
+    /// Undo the most recent automatic correction (tray menu / shortcut / AutoHotkey).
+    UndoLast(ManualUndoSource),
+    /// Replace the word with suggestion number N (0-based) from the popup.
+    AcceptSuggestion(u8),
     /// Stop the loop and return.
     Stop,
 }
@@ -51,13 +53,28 @@ pub fn run_pipeline_worker<F, I, C>(
                 }
                 Err(_) => return,
             },
-            recv(commands) -> cmd => match cmd {
-                Ok(WorkerCommand::UndoLast) => {
-                    if let Some(out) = pipeline.trigger_manual_undo() {
+            recv(commands) -> cmd => {
+                if matches!(cmd, Ok(WorkerCommand::UndoLast(_) | WorkerCommand::AcceptSuggestion(_))) {
+                    // Input that arrived before the command must be seen first, otherwise the
+                    // freshness checks below could not tell that the user kept typing.
+                    while let Ok(ev) = events.try_recv() {
+                        let out = pipeline.process_event(ev, clock_ms());
                         on_outcome(&out);
                     }
                 }
-                Ok(WorkerCommand::Stop) | Err(_) => return,
+                match cmd {
+                    Ok(WorkerCommand::UndoLast(src)) => {
+                        if let Some(out) = pipeline.trigger_manual_undo(src, clock_ms()) {
+                            on_outcome(&out);
+                        }
+                    }
+                    Ok(WorkerCommand::AcceptSuggestion(i)) => {
+                        if let Some(out) = pipeline.accept_suggestion(usize::from(i), clock_ms()) {
+                            on_outcome(&out);
+                        }
+                    }
+                    Ok(WorkerCommand::Stop) | Err(_) => return,
+                }
             },
             default(IDLE_TICK) => on_idle(),
         }
@@ -138,7 +155,9 @@ mod tests {
         assert!(wait(&corrected), "worker must auto-correct");
         assert_eq!(field.contents(), "the ");
 
-        cmd_tx.send(WorkerCommand::UndoLast).expect("send");
+        cmd_tx
+            .send(WorkerCommand::UndoLast(ManualUndoSource::Shortcut))
+            .expect("send");
         assert!(wait(&undone), "manual undo must run on the worker");
         assert_eq!(field.contents(), "teh ");
 

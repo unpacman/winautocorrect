@@ -146,7 +146,13 @@ impl StagedSettingsModel {
     pub fn reset_active_section(&mut self) {
         let def = AppConfig::default();
         match self.active_section {
-            SettingsSection::General => self.draft.general = def.general,
+            SettingsSection::General => {
+                // Resetting must not bring the first-run welcome prompt back.
+                let done = self.draft.general.first_run_prompt_completed;
+                self.draft.general = def.general;
+                self.draft.general.first_run_prompt_completed = done;
+            }
+            SettingsSection::LearningPersonalization => self.draft.learning = def.learning,
             SettingsSection::Autocorrection => {
                 self.draft.engine.enable_fuzzy_matching = def.engine.enable_fuzzy_matching;
                 self.draft.engine.high_confidence_threshold = def.engine.high_confidence_threshold;
@@ -165,6 +171,7 @@ impl StagedSettingsModel {
             SettingsSection::AiMcp => self.draft.mcp = def.mcp,
             SettingsSection::Diagnostics => self.draft.diagnostics = def.diagnostics,
             SettingsSection::Advanced => {
+                self.draft.resources = def.resources;
                 self.draft.replacement = def.replacement;
                 self.draft.backups = def.backups;
                 self.draft.integrations = def.integrations;

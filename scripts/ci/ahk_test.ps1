@@ -128,6 +128,13 @@ TypeCase 'on_typing_corrects' 'teh ' 'the '
 TypeCase 'on_valid_untouched' 'bus house ' 'bus house '
 TypeCase 'on_remote_disable_stops_corrections' 'teh ' 'teh ' { $null = Cli remote disable; Start-Sleep -Milliseconds 300 }
 TypeCase 'on_remote_enable_restores' 'teh ' 'the ' { $null = Cli remote enable; Start-Sleep -Milliseconds 300 }
+# the tray icon is always present while the program runs, whether autocorrect is on or off
+$r = Cli remote status
+Rec 'tray_icon_present_when_on' ($r.Out -match 'enabled=1' -and $r.Out -match 'tray_icon=1') $r.Out
+$null = Cli remote disable; Start-Sleep -Milliseconds 1200
+$r = Cli remote status
+Rec 'tray_icon_stays_when_off' ($r.Out -match 'enabled=0' -and $r.Out -match 'tray_icon=1') $r.Out
+$null = Cli remote enable; Start-Sleep -Milliseconds 300
 $got = InNotepad { TypeText 'teh '; Start-Sleep -Milliseconds 700; $null = Cli remote undo; Start-Sleep -Milliseconds 700 }
 Rec 'on_remote_undo_restores_original' ($got -ceq 'teh ') "got='$got'"
 $pa = $null
@@ -241,6 +248,8 @@ Start-Process $app -ArgumentList @('--portable-root', $root) | Out-Null
 Rec 'cold_start_with_ahk_on' (WaitFor { (Cli remote ping).Code -eq 0 } 10000) ''
 $main = Main
 TypeCase 'cold_start_typing_ok' 'teh ' 'the '
+$r = Cli remote status
+Rec 'cold_start_tray_icon' ($r.Out -match 'tray_icon=1') $r.Out
 $null = Cli ahk off
 Rec 'final_off_pipe_gone' (WaitFor { -not (PipeExists) } 5000) ''
 if ($main) { Stop-Process -Id $main.Id -Force }

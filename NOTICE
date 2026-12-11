@@ -11,6 +11,9 @@ notices (and, under Apache-2.0, this NOTICE file) with any copy or substantial
 portion you redistribute. Please also credit the original project
 ("Based on WinAutoCorrect, https://github.com/unpacman/winautocorrect").
 
+The program and tray icons (assets/icon/, drawn by scripts/make_icons.py) are
+original artwork of this project, under the same MIT OR Apache-2.0 terms.
+
 Bundled data and fonts are NOT all under the code licence. Each keeps its own
 terms; all of them allow free use, including commercial use. Full texts and
 details: the LICENSES/ folder and docs/DATA_SOURCES.md.

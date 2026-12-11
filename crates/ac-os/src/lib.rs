@@ -18,7 +18,8 @@ pub mod windows_runtime;
 
 pub use compat::{AppCategory, CompatDecision, CompatManager};
 pub use pipeline::{
-    InputPipeline, InputQueueProducer, PendingUndo, PipelineEventOutcome, DEFAULT_QUEUE_CAPACITY,
+    InputPipeline, InputQueueProducer, ManualUndoSource, PendingSuggestion, PendingUndo,
+    PipelineEventOutcome, DEFAULT_QUEUE_CAPACITY, MAX_SUGGESTIONS, SUGGESTION_LIFETIME_MS,
 };
 pub use replacement::{ReplacementCoordinator, ReplacementOutcome, ReplacementRequest};
 pub use traits::{
@@ -289,3 +290,6 @@ mod tests {
         assert_eq!(reg.inspect(p2).expect("disabled"), StartupStatus::Disabled);
     }
 }
+
+#[cfg(test)]
+mod manual_undo_and_suggestion_tests;

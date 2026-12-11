@@ -20,6 +20,17 @@ pub fn run_settings_window(service: Arc<AppService>) -> Result<(), String> {
     run_settings_window_at(service, None)
 }
 
+/// The WinAutoCorrect icon (64 px RGBA, from `scripts/make_icons.py`) for the window's title
+/// bar and taskbar button.
+fn app_icon() -> egui::IconData {
+    const RGBA: &[u8] = include_bytes!("../../../assets/icon/app_64.rgba");
+    egui::IconData {
+        rgba: RGBA.to_vec(),
+        width: 64,
+        height: 64,
+    }
+}
+
 /// Opens the settings window, optionally starting on a specific section.
 pub fn run_settings_window_at(
     service: Arc<AppService>,
@@ -31,7 +42,8 @@ pub fn run_settings_window_at(
             .with_inner_size([920.0, 620.0])
             .with_min_inner_size([640.0, 440.0])
             .with_clamp_size_to_monitor_size(true)
-            .with_resizable(true),
+            .with_resizable(true)
+            .with_icon(app_icon()),
         // Without this Windows cascades new windows from the top-left, so on 1024x768 / 1366x768
         // screens the right and bottom edges (Apply/Cancel buttons) could be off-screen.
         centered: true,
@@ -123,6 +135,43 @@ struct AutoCorrectGuiApp {
     confirm_restore: Option<String>,
     update_job: std::sync::Arc<std::sync::Mutex<Option<String>>>,
     updating: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    new_excluded_exe: String,
+    new_override_exe: String,
+    new_override_mode: ac_storage::AppCompatMode,
+}
+
+fn compat_mode_label(m: ac_storage::AppCompatMode) -> &'static str {
+    match m {
+        ac_storage::AppCompatMode::Full => "Correct normally",
+        ac_storage::AppCompatMode::Conservative => "Only sure fixes (explicit rules)",
+        ac_storage::AppCompatMode::Disabled => "Off",
+    }
+}
+
+const COMPAT_MODES: [ac_storage::AppCompatMode; 3] = [
+    ac_storage::AppCompatMode::Full,
+    ac_storage::AppCompatMode::Conservative,
+    ac_storage::AppCompatMode::Disabled,
+];
+
+/// Turns `C:\Apps\Notepad.EXE` or `notepad` into `notepad.exe`.
+pub fn normalize_exe_input(raw: &str) -> Option<String> {
+    let name = raw.trim().trim_matches('"');
+    let name = name
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(name)
+        .trim()
+        .to_ascii_lowercase();
+    if name.is_empty() {
+        return None;
+    }
+    let name = if name.contains('.') {
+        name
+    } else {
+        format!("{name}.exe")
+    };
+    ac_storage::is_valid_exe_name(&name).then_some(name)
 }
 
 /// Visual affordance fixes found in the real-window screenshots: text boxes were white on a white
@@ -157,6 +206,9 @@ impl AutoCorrectGuiApp {
             confirm_restore: None,
             update_job: Default::default(),
             updating: Default::default(),
+            new_excluded_exe: String::new(),
+            new_override_exe: String::new(),
+            new_override_mode: ac_storage::AppCompatMode::Conservative,
         }
     }
 }
@@ -173,6 +225,16 @@ impl eframe::App for AutoCorrectGuiApp {
         };
         ui.ctx()
             .all_styles_mut(|st| st.interaction.tooltip_delay = tooltip_delay);
+        // Appearance previews live from the staged values (Cancel reverts them).
+        ctx.set_theme(match self.model.draft.appearance.theme {
+            ac_storage::ThemeMode::System => egui::ThemePreference::System,
+            ac_storage::ThemeMode::Light => egui::ThemePreference::Light,
+            ac_storage::ThemeMode::Dark => egui::ThemePreference::Dark,
+        });
+        let zoom = self.model.draft.appearance.font_scale.clamp(0.75, 2.5);
+        if (ctx.zoom_factor() - zoom).abs() > 0.001 {
+            ctx.set_zoom_factor(zoom);
+        }
 
         // First-run opt-in Windows startup prompt (never enabled silently)
         if self.model.first_run_prompt_visible {
@@ -253,7 +315,9 @@ impl eframe::App for AutoCorrectGuiApp {
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let apply_btn = ui
-                        .add_enabled(self.model.has_unsaved_changes(), egui::Button::new("Apply"));
+                        .add_enabled(self.model.has_unsaved_changes(), egui::Button::new("Apply"))
+                        .on_hover_text("Check and save all changed settings. They take effect without a restart.")
+                        .on_disabled_hover_text("Nothing to apply: no setting was changed.");
                     if apply_btn.clicked() {
                         let _ = self.model.apply(&self.service);
                     }
@@ -262,6 +326,7 @@ impl eframe::App for AutoCorrectGuiApp {
                             self.model.has_unsaved_changes(),
                             egui::Button::new("Cancel"),
                         )
+                        .on_hover_text("Throw away the changes you have not applied yet.")
                         .clicked()
                     {
                         self.model.cancel();
@@ -291,7 +356,31 @@ impl eframe::App for AutoCorrectGuiApp {
             egui::ScrollArea::vertical().show(ui, |ui| match self.model.active_section {
                 SettingsSection::General => {
                     ui.checkbox(&mut self.model.draft.general.enabled, "Enable system-wide autocorrection").on_hover_text("Master switch. When off, the app corrects nothing anywhere.");
-                    ui.checkbox(&mut self.model.draft.general.portable_mode, "Strict portable mode (keep all data next to executable)").on_hover_text("Keep every file next to the executable; nothing is written anywhere else.");
+                    ui.label("Portable: every setting, dictionary and backup is stored next to AutoCorrect.exe. Nothing is written to AppData, and the registry is touched only for the optional start-with-Windows entry.");
+                    ui.small(format!("Folder: {}", self.service.paths.root.display()));
+                    ui.separator();
+                    ui.horizontal(|ui| {
+                        ui.label("Left-click on the tray icon:");
+                        let cur = self.model.draft.general.tray_left_click;
+                        let label = |a: ac_storage::TrayLeftClickAction| match a {
+                            ac_storage::TrayLeftClickAction::OpenSettings => "Open Settings",
+                            ac_storage::TrayLeftClickAction::ToggleEnabled => "Turn autocorrect on/off",
+                            ac_storage::TrayLeftClickAction::OpenLaboratory => "Open the Correction Lab",
+                        };
+                        egui::ComboBox::from_id_salt("tray_left_click")
+                            .selected_text(label(cur))
+                            .show_ui(ui, |ui| {
+                                for a in [
+                                    ac_storage::TrayLeftClickAction::OpenSettings,
+                                    ac_storage::TrayLeftClickAction::ToggleEnabled,
+                                    ac_storage::TrayLeftClickAction::OpenLaboratory,
+                                ] {
+                                    ui.selectable_value(&mut self.model.draft.general.tray_left_click, a, label(a)).on_hover_text("What one left click on the tray icon does. Right-click always opens the menu.");
+                                }
+                            })
+                            .response
+                            .on_hover_text("What one left click on the tray icon does. Right-click always opens the menu.");
+                    });
                 }
                 SettingsSection::Autocorrection => {
                     ui.label("Correction aggressiveness (applies when you press Apply):");
@@ -628,6 +717,8 @@ impl eframe::App for AutoCorrectGuiApp {
                         let can_apply = self.transfer.preview.is_some();
                         if ui
                             .add_enabled(can_apply, egui::Button::new("Apply Import"))
+                            .on_hover_text("Add the previewed items to your settings and dictionary. A backup is taken first.")
+                            .on_disabled_hover_text("Run Preview Import first.")
                             .clicked()
                         {
                             let unsaved = self.model.has_unsaved_changes();
@@ -657,12 +748,103 @@ impl eframe::App for AutoCorrectGuiApp {
                         "Enable unobtrusive suggestions popup (OFF by default)",
                     )
                     .on_hover_text("Shows moderate-confidence candidates near the caret when reliable caret geometry is available. Silent autocorrect stays the default.");
+                    ui.add_space(4.0);
+                    ui.label("When a word looks wrong but the fix is not certain, a small box appears under the text cursor with up to three choices. Press Ctrl+1, Ctrl+2 or Ctrl+3 to use one, or just keep typing to ignore it. Backspace right after picking one restores what you typed.");
+                    ui.small("The box only appears in programs that tell Windows where the text cursor is (Notepad, WordPad, most classic programs). In some browsers and modern apps it cannot be placed, so nothing is shown there and your text is left alone. It disappears after 8 seconds. Ctrl+1..3 are only taken while the box is visible.");
                 }
                 SettingsSection::AppExclusions => {
                     ui.label("Password managers and secure password controls are ALWAYS excluded and cannot be overridden.");
                     ui.checkbox(&mut self.model.draft.compatibility.disable_in_ides, "Disable in code editors & IDEs (recommended)").on_hover_text("Recommended: autocorrect inside IDEs/code editors can corrupt code.");
                     ui.checkbox(&mut self.model.draft.compatibility.disable_in_terminals, "Disable in terminals & shells (recommended)").on_hover_text("Recommended: shells and terminals treat typed text as commands.");
                     ui.checkbox(&mut self.model.draft.compatibility.disable_in_fullscreen_games, "Disable in fullscreen games (recommended)").on_hover_text("Recommended: avoids interfering with games and anti-cheat.");
+                    ui.horizontal(|ui| {
+                        ui.label("Remote Desktop and virtual machines:");
+                        let cur = self.model.draft.compatibility.rdp_vm_mode;
+                        egui::ComboBox::from_id_salt("rdp_vm_mode")
+                            .selected_text(compat_mode_label(cur))
+                            .show_ui(ui, |ui| {
+                                for m in COMPAT_MODES {
+                                    ui.selectable_value(&mut self.model.draft.compatibility.rdp_vm_mode, m, compat_mode_label(m)).on_hover_text("How autocorrect behaves inside Remote Desktop / VM windows.");
+                                }
+                            })
+                            .response
+                            .on_hover_text("Typing into a remote or virtual machine travels through another computer's keyboard handling, so corrections there are risky. Off is the default.");
+                    });
+                    ui.small("Tip: the tray menu's \"Pause / resume in current app\" (or its shortcut) turns autocorrect off in one program until you resume it or restart the app.");
+                    ui.separator();
+                    ui.heading("Programs where autocorrect is always off");
+                    ui.horizontal(|ui| {
+                        ui.add(egui::TextEdit::singleline(&mut self.new_excluded_exe).hint_text("e.g. notepad.exe").desired_width(220.0)).on_hover_text("The program's file name, as shown in Task Manager > Details. A full path or a name without .exe also works.");
+                        if ui.button("Add").on_hover_text("Never autocorrect in this program (takes effect after Apply).").clicked() {
+                            match normalize_exe_input(&self.new_excluded_exe) {
+                                Some(exe) => {
+                                    let list = &mut self.model.draft.compatibility.excluded_exes;
+                                    if !list.contains(&exe) {
+                                        list.push(exe);
+                                        list.sort();
+                                    }
+                                    self.new_excluded_exe.clear();
+                                    self.model.error_banner = None;
+                                }
+                                None => self.model.error_banner = Some("Enter a program file name such as notepad.exe.".into()),
+                            }
+                        }
+                    });
+                    let mut remove_excl: Option<usize> = None;
+                    for (i, exe) in self.model.draft.compatibility.excluded_exes.iter().enumerate() {
+                        ui.horizontal(|ui| {
+                            ui.label(exe);
+                            if ui.small_button("Remove").on_hover_text("Allow autocorrect in this program again (after Apply).").clicked() {
+                                remove_excl = Some(i);
+                            }
+                        });
+                    }
+                    if let Some(i) = remove_excl {
+                        self.model.draft.compatibility.excluded_exes.remove(i);
+                    }
+                    if self.model.draft.compatibility.excluded_exes.is_empty() {
+                        ui.small("None yet.");
+                    }
+                    ui.separator();
+                    ui.heading("Per-program settings");
+                    ui.small("Overrides the defaults above for one program, e.g. allow autocorrect in one code editor, or only explicit-rule fixes in a chat app.");
+                    ui.horizontal(|ui| {
+                        ui.add(egui::TextEdit::singleline(&mut self.new_override_exe).hint_text("e.g. code.exe").desired_width(180.0)).on_hover_text("The program's file name, as shown in Task Manager > Details.");
+                        egui::ComboBox::from_id_salt("new_override_mode")
+                            .selected_text(compat_mode_label(self.new_override_mode))
+                            .show_ui(ui, |ui| {
+                                for m in COMPAT_MODES {
+                                    ui.selectable_value(&mut self.new_override_mode, m, compat_mode_label(m)).on_hover_text("Behaviour for this program.");
+                                }
+                            })
+                            .response
+                            .on_hover_text("Correct normally, only sure fixes from explicit rules, or off.");
+                        if ui.button("Add").on_hover_text("Add or replace the setting for this program (takes effect after Apply).").clicked() {
+                            match normalize_exe_input(&self.new_override_exe) {
+                                Some(exe) => {
+                                    self.model.draft.compatibility.exe_overrides.insert(exe, self.new_override_mode);
+                                    self.new_override_exe.clear();
+                                    self.model.error_banner = None;
+                                }
+                                None => self.model.error_banner = Some("Enter a program file name such as code.exe.".into()),
+                            }
+                        }
+                    });
+                    let mut keys: Vec<String> = self.model.draft.compatibility.exe_overrides.keys().cloned().collect();
+                    keys.sort();
+                    let mut remove_ovr: Option<String> = None;
+                    for exe in keys {
+                        let mode = self.model.draft.compatibility.exe_overrides[&exe];
+                        ui.horizontal(|ui| {
+                            ui.label(format!("{exe}: {}", compat_mode_label(mode)));
+                            if ui.small_button("Remove").on_hover_text("Go back to the default behaviour for this program (after Apply).").clicked() {
+                                remove_ovr = Some(exe.clone());
+                            }
+                        });
+                    }
+                    if let Some(exe) = remove_ovr {
+                        self.model.draft.compatibility.exe_overrides.remove(&exe);
+                    }
                 }
                 SettingsSection::AiMcp => {
                     ui.heading("Connect an AI agent (recommended way)");
@@ -805,9 +987,73 @@ impl eframe::App for AutoCorrectGuiApp {
                     ui.separator();
                     ui.label(format!("Corrections applied: {} | undone: {} | words learned: {}", st.corrections_applied, st.corrections_undone, st.words_learned));
                 }
-                _ => {
-                    ui.label("Privacy Guarantee: 100% offline-first, zero telemetry, zero keylogging, zero default network activity.");
-                    ui.small("V1.x extension seams are prepared for vocabulary learning, multi-language packs, and smart punctuation.");
+                SettingsSection::Shortcuts => {
+                    ui.label("Keyboard shortcuts that work in every program while WinAutoCorrect runs. Changes take effect a second after Apply.");
+                    ui.small("Write them like Ctrl+Alt+Shift+A or Win+F9. Leave a box empty to switch that shortcut off. Each needs Ctrl, Alt or Win; Ctrl+Alt+letter alone is not allowed because it is AltGr on many keyboards.");
+                    ui.add_space(4.0);
+                    let sc = &mut self.model.draft.shortcuts;
+                    egui::Grid::new("shortcuts_grid").num_columns(3).spacing([12.0, 6.0]).show(ui, |ui| {
+                        for (label, tip, field) in [
+                            ("Turn autocorrect on/off", "Switches autocorrect on or off everywhere.", &mut sc.toggle_enabled),
+                            ("Pause / resume in this program", "Turns autocorrect off (or back on) in the program you are typing in.", &mut sc.pause_current_app),
+                            ("Undo the last correction", "Puts back what you typed before the last correction. Works only if you have not typed or clicked since.", &mut sc.undo_last_correction),
+                            ("Open Settings", "Opens this window.", &mut sc.open_settings),
+                        ] {
+                            ui.label(label);
+                            ui.add(egui::TextEdit::singleline(field).desired_width(180.0)).on_hover_text(tip);
+                            match ac_storage::shortcuts::parse_hotkey(field) {
+                                Ok(Some(_)) => ui.colored_label(egui::Color32::from_rgb(16, 130, 80), "OK"),
+                                Ok(None) => ui.small("off"),
+                                Err(e) => ui.colored_label(egui::Color32::RED, e),
+                            };
+                            ui.end_row();
+                        }
+                    });
+                    if let Err(e) = ac_storage::shortcuts::validate_hotkeys([
+                        ("toggle_enabled", sc.toggle_enabled.as_str()),
+                        ("pause_current_app", sc.pause_current_app.as_str()),
+                        ("undo_last_correction", sc.undo_last_correction.as_str()),
+                        ("open_settings", sc.open_settings.as_str()),
+                    ]) {
+                        ui.colored_label(egui::Color32::RED, e);
+                    }
+                    ui.add_space(6.0);
+                    ui.small("Ctrl+1, Ctrl+2 and Ctrl+3 pick a suggestion while the suggestions box is visible (only then). If another program already uses one of these shortcuts, Windows gives it to that program: the tray menu's \"Diagnostics status\" lists any shortcut that could not be taken.");
+                }
+                SettingsSection::Appearance => {
+                    ui.horizontal(|ui| {
+                        ui.label("Theme:");
+                        for (m, label, tip) in [
+                            (ac_storage::ThemeMode::System, "Follow Windows", "Use the Windows light/dark setting."),
+                            (ac_storage::ThemeMode::Light, "Light", "Always light."),
+                            (ac_storage::ThemeMode::Dark, "Dark", "Always dark."),
+                        ] {
+                            ui.radio_value(&mut self.model.draft.appearance.theme, m, label).on_hover_text(tip);
+                        }
+                    });
+                    ui.add(egui::Slider::new(&mut self.model.draft.appearance.font_scale, 0.75..=2.5).step_by(0.05).text("Text and control size")).on_hover_text("Makes everything in this window bigger or smaller (preview now; kept after Apply). 1.0 is normal.");
+                    ui.checkbox(&mut self.model.draft.appearance.show_tooltips, "Show help when hovering over a setting").on_hover_text("Turn off if the hover help gets in the way.");
+                    ui.small("You see the change immediately; press Apply to keep it or Cancel to go back.");
+                }
+                SettingsSection::About => {
+                    ui.heading(format!("WinAutoCorrect {}", env!("CARGO_PKG_VERSION")));
+                    ui.label("Portable, offline autocorrect for English and Romanized Hindi (Hinglish) on Windows.");
+                    ui.label("Privacy: works fully offline. No telemetry; nothing you type is stored or sent anywhere. The only network use is a dictionary update that you start yourself or switch on.");
+                    ui.separator();
+                    ui.label("Licence: MIT OR Apache-2.0 (your choice). Free to use, change and share, also commercially, as long as the copyright and licence notices stay with it.");
+                    ui.small("Details: LICENSE-MIT, LICENSE-APACHE, NOTICE and the LICENSES folder next to AutoCorrect.exe.");
+                    ui.separator();
+                    ui.label("Dictionaries and their data licences:");
+                    egui::Grid::new("about_packs").num_columns(2).striped(true).show(ui, |ui| {
+                        for p in self.service.list_packs() {
+                            ui.label(&p.display_name);
+                            ui.small(&p.license);
+                            ui.end_row();
+                        }
+                    });
+                    ui.separator();
+                    ui.small(format!("Program folder: {}", self.service.paths.root.display()));
+                    ui.small("Guides: docs\\QuickStart.md and docs\\UserGuide.md. Command line help: AutoCorrect --help.");
                 }
             });
         });
@@ -827,7 +1073,9 @@ mod tooltip_coverage {
         "ui.add(egui::Slider",
         "ui.add(\n                        egui::Slider",
         "ui.add(egui::TextEdit",
-        "ui.add_enabled(",
+        ".add_enabled(",
+        "ui.radio_value(",
+        "ui.selectable_value(",
     ];
     /// Navigation/section selectors are self-explanatory labels, not settings.
     const EXEMPT: &[&str] = &["ui.selectable_label(selected, sec.label())"];
@@ -885,5 +1133,33 @@ mod tooltip_coverage {
             "widgets without tooltips:\n{}",
             missing.join("\n")
         );
+    }
+}
+
+#[cfg(test)]
+mod exe_input_tests {
+    use super::normalize_exe_input;
+
+    #[test]
+    fn program_names_are_normalised() {
+        assert_eq!(
+            normalize_exe_input("Notepad.EXE").as_deref(),
+            Some("notepad.exe")
+        );
+        assert_eq!(
+            normalize_exe_input("  notepad ").as_deref(),
+            Some("notepad.exe")
+        );
+        assert_eq!(
+            normalize_exe_input(r#""C:\Program Files\App\Code.exe""#).as_deref(),
+            Some("code.exe")
+        );
+        assert_eq!(
+            normalize_exe_input("/usr/bin/x.exe").as_deref(),
+            Some("x.exe")
+        );
+        for bad in ["", "   ", "a*b.exe", "what?.exe", "C:\\"] {
+            assert_eq!(normalize_exe_input(bad), None, "{bad}");
+        }
     }
 }

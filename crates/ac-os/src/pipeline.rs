@@ -29,6 +29,43 @@ pub const DEFAULT_QUEUE_CAPACITY: usize = 256;
 const MAX_WORD_BUFFER_CHARS: usize = 64;
 /// Maximum elapsed time (ms) after an auto-correction during which Backspace acts as Undo.
 pub const MAX_UNDO_WINDOW_MS: u64 = 5_000;
+/// How long the last correction stays undoable from the tray menu / undo shortcut.
+pub const MAX_MANUAL_UNDO_WINDOW_MS: u64 = 60_000;
+/// How long a suggestion offered in the popup can be picked.
+pub const SUGGESTION_LIFETIME_MS: u64 = 8_000;
+/// At most this many candidates are offered (picked with Ctrl+1..Ctrl+3).
+pub const MAX_SUGGESTIONS: usize = 3;
+/// A tray-menu undo involves exactly two mouse presses (open the menu, click the item).
+/// More presses mean the caret may have moved, so the undo is refused.
+const MAX_MOUSE_PRESSES_FOR_TRAY_UNDO: u32 = 2;
+
+/// Where a manual undo request came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ManualUndoSource {
+    /// Global shortcut or AutoHotkey command: valid only if NOTHING was typed or clicked since.
+    Shortcut,
+    /// Tray menu: the two mouse presses needed to use the menu are tolerated, typing is not.
+    TrayMenu,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ManualUndo {
+    undo: PendingUndo,
+    /// Input sequence id right after the correction was typed.
+    seq_id: u64,
+    mouse_presses: u32,
+}
+
+/// A moderate-confidence suggestion currently shown in the popup.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingSuggestion {
+    pub window_id: u64,
+    pub original_word: String,
+    pub candidates: Vec<String>,
+    pub trailing_delimiter: Option<char>,
+    seq_id: u64,
+    created_at_ms: u64,
+}
 
 /// State of the most recent automatic correction, eligible for immediate Backspace undo.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,6 +130,12 @@ pub enum PipelineEventOutcome {
     SkippedDisabledOrCompat(String),
     NoChange(CorrectionDecision),
     Suggested(CorrectionDecision),
+    /// The user picked a candidate from the suggestions popup.
+    SuggestionAccepted {
+        original: String,
+        replacement: String,
+        delimiter: Option<char>,
+    },
     AutoCorrected {
         original: String,
         replacement: String,
@@ -130,6 +173,10 @@ where
     at_sentence_start: bool,
     previous_word: Option<String>,
     pending_undo: Option<PendingUndo>,
+    /// Last correction, for the undo shortcut / tray menu (survives mouse presses only).
+    manual_undo: Option<ManualUndo>,
+    /// Suggestion currently offered in the popup (cleared by the next input event).
+    pending_suggestion: Option<PendingSuggestion>,
     /// One-shot suppression to guarantee Backspace undo never triggers a re-correction loop.
     suppressed_word_once: Option<String>,
     last_processed_seq: u64,
@@ -185,6 +232,8 @@ where
             at_sentence_start: true,
             previous_word: None,
             pending_undo: None,
+            manual_undo: None,
+            pending_suggestion: None,
             suppressed_word_once: None,
             last_processed_seq: 0,
         };
@@ -200,9 +249,35 @@ where
         self.pending_undo.as_ref()
     }
 
-    /// Manually triggers undo of the last automatic correction (e.g., from tray menu or hotkey).
-    pub fn trigger_manual_undo(&mut self) -> Option<PipelineEventOutcome> {
-        let undo = self.pending_undo.take()?;
+    /// Manually triggers undo of the last automatic correction (undo shortcut, AutoHotkey,
+    /// tray menu). The caller must process queued events first (the worker does); any event
+    /// still unprocessed changes the sequence id and makes this refuse. Refused when anything was typed since the correction
+    /// (or, for the tray menu, when the mouse was pressed more than the menu needs), when it is
+    /// older than [`MAX_MANUAL_UNDO_WINDOW_MS`], or when another window has focus.
+    pub fn trigger_manual_undo(
+        &mut self,
+        source: ManualUndoSource,
+        now_ms: u64,
+    ) -> Option<PipelineEventOutcome> {
+        let mu = self.manual_undo.take()?;
+        let fresh = now_ms.saturating_sub(mu.undo.applied_at_ms) <= MAX_MANUAL_UNDO_WINDOW_MS;
+        let untouched = match source {
+            ManualUndoSource::Shortcut => {
+                mu.mouse_presses == 0 && self.seq_counter.load(Ordering::Acquire) == mu.seq_id
+            }
+            ManualUndoSource::TrayMenu => {
+                mu.mouse_presses <= MAX_MOUSE_PRESSES_FOR_TRAY_UNDO
+                    && self.seq_counter.load(Ordering::Acquire)
+                        == mu.seq_id + u64::from(mu.mouse_presses)
+            }
+        };
+        if !fresh || !untouched {
+            return Some(PipelineEventOutcome::ReplacementAborted(
+                "Nothing to undo: text was typed or clicked since the last correction.".into(),
+            ));
+        }
+        let undo = mu.undo;
+        self.pending_undo = None;
         match self.coordinator.apply_undo(
             undo.window_id,
             &undo.replacement_word,
@@ -222,6 +297,57 @@ where
         }
     }
 
+    /// The suggestion currently offered, if any.
+    pub fn pending_suggestion(&self) -> Option<&PendingSuggestion> {
+        self.pending_suggestion.as_ref()
+    }
+
+    /// Replaces the word that triggered the current suggestion with candidate `index`
+    /// (0-based). Only allowed while nothing at all was typed or clicked since the
+    /// suggestion appeared, within [`SUGGESTION_LIFETIME_MS`], in the same window.
+    /// Backspace right after an accepted suggestion restores what was typed.
+    pub fn accept_suggestion(&mut self, index: usize, now_ms: u64) -> Option<PipelineEventOutcome> {
+        let sug = self.pending_suggestion.take()?;
+        let chosen = sug.candidates.get(index)?.clone();
+        if self.seq_counter.load(Ordering::Acquire) != sug.seq_id
+            || now_ms.saturating_sub(sug.created_at_ms) > SUGGESTION_LIFETIME_MS
+        {
+            return Some(PipelineEventOutcome::ReplacementAborted(
+                "Suggestion expired: text was typed or clicked after it appeared.".into(),
+            ));
+        }
+        match self.coordinator.apply_undo(
+            sug.window_id,
+            &sug.original_word,
+            &chosen,
+            sug.trailing_delimiter,
+            0,
+        ) {
+            Ok(_) => {
+                let undo = PendingUndo {
+                    window_id: sug.window_id,
+                    original_word: sug.original_word.clone(),
+                    replacement_word: chosen.clone(),
+                    trailing_delimiter: sug.trailing_delimiter,
+                    applied_at_ms: now_ms,
+                };
+                self.pending_undo = Some(undo.clone());
+                self.manual_undo = Some(ManualUndo {
+                    undo,
+                    seq_id: sug.seq_id,
+                    mouse_presses: 0,
+                });
+                self.previous_word = Some(chosen.clone());
+                Some(PipelineEventOutcome::SuggestionAccepted {
+                    original: sug.original_word,
+                    replacement: chosen,
+                    delimiter: sug.trailing_delimiter,
+                })
+            }
+            Err(e) => Some(PipelineEventOutcome::ReplacementAborted(e.to_string())),
+        }
+    }
+
     /// Processes a single queued event deterministically.
     pub fn process_event(&mut self, ev: SequencedKeyEvent, now_ms: u64) -> PipelineEventOutcome {
         // Detect dropped events from bounded queue overflow -> safely reset word state
@@ -229,6 +355,15 @@ where
             self.reset_transient_state();
         }
         self.last_processed_seq = ev.seq_id;
+        // Any input ends a shown suggestion; typing ends manual undo, a mouse press is counted.
+        self.pending_suggestion = None;
+        if matches!(ev.kind, KeyEventKind::FocusOrMouseReset) {
+            if let Some(mu) = self.manual_undo.as_mut() {
+                mu.mouse_presses += 1;
+            }
+        } else {
+            self.manual_undo = None;
+        }
 
         if !self.enabled.load(Ordering::Acquire) {
             self.reset_transient_state();
@@ -364,6 +499,23 @@ where
                         PipelineEventOutcome::NoChange(decision)
                     }
                     DecisionKind::Suggest => {
+                        let candidates: Vec<String> = decision
+                            .candidates
+                            .iter()
+                            .map(|c| c.replacement.clone())
+                            .filter(|c| !c.is_empty() && *c != word)
+                            .take(MAX_SUGGESTIONS)
+                            .collect();
+                        if !candidates.is_empty() {
+                            self.pending_suggestion = Some(PendingSuggestion {
+                                window_id: win.window_id,
+                                original_word: word.clone(),
+                                candidates,
+                                trailing_delimiter: Some(delim),
+                                seq_id: ev.seq_id,
+                                created_at_ms: now_ms,
+                            });
+                        }
                         self.previous_word = Some(word);
                         PipelineEventOutcome::Suggested(decision)
                     }
@@ -384,13 +536,19 @@ where
                         match self.coordinator.apply(&req, &cfg.replacement) {
                             Ok(_) => {
                                 self.previous_word = Some(replacement.clone());
-                                self.pending_undo = Some(PendingUndo {
+                                let undo = PendingUndo {
                                     window_id: win.window_id,
                                     original_word: word.clone(),
                                     replacement_word: replacement.clone(),
                                     trailing_delimiter: Some(delim),
                                     applied_at_ms: now_ms,
+                                };
+                                self.manual_undo = Some(ManualUndo {
+                                    undo: undo.clone(),
+                                    seq_id: ev.seq_id,
+                                    mouse_presses: 0,
                                 });
+                                self.pending_undo = Some(undo);
                                 PipelineEventOutcome::AutoCorrected {
                                     original: word,
                                     replacement,
