@@ -473,17 +473,6 @@ impl CorrectionEngine {
             );
         }
 
-        // 2b. Stretched short words are expression, not typos (`hiii`, `tooo`, `plzzz`, `sooo`):
-        // a letter held for 3+ characters in a word that is tiny without it. (`bloood` is
-        // longer and still gets fixed.)
-        if is_stretched_short_word(&lower) {
-            return CorrectionDecision::no_change(
-                raw_token,
-                IgnoreReason::EmptyOrTooShort,
-                format!("'{}' is a stretched word, kept as typed.", token),
-            );
-        }
-
         // 3. Explicit rules: App-Specific -> User -> User-Accepted -> Homograph Guard -> Built-In -> External Packs
         if let Some(app_exe) = ctx.app_exe.as_deref() {
             if let Some(rule) = self.dictionary.lookup_app_rule(app_exe, token) {
@@ -585,6 +574,18 @@ impl CorrectionEngine {
                     MatchSource::BuiltInRule,
                 );
             }
+        }
+
+        // 3b. Stretched short words are expression, not typos (`hiii`, `tooo`, `plzzz`, `sooo`);
+        // explicit rules above still apply:
+        // a letter held for 3+ characters in a word that is tiny without it. (`bloood` is
+        // longer and still gets fixed.)
+        if is_stretched_short_word(&lower) {
+            return CorrectionDecision::no_change(
+                raw_token,
+                IgnoreReason::EmptyOrTooShort,
+                format!("'{}' is a stretched word, kept as typed.", token),
+            );
         }
 
         // 4. Optional language improvements (double-cap, contractions, diacritics, repeats, safe affixes)
@@ -1118,13 +1119,17 @@ fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool) -> bool {
         .starts_with("adjacent character transposition");
     let lead = |c: &Candidate, k: f32| top.frequency as f32 >= k * c.frequency.max(1) as f32;
     let non_slip = rivals.clone().filter(|c| !is_typing_slip(c)).count();
+    // Fast typists most often get the ORDER of letters wrong (the owner's own habit: `cancle`
+    // is cancel, not candle), so for an English target a swap only has to be the more common
+    // against a rival that needs some other slip.
     rivals.clone().filter(|c| is_typing_slip(c)).all(|c| {
+        let rival_is_swap = c.rationale.starts_with("adjacent character transposition");
         lead(
             c,
-            if !strict && top_is_swap {
-                SLIP_RIVAL_LEAD
-            } else {
-                ratio
+            match (strict, top_is_swap, rival_is_swap) {
+                (false, true, false) => 1.0,
+                (false, true, true) => SLIP_RIVAL_LEAD,
+                _ => ratio,
             },
         )
     }) && rivals.all(|c| {
