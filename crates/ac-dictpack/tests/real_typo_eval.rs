@@ -93,12 +93,21 @@ fn real_world_typo_accuracy_of_core_english_pack() {
         .unwrap_or_else(|_| root().join("Dictionaries/Optional/en-US-msp/en-US-msp.tsv"));
     let pairs = load(&path);
     assert!(pairs.len() > 500, "corpus too small: {}", pairs.len());
-    for (level, hinglish) in [
-        (Aggressiveness::Balanced, false),
-        (Aggressiveness::Aggressive, false),
-        (Aggressiveness::Balanced, true),
-        (Aggressiveness::Conservative, true),
-    ] {
+    // A debug build is ~10x slower and the full eval took 10-15 minutes there
+    // on the Windows CI runner. Debug runs measure the main level only; the
+    // release pack gate (`cargo test -p ac-dictpack --release`, run by CI on
+    // Linux and Windows) measures all four.
+    let levels: &[(Aggressiveness, bool)] = if cfg!(debug_assertions) {
+        &[(Aggressiveness::Balanced, false)]
+    } else {
+        &[
+            (Aggressiveness::Balanced, false),
+            (Aggressiveness::Aggressive, false),
+            (Aggressiveness::Balanced, true),
+            (Aggressiveness::Conservative, true),
+        ]
+    };
+    for &(level, hinglish) in levels {
         let (r, w, m) = run(level, hinglish, &pairs);
         let n = pairs.len() as f64;
         eprintln!(
