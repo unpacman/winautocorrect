@@ -43,9 +43,9 @@ jobs:
         run: ./scripts/ci/gui_shots.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
       - name: Live keyboard-hook test
         shell: pwsh
-        continue-on-error: true
         run: ./scripts/ci/live_test.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
       - name: Install AutoHotkey v2 (pinned, hash-checked; CI runner only)
+        if: always()
         shell: pwsh
         run: |
           $zip = "$env:RUNNER_TEMP\ahk.zip"
@@ -62,6 +62,7 @@ jobs:
             "$f validated"
           }
       - name: AutoHotkey integration test (off by default, live on/off, security, resources)
+        if: always()
         shell: pwsh
         run: ./scripts/ci/ahk_test.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work" -Ahk "$env:RUNNER_TEMP\ahk\AutoHotkey64.exe"
       - uses: actions/upload-artifact@v4
