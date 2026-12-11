@@ -225,6 +225,18 @@ impl eframe::App for AutoCorrectGuiApp {
         };
         ui.ctx()
             .all_styles_mut(|st| st.interaction.tooltip_delay = tooltip_delay);
+        // Drag and drop: a file dropped anywhere on the window opens Import / Export with its
+        // path filled in, ready for Preview Import (nothing is applied without the buttons).
+        if let Some(path) = ctx.input(|i| {
+            i.raw
+                .dropped_files
+                .iter()
+                .map(|f| f.path().to_path_buf())
+                .find(|p| !p.as_os_str().is_empty())
+        }) {
+            self.model.active_section = SettingsSection::ImportExport;
+            self.transfer.path = path.display().to_string();
+        }
         // Appearance previews live from the staged values (Cancel reverts them).
         ctx.set_theme(match self.model.draft.appearance.theme {
             ac_storage::ThemeMode::System => egui::ThemePreference::System,
@@ -682,7 +694,7 @@ impl eframe::App for AutoCorrectGuiApp {
                     });
                 }
                 SettingsSection::ImportExport => {
-                    ui.label("Export or import your settings and dictionary. Relative names are saved in the portable Exports folder.");
+                    ui.label("Export or import your settings and dictionary. Relative names are saved in the portable Exports folder. You can also drop an export file onto this window.");
                     ui.horizontal(|ui| {
                         ui.label("File:");
                         ui.add(
