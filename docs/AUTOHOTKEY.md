@@ -93,10 +93,17 @@ Any tool that can open a named pipe works, for example the command line: `AutoCo
   else keeps working. Opt-in diagnostics log `AHK_STARTED`, `AHK_STOPPED` and `AHK_START_FAILED`.
 * What a script *can* do is what you could do from the tray or the command line. Only run AutoHotkey scripts you trust.
 
-## Resource use (measured on GitHub's Windows runner; see the CI artifact `windows-live-evidence`, `ahk/ahk_results.json`)
+## Resource use (measured on GitHub's Windows Server runner, 2026-12-11, `scripts/ci/ahk_test.ps1`)
 
-With the switch on: one extra thread that sleeps in the kernel until a command arrives (no polling), one pipe handle and two
-event handles, a 64 KB thread stack. Exact numbers from the latest run are in the release notes of the pull request.
+| | Integration off (default) | Integration on, idle |
+|---|---|---|
+| Threads named by the app | main, ac-platform-host, ac-pipeline-worker | the same + `ac-ahk-pipe` |
+| Idle CPU over 10 s | 0 ms | 0 ms (the pipe thread sleeps in the kernel; no polling) |
+| Private memory | 2.68 MB | 3.04 MB |
+| Handles | 182 | about +3 (pipe, two events) |
+
+Round trip: 0.16 ms per `PING` from AutoHotkey (300 in a row); 1000 `STATUS` calls changed neither handles nor memory; 200
+concurrent calls from 4 clients were all answered. After switching it off, the `ac-ahk-pipe` thread and the pipe are gone.
 
 ## Limits
 
