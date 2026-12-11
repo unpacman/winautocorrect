@@ -474,6 +474,20 @@ impl WindowFocusProvider for Win32FocusProvider {
     }
 }
 
+/// Lower-case exe name of the foreground window's process. Cheap: no UI Automation and no COM,
+/// so it adds no threads to the caller (used by the optional AutoHotkey channel).
+pub fn foreground_process_name() -> Option<String> {
+    // SAFETY: `GetForegroundWindow` is safe from any thread; returns null if none.
+    let hwnd: HWND = unsafe { GetForegroundWindow() };
+    if hwnd.is_null() {
+        return None;
+    }
+    let mut pid: u32 = 0;
+    // SAFETY: `hwnd` is non-null; `pid` is a valid stack pointer.
+    unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+    query_process_exe_name(pid)
+}
+
 fn query_process_exe_name(pid: u32) -> Option<String> {
     if pid == 0 {
         return None;

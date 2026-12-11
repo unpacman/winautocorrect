@@ -1406,6 +1406,7 @@ fn run_ahk(
             "pipe": pipe,
             "running_instance_reachable": reachable,
             "protocol_version": ac_ahk::PROTOCOL_VERSION,
+            "this_process_elevated": ac_ahk::process_elevated(),
         }),
         json_mode,
         || {
