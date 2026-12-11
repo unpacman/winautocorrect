@@ -11,24 +11,33 @@ use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::ptr;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{unbounded, Receiver, RecvTimeoutError, Sender};
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
 use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows_sys::Win32::System::LibraryLoader::GetProcAddress;
 use windows_sys::Win32::System::Threading::CreateMutexW;
+use windows_sys::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_SYSTEM_AWARE;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    MessageBoxW, MB_ICONERROR, MB_ICONINFORMATION, MB_OK,
+    MessageBoxIndirectW, MessageBoxW, MB_ICONERROR, MB_OK, MB_USERICON, MSGBOXPARAMSW,
 };
 
 use ac_os::traits::{StartupRegistrar, TrayMenuAction};
 use ac_os::windows_impl::{
     tick_ms, Win32ClipboardGuard, Win32FocusProvider, Win32SendInputInjector, Win32StartupRegistrar,
 };
-use ac_os::windows_runtime::{hook_reinstall_count, last_foreground_app, PlatformHost, TrayState};
-use ac_os::{run_pipeline_worker, InputPipeline, WorkerCommand, DEFAULT_QUEUE_CAPACITY};
+use ac_os::windows_runtime::{
+    hide_suggestions, hook_reinstall_count, last_foreground_app, shortcut_problems,
+    show_suggestions, PlatformHost, TrayState,
+};
+use ac_os::{
+    run_pipeline_worker, InputPipeline, ManualUndoSource, WorkerCommand, DEFAULT_QUEUE_CAPACITY,
+    MAX_SUGGESTIONS,
+};
 use ac_service::AppService;
 
 const DETACHED_PROCESS: u32 = 0x0000_0008;
@@ -137,20 +146,50 @@ fn message_box(title: &str, body: String) {
     let t: Vec<u16> = title.encode_utf16().chain(std::iter::once(0)).collect();
     let b: Vec<u16> = body.encode_utf16().chain(std::iter::once(0)).collect();
     std::thread::spawn(move || {
-        // SAFETY: valid NUL-terminated strings that outlive the blocking call.
+        // SAFETY: all-zero is a valid MSGBOXPARAMSW; strings outlive the blocking call; the icon
+        // is the program icon embedded in this exe (resource id from the tray host).
         unsafe {
-            MessageBoxW(
-                ptr::null_mut(),
-                b.as_ptr(),
-                t.as_ptr(),
-                MB_OK | MB_ICONINFORMATION,
-            );
+            let mut p: MSGBOXPARAMSW = std::mem::zeroed();
+            p.cbSize = std::mem::size_of::<MSGBOXPARAMSW>() as u32;
+            p.hInstance = GetModuleHandleW(ptr::null());
+            p.lpszText = b.as_ptr();
+            p.lpszCaption = t.as_ptr();
+            p.dwStyle = MB_OK | MB_USERICON;
+            p.lpszIcon = ac_os::windows_runtime::app_icon_resource_id() as usize as *const u16;
+            MessageBoxIndirectW(&p);
         }
     });
 }
 
+/// Makes this (background) process system-DPI aware. Looked up at run time so the exe still
+/// starts on Windows builds older than 1607, where the function does not exist.
+fn set_system_dpi_aware() {
+    let user32: Vec<u16> = "user32.dll"
+        .encode_utf16()
+        .chain(std::iter::once(0))
+        .collect();
+    // SAFETY: user32 is always loaded in a GUI process; the looked-up symbol has the documented
+    // signature `BOOL SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT)`; called before this
+    // process creates any window.
+    unsafe {
+        let module = GetModuleHandleW(user32.as_ptr());
+        if module.is_null() {
+            return;
+        }
+        if let Some(f) = GetProcAddress(module, c"SetProcessDpiAwarenessContext".as_ptr().cast()) {
+            let f: unsafe extern "system" fn(
+                windows_sys::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT,
+            ) -> i32 = std::mem::transmute(f);
+            f(DPI_AWARENESS_CONTEXT_SYSTEM_AWARE);
+        }
+    }
+}
+
 /// Runs background mode until the user chooses Exit. Returns the process exit code.
 pub fn run(service: Arc<AppService>) -> u8 {
+    // Crisp tray icon, status box and suggestions popup on scaled displays (125 %, 150 %...).
+    // System-aware (not per-monitor) keeps caret and popup coordinates in one consistent space.
+    set_system_dpi_aware();
     let root = service.paths.root.clone();
     if !acquire_single_instance(&root) {
         // Already running: just bring up Settings so a second launch is useful.
@@ -173,16 +212,25 @@ pub fn run(service: Arc<AppService>) -> u8 {
         Arc::new(Win32ClipboardGuard),
     );
 
-    let (enabled0, startup0, ahk0) = {
+    let (enabled0, startup0, ahk0, suggest0, shortcuts0) = {
         let c = service.config.read();
         (
             c.general.enabled,
             c.startup.start_with_windows,
             c.integrations.ahk_enabled,
+            c.engine.suggestions_enabled,
+            c.shortcuts.clone(),
         )
     };
+    let left_click = Arc::new(std::sync::atomic::AtomicU8::new(left_click_code(
+        service.config.read().general.tray_left_click,
+    )));
     let enabled = Arc::new(AtomicBool::new(enabled0));
     let startup = Arc::new(AtomicBool::new(startup0));
+    let suggestions = Arc::new(AtomicBool::new(suggest0));
+    let shortcuts = Arc::new(parking_lot::Mutex::new(shortcuts0));
+    // Bumped whenever settings that the tray/shortcuts show change, so the host refreshes.
+    let host_generation = Arc::new(AtomicU64::new(0));
     // Optional AutoHotkey channel: only this flag exists while the setting is off.
     let ahk_wanted = Arc::new(AtomicBool::new(ahk0));
 
@@ -193,6 +241,10 @@ pub fn run(service: Arc<AppService>) -> u8 {
         TrayState {
             enabled: Arc::clone(&enabled),
             start_with_windows: Arc::clone(&startup),
+            suggestions_enabled: Arc::clone(&suggestions),
+            shortcuts: Arc::clone(&shortcuts),
+            left_click: Arc::clone(&left_click),
+            compat: Some(Arc::clone(&service.compat)),
         },
     ) {
         Ok(h) => h,
@@ -210,6 +262,10 @@ pub fn run(service: Arc<AppService>) -> u8 {
         let prod = producer.clone();
         let en = Arc::clone(&enabled);
         let su = Arc::clone(&startup);
+        let sg = Arc::clone(&suggestions);
+        let sc = Arc::clone(&shortcuts);
+        let gen = Arc::clone(&host_generation);
+        let lc = Arc::clone(&left_click);
         let ahk_w = Arc::clone(&ahk_wanted);
         std::thread::Builder::new()
             .name("ac-pipeline-worker".into())
@@ -228,6 +284,16 @@ pub fn run(service: Arc<AppService>) -> u8 {
                             en.store(c.general.enabled, Ordering::Release);
                             su.store(c.startup.start_with_windows, Ordering::Release);
                             ahk_w.store(c.integrations.ahk_enabled, Ordering::Release);
+                            sg.store(c.engine.suggestions_enabled, Ordering::Release);
+                            lc.store(
+                                left_click_code(c.general.tray_left_click),
+                                Ordering::Release,
+                            );
+                            let mut cur = sc.lock();
+                            if *cur != c.shortcuts {
+                                *cur = c.shortcuts.clone();
+                                gen.fetch_add(1, Ordering::AcqRel);
+                            }
                         }
                     },
                     {
@@ -236,7 +302,21 @@ pub fn run(service: Arc<AppService>) -> u8 {
                             #[cfg(feature = "ci-inject")]
                             ci_trace(&svc2.paths.root, o);
                             match o {
-                                ac_os::PipelineEventOutcome::AutoCorrected { .. } => {
+                                ac_os::PipelineEventOutcome::Suggested(d) => {
+                                    let words: Vec<String> = d
+                                        .candidates
+                                        .iter()
+                                        .map(|c| c.replacement.clone())
+                                        .filter(|c| !c.is_empty() && *c != d.original)
+                                        .take(MAX_SUGGESTIONS)
+                                        .collect();
+                                    show_suggestions(&words);
+                                }
+                                _ => hide_suggestions(),
+                            }
+                            match o {
+                                ac_os::PipelineEventOutcome::AutoCorrected { .. }
+                                | ac_os::PipelineEventOutcome::SuggestionAccepted { .. } => {
                                     svc2.record_correction_applied()
                                 }
                                 ac_os::PipelineEventOutcome::Undone {
@@ -262,7 +342,10 @@ pub fn run(service: Arc<AppService>) -> u8 {
     };
 
     let mut settings_child: Option<Child> = None;
-    let (mut drawn_enabled, mut drawn_startup) = (enabled0, startup0);
+    let mut drawn = (enabled0, startup0, suggest0, 0u64);
+    // The Run-key entry must follow the setting no matter where it was changed (Settings
+    // window, first-run prompt, CLI, import): those only write settings.json.
+    let mut registered_startup: Option<bool> = None;
     let mut ahk: Option<AhkChannel> = None;
     let mut ahk_retry_at = Instant::now();
     loop {
@@ -301,20 +384,24 @@ pub fn run(service: Arc<AppService>) -> u8 {
                 &producer,
                 &enabled,
                 &startup,
+                &suggestions,
                 &worker_tx,
                 &root,
                 &mut settings_child,
             ),
             Err(RecvTimeoutError::Timeout) => {}
         }
-        let (e, s) = (
+        let now = (
             enabled.load(Ordering::Acquire),
             startup.load(Ordering::Acquire),
+            suggestions.load(Ordering::Acquire),
+            host_generation.load(Ordering::Acquire),
         );
-        if (e, s) != (drawn_enabled, drawn_startup) {
-            (drawn_enabled, drawn_startup) = (e, s);
+        if now != drawn {
+            drawn = now;
             host.refresh();
         }
+        sync_startup_registration(now.1, &mut registered_startup);
     }
 
     // Full teardown: close the optional AHK pipe, stop accepting input, remove tray + hooks,
@@ -335,6 +422,7 @@ fn handle_action(
     producer: &ac_os::InputQueueProducer,
     enabled: &Arc<AtomicBool>,
     startup: &Arc<AtomicBool>,
+    suggestions: &Arc<AtomicBool>,
     worker_tx: &crossbeam_channel::Sender<WorkerCommand>,
     root: &Path,
     settings_child: &mut Option<Child>,
@@ -355,13 +443,30 @@ fn handle_action(
             }
         }
         TrayMenuAction::UndoLastCorrection => {
-            let _ = worker_tx.send(WorkerCommand::UndoLast);
+            let _ = worker_tx.send(WorkerCommand::UndoLast(ManualUndoSource::TrayMenu));
+        }
+        TrayMenuAction::UndoLastCorrectionShortcut => {
+            let _ = worker_tx.send(WorkerCommand::UndoLast(ManualUndoSource::Shortcut));
+        }
+        TrayMenuAction::AcceptSuggestion(i) => {
+            let _ = worker_tx.send(WorkerCommand::AcceptSuggestion(i));
+            hide_suggestions();
+        }
+        TrayMenuAction::ToggleSuggestions => {
+            let new = !suggestions.load(Ordering::Acquire);
+            if service.set_suggestions_enabled(new).is_ok() {
+                suggestions.store(new, Ordering::Release);
+                if !new {
+                    hide_suggestions();
+                }
+            }
         }
         TrayMenuAction::OpenSettings => open_settings(None, settings_child),
         TrayMenuAction::OpenLaboratory | TrayMenuAction::OpenDictionaryManager => {
             open_settings(Some("dictionary"), settings_child)
         }
         TrayMenuAction::ExportConfig => open_settings(Some("import-export"), settings_child),
+        TrayMenuAction::OpenAbout => open_settings(Some("about"), settings_child),
         TrayMenuAction::ToggleStartWithWindows => {
             let new = !startup.load(Ordering::Acquire);
             let Ok(exe) = std::env::current_exe() else {
@@ -386,19 +491,60 @@ fn handle_action(
             message_box(
                 "WinAutoCorrect status",
                 format!(
-                    "Autocorrect: {}\nDropped input events: {}\nHook re-installs: {}\nBuilt-in words/rules: {}/{}\nUser words/rules/exceptions: {}/{}/{}",
+                    "Autocorrect: {}\nSuggestions popup: {}\nDictionaries on: {}\nDictionaries off: {}\nYour words/rules/exceptions: {}/{}/{}\nShortcuts in use by another program: {}\nDropped input events: {}\nHook re-installs: {}",
                     if st.enabled { "ON" } else { "paused" },
-                    producer.dropped_count(),
-                    hook_reinstall_count(),
-                    st.built_in_vocab_count,
-                    st.built_in_rules_count,
+                    if st.suggestions_enabled { "on" } else { "off" },
+                    st.packs_on.join(", "),
+                    if st.packs_off.is_empty() { "none".to_string() } else { st.packs_off.join(", ") },
                     st.user_words_count,
                     st.user_rules_count,
                     st.user_exceptions_count,
+                    {
+                        let p = shortcut_problems();
+                        if p.is_empty() { "none".to_string() } else { p.join(", ") }
+                    },
+                    producer.dropped_count(),
+                    hook_reinstall_count(),
                 ),
             );
         }
-        TrayMenuAction::ToggleSuggestions | TrayMenuAction::Exit => {}
+        TrayMenuAction::Exit => {}
+    }
+}
+
+fn left_click_code(a: ac_storage::TrayLeftClickAction) -> u8 {
+    match a {
+        ac_storage::TrayLeftClickAction::OpenSettings => 0,
+        ac_storage::TrayLeftClickAction::ToggleEnabled => 1,
+        ac_storage::TrayLeftClickAction::OpenLaboratory => 2,
+    }
+}
+
+/// Creates or removes the per-user Run entry when it disagrees with the setting.
+/// `registered` caches the last known registry state (`None` = not checked yet).
+fn sync_startup_registration(wanted: bool, registered: &mut Option<bool>) {
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let registrar = Win32StartupRegistrar;
+    if registered.is_none() {
+        *registered = registrar.inspect(&exe).ok().map(|st| match st {
+            ac_os::traits::StartupStatus::Disabled => false,
+            ac_os::traits::StartupStatus::EnabledCurrentPath(_) => true,
+            // Entry left behind by a moved folder: repair it, or remove it if unwanted.
+            ac_os::traits::StartupStatus::EnabledStalePath { .. } => !wanted,
+        });
+    }
+    if *registered == Some(wanted) {
+        return;
+    }
+    let res = if wanted {
+        registrar.enable(&exe)
+    } else {
+        registrar.disable()
+    };
+    if res.is_ok() {
+        *registered = Some(wanted);
     }
 }
 
@@ -525,6 +671,10 @@ fn handle_remote(
                 .with("enabled", u8::from(enabled.load(Ordering::Acquire)))
                 .with("suggestions", u8::from(st.suggestions_enabled))
                 .with("app_paused", u8::from(paused))
+                .with(
+                    "tray_icon",
+                    u8::from(ac_os::windows_runtime::tray_icon_shown()),
+                )
                 .with("packs_on", st.packs_on.len())
                 .with("packs_off", st.packs_off.len())
                 .with("version", env!("CARGO_PKG_VERSION"))
@@ -533,7 +683,10 @@ fn handle_remote(
         R::Disable => set_enabled(false),
         R::Toggle => set_enabled(!enabled.load(Ordering::Acquire)),
         R::Undo => {
-            if worker_tx.send(WorkerCommand::UndoLast).is_ok() {
+            if worker_tx
+                .send(WorkerCommand::UndoLast(ManualUndoSource::Shortcut))
+                .is_ok()
+            {
                 Response::ok().with("undo", "requested")
             } else {
                 Response::err(code::FAILED, "worker not running")
@@ -577,6 +730,7 @@ fn ci_trace(root: &Path, o: &ac_os::PipelineEventOutcome) {
         O::SkippedDisabledOrCompat(r) => format!("Skipped: {r}"),
         O::NoChange(d) => format!("NoChange: {:?}", d.kind),
         O::Suggested(_) => "Suggested".to_string(),
+        O::SuggestionAccepted { .. } => "SuggestionAccepted".to_string(),
         O::AutoCorrected { .. } => "AutoCorrected".to_string(),
         O::ReplacementAborted(r) => format!("ReplacementAborted: {r}"),
         O::Undone { .. } => "Undone".to_string(),

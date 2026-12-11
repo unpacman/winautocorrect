@@ -138,7 +138,7 @@ def main():
         asj.write_text(json.dumps({
             "metadata": {
                 "language_code": "hi-Latn-ambig",
-                "display_name": "Hinglish spellings ambiguous with English (opt-in, protect-only)",
+                "display_name": "Hinglish spellings ambiguous with English (protect-only)",
                 "pack_version": "1",
                 "license": "MIT",
                 "sources": SOURCES,

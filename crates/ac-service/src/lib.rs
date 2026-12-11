@@ -72,6 +72,13 @@ pub struct LoadedPackInfo {
     pub parent_language: Option<String>,
 }
 
+/// Pack names as shown to people. The shipped `hi-Latn-ambig` pack still calls itself
+/// "opt-in" from before every pack became on by default; the label is corrected here so
+/// the Settings window, CLI and About page do not contradict the real (ON) default.
+pub fn shown_pack_name(raw: &str) -> String {
+    raw.replace("(opt-in, protect-only)", "(protect-only)")
+}
+
 /// `hi-Latn-ext` -> `hi-Latn` (language-script prefix of a three-part auxiliary code).
 pub fn auxiliary_parent(code: &str) -> Option<String> {
     let parts: Vec<&str> = code.split('-').collect();
@@ -545,7 +552,7 @@ impl AppService {
                     language: pack_language(&stem),
                     base: auxiliary_parent(&stem).is_none(),
                     code: stem,
-                    display_name: m.display_name.clone(),
+                    display_name: shown_pack_name(&m.display_name),
                     license: m.license.clone(),
                     vocab_words: m.total_vocab_words,
                     rules: m.total_rules,
@@ -651,7 +658,7 @@ impl AppService {
                 };
                 LoadedPackInfo {
                     parent_language: parent,
-                    display_name: m.display_name,
+                    display_name: shown_pack_name(&m.display_name),
                     code: m.language_code,
                     revision: m.pack_version,
                     license: m.license,

@@ -26,3 +26,6 @@ parking_lot.workspace = true
 
 [features]
 ci-inject = ["ac-os/ci-inject"]
+
+[build-dependencies]
+embed-resource = "3.0.12"

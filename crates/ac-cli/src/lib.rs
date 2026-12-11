@@ -31,12 +31,15 @@ COMMANDS BY TASK
     lab                    Test what would be corrected in some text (changes nothing)
     version                Show the version
   Your words and rules
-    dict                   Personal dictionary: add-word, remove-word, add-exception, add-rule, remove-rule, search, conflicts
+    dict                   Personal dictionary: list, add-word, remove-word, add-exception, remove-exception, add-rule, remove-rule, search, conflicts
     learning on|off        Keep a spelling after you undo its correction N times (opt-in)
     stats                  Local number-only usage statistics (opt-in)
   How aggressive
     aggressiveness [level] conservative | balanced | aggressive
-    suggestions on|off     Optional suggestions popup (off by default)
+    suggestions on|off     Optional suggestions popup (off by default; pick with Ctrl+1..3)
+  Programs and shortcuts
+    apps                   list | exclude <exe> | include <exe> | set <exe> full|conservative|off | rdp <mode>
+    shortcuts              list | set toggle|pause|undo|settings <keys or off>
   Languages and dictionary packs (everything on by default; each can be switched off)
     languages              list | enable <code> | disable <code>   (a whole language)
     packs                  list | enable <code> | disable <code>   (one pack, e.g. en-US-rules)
@@ -54,7 +57,7 @@ COMMANDS BY TASK
   Backups and portability
     backup                 create | list | restore <id> | delete <id> | keep-mcp <n>
     export / import        Move settings and dictionaries between PCs (optional password)
-    config                 get | validate | reset
+    config                 get [name] | set <name> <value> | validate | reset
   AutoHotkey (optional, off by default)
     ahk on|off|status      Let AutoHotkey scripts control the running app (local, current user only)
     remote <command>       ping | status | enable | disable | toggle | undo | pause-app | settings | quit
@@ -63,13 +66,15 @@ COMMANDS BY TASK
     mcp config             Print ready-to-paste configuration for AI clients
     mcp start|stop|status  Advanced one-shot local listener
   Troubleshooting
-    diagnostics            Opt-in diagnostics (never records typed text)
+    diagnostics            on | off | status | view | clear | export (never records typed text)
     self-test              Run built-in health checks
 
 EXAMPLES
   AutoCorrect status
   AutoCorrect aggressiveness conservative
   AutoCorrect dict add-word Zorblax
+  AutoCorrect apps exclude code.exe
+  AutoCorrect config set appearance.theme dark
   AutoCorrect update-config --url https://example.org/manifest.json --key <public-key>
   AutoCorrect update
   AutoCorrect backup list
@@ -108,8 +113,9 @@ pub struct CliArgs {
 pub enum Commands {
     /// Open the Settings & Correction Laboratory window (runs as its own short-lived process).
     Settings {
-        /// Start on a section: general, autocorrection, dictionary, languages, exclusions,
-        /// startup, import-export, mcp, diagnostics, advanced, about.
+        /// Start on a section: general, autocorrection, dictionary, languages, suggestions,
+        /// exclusions, shortcuts, learning, appearance, startup, import-export, backups, mcp,
+        /// diagnostics, advanced, about.
         #[arg(long)]
         section: Option<String>,
     },
@@ -120,8 +126,8 @@ pub enum Commands {
         /// Set `on` or `off`.
         state: String,
     },
-    /// Enable or disable optional suggestions (off by default).
-    /// Opt-in learning: keep a spelling permanently after you undo its correction N times.
+    /// Opt-in learning (off by default): keep a spelling permanently after you undo its
+    /// correction N times.
     Learning {
         /// `on` or `off`.
         state: String,
@@ -205,7 +211,7 @@ pub enum Commands {
         /// Set `on` or `off`.
         state: String,
     },
-    /// Manage configuration (`get`, `validate`, `reset`).
+    /// Manage configuration (`get`, `set`, `validate`, `reset`).
     Config {
         #[command(subcommand)]
         action: ConfigCmd,
@@ -225,6 +231,7 @@ pub enum Commands {
     },
     /// Export configuration and/or dictionaries (optionally encrypted with Argon2id + ChaCha20-Poly1305).
     Export {
+        /// File to write (a plain name is saved in the portable Exports folder; never overwrites).
         #[arg(long)]
         out: PathBuf,
         /// Encrypt the bundle; read the passphrase from the first line of standard input
@@ -232,13 +239,16 @@ pub enum Commands {
         /// or shell history). Example: `echo secret | AutoCorrect export --out b.json --password-stdin`.
         #[arg(long)]
         password_stdin: bool,
+        /// Export only the settings.
         #[arg(long)]
         settings_only: bool,
+        /// Export only your words, rules and exceptions.
         #[arg(long)]
         dict_only: bool,
     },
     /// Preview or transactionally import a configuration/dictionary bundle.
     Import {
+        /// Bundle file created by `export` (or by the Settings window).
         #[arg(long)]
         file: PathBuf,
         /// Read the decryption passphrase from the first line of standard input
@@ -259,6 +269,16 @@ pub enum Commands {
         #[command(subcommand)]
         action: McpCmd,
     },
+    /// Programs where autocorrect is off or limited (same as Settings > App Exclusions).
+    Apps {
+        #[command(subcommand)]
+        action: AppsCmd,
+    },
+    /// Global keyboard shortcuts (same as Settings > Shortcuts). Take effect within a second.
+    Shortcuts {
+        #[command(subcommand)]
+        action: ShortcutsCmd,
+    },
     /// Inspect, clear, or export opt-in privacy-preserving diagnostics.
     Diagnostics {
         #[command(subcommand)]
@@ -268,6 +288,7 @@ pub enum Commands {
     SelfTest,
     /// Run repeatable latency benchmark suite.
     Benchmark {
+        /// How many words to time.
         #[arg(long, default_value_t = 1000)]
         iterations: usize,
     },
@@ -294,8 +315,20 @@ pub enum Commands {
 
 #[derive(Debug, Subcommand)]
 pub enum ConfigCmd {
-    /// Show the current settings as JSON.
-    Get,
+    /// Show the current settings as JSON (all of them, or one value by its dotted name).
+    Get {
+        /// Dotted setting name, e.g. `engine.suggestions_enabled` or `appearance.theme`.
+        key: Option<String>,
+    },
+    /// Change one setting by its dotted name, e.g. `config set appearance.theme dark`.
+    /// The value is JSON (true, 75, "text"); plain words are taken as text. The whole
+    /// configuration is validated first and a backup is taken; nothing changes on error.
+    Set {
+        /// Dotted setting name as shown by `config get`.
+        key: String,
+        /// New value.
+        value: String,
+    },
     /// Check the settings file for problems without changing it.
     Validate,
     /// Reset all settings to their defaults (a backup is taken first).
@@ -312,17 +345,25 @@ pub enum DictCmd {
     AddException { word: String },
     /// Add your own correction rule (rejected if it conflicts or changes a valid word).
     AddRule {
+        /// A short unique name for the rule, e.g. `my-teh`.
         #[arg(long)]
         id: String,
+        /// The misspelling to fix, e.g. `teh`.
         #[arg(long)]
         source: String,
+        /// What it becomes, e.g. `the`.
         #[arg(long)]
         replacement: String,
+        /// Match only this exact capitalisation (default: any capitalisation, case kept).
         #[arg(long)]
         case_sensitive: bool,
     },
     /// Remove one of your correction rules by id.
     RemoveRule { id: String },
+    /// Remove a word from the keep-as-typed (exception) list.
+    RemoveException { word: String },
+    /// List your personal dictionary words and keep-as-typed exceptions.
+    List,
     /// Search the built-in and personal dictionaries for a word.
     Search { query: String },
     /// List conflicts between your rules and the built-in data.
@@ -330,9 +371,33 @@ pub enum DictCmd {
 }
 
 #[derive(Debug, Subcommand)]
+pub enum AppsCmd {
+    /// Show the program exclusions, per-program settings and defaults.
+    List,
+    /// Never autocorrect in a program, e.g. `apps exclude notepad.exe`.
+    Exclude { exe: String },
+    /// Remove a program from the exclusions and per-program settings (back to defaults).
+    Include { exe: String },
+    /// Set one program to `full`, `conservative` (explicit rules only) or `off`.
+    Set { exe: String, mode: String },
+    /// Behaviour in Remote Desktop / virtual machine windows: `full`, `conservative` or `off`.
+    Rdp { mode: String },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ShortcutsCmd {
+    /// Show the shortcuts.
+    List,
+    /// Set a shortcut: toggle | pause | undo | settings, e.g. `shortcuts set undo Ctrl+Alt+Shift+Z`.
+    /// Use `off` to switch a shortcut off.
+    Set { name: String, keys: String },
+}
+
+#[derive(Debug, Subcommand)]
 pub enum BackupCmd {
     /// Create a manual backup of settings, personal dictionaries and update state.
     Create {
+        /// A label to recognise the backup by.
         #[arg(long, default_value = "manual_cli")]
         label: String,
     },
@@ -458,6 +523,10 @@ pub fn wait_for_mcp_session(
 pub enum DiagnosticsCmd {
     /// Show whether opt-in diagnostics are on and how many events are stored.
     Status,
+    /// Turn opt-in diagnostics on (never records typed text, passwords or clipboard).
+    On,
+    /// Turn diagnostics off (stored events are kept until you `clear` them).
+    Off,
     /// Show stored diagnostic events (never contains typed text).
     View {
         /// Only show warnings and errors.
@@ -952,11 +1021,40 @@ fn execute_inner(
             Ok(0)
         }
         Commands::Config { action } => match action {
-            ConfigCmd::Get => {
+            ConfigCmd::Get { key } => {
                 let cfg = service.config.read().clone();
-                emit(&cfg, json_mode, || {
-                    serde_json::to_string_pretty(&cfg).unwrap_or_default()
-                });
+                match key {
+                    None => emit(&cfg, json_mode, || {
+                        serde_json::to_string_pretty(&cfg).unwrap_or_default()
+                    }),
+                    Some(k) => {
+                        let v = serde_json::to_value(&cfg).unwrap_or_default();
+                        let found = config_path(&v, &k).cloned().ok_or_else(|| {
+                            ServiceError::InvalidInput(format!(
+                                "Unknown setting '{k}'. Run `AutoCorrect config get` to see the names."
+                            ))
+                        })?;
+                        emit(&found, json_mode, || {
+                            serde_json::to_string_pretty(&found).unwrap_or_default()
+                        });
+                    }
+                }
+                Ok(0)
+            }
+            ConfigCmd::Set { key, value } => {
+                let new_cfg = config_with_value(&service.config.read(), &key, &value)?;
+                service.apply_config(new_cfg)?;
+                let shown = config_path(
+                    &serde_json::to_value(&*service.config.read()).unwrap_or_default(),
+                    &key,
+                )
+                .cloned()
+                .unwrap_or_default();
+                emit(
+                    &serde_json::json!({"ok": true, "key": key, "value": shown}),
+                    json_mode,
+                    || format!("{key} = {shown} (saved; a backup was taken first)."),
+                );
                 Ok(0)
             }
             ConfigCmd::Validate => {
@@ -985,6 +1083,46 @@ fn execute_inner(
                     &serde_json::json!({"ok": true, "added_word": word}),
                     json_mode,
                     || format!("Added accepted word '{}'.", word),
+                );
+                Ok(0)
+            }
+            DictCmd::RemoveException { word } => {
+                let removed = service.remove_exception(&word)?;
+                emit(
+                    &serde_json::json!({"ok": true, "removed": removed}),
+                    json_mode,
+                    || {
+                        if removed {
+                            format!("'{word}' is no longer kept exactly as typed.")
+                        } else {
+                            format!("'{word}' was not in the keep-as-typed list.")
+                        }
+                    },
+                );
+                Ok(0)
+            }
+            DictCmd::List => {
+                let (words, exceptions) = service.personal_dictionary();
+                emit(
+                    &serde_json::json!({"words": words, "exceptions": exceptions}),
+                    json_mode,
+                    || {
+                        format!(
+                            "Personal words ({}): {}\nKept exactly as typed ({}): {}",
+                            words.len(),
+                            if words.is_empty() {
+                                "none".into()
+                            } else {
+                                words.join(", ")
+                            },
+                            exceptions.len(),
+                            if exceptions.is_empty() {
+                                "none".into()
+                            } else {
+                                exceptions.join(", ")
+                            }
+                        )
+                    },
                 );
                 Ok(0)
             }
@@ -1288,7 +1426,30 @@ fn execute_inner(
                 Ok(0)
             }
         },
+        Commands::Apps { action } => run_apps(service, action, json_mode),
+        Commands::Shortcuts { action } => run_shortcuts(service, action, json_mode),
         Commands::Diagnostics { action } => match action {
+            DiagnosticsCmd::On | DiagnosticsCmd::Off => {
+                let on = matches!(action, DiagnosticsCmd::On);
+                let mut cfg = service.config.read().clone();
+                cfg.diagnostics.enabled = on;
+                service.apply_config(cfg)?;
+                emit(
+                    &serde_json::json!({"ok": true, "diagnostics_enabled": on}),
+                    json_mode,
+                    || {
+                        format!(
+                            "Diagnostics {}.",
+                            if on {
+                                "on (never records typed text)"
+                            } else {
+                                "off"
+                            }
+                        )
+                    },
+                );
+                Ok(0)
+            }
             DiagnosticsCmd::Status => {
                 let on = service.diagnostics.lock().is_enabled();
                 emit(
@@ -1550,6 +1711,258 @@ fn resolve_password(password_stdin: bool) -> Result<Option<Zeroizing<String>>, S
         ));
     }
     read_password_from(stdin.lock()).map(Some)
+}
+
+/// Looks up a dotted path (`engine.suggestions_enabled`) in a JSON value.
+fn config_path<'a>(v: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
+    key.split('.')
+        .filter(|p| !p.is_empty())
+        .try_fold(v, |cur, part| cur.get(part))
+}
+
+/// Returns a copy of `cfg` with one dotted setting changed, fully validated.
+fn config_with_value(cfg: &AppConfig, key: &str, raw: &str) -> Result<AppConfig, ServiceError> {
+    const READ_ONLY: &[&str] = &["schema_version", "general.first_run_prompt_completed"];
+    if READ_ONLY.contains(&key) || key.starts_with("startup.last_known_exe_path") {
+        return Err(ServiceError::InvalidInput(format!(
+            "'{key}' is managed by the app and cannot be set."
+        )));
+    }
+    let mut v = serde_json::to_value(cfg).map_err(|e| ServiceError::InvalidInput(e.to_string()))?;
+    let parts: Vec<&str> = key.split('.').collect();
+    if parts.iter().any(|p| p.is_empty()) {
+        return Err(ServiceError::InvalidInput(format!(
+            "Bad setting name '{key}'."
+        )));
+    }
+    let slot = parts
+        .iter()
+        .try_fold(&mut v, |cur, part| cur.get_mut(*part))
+        .ok_or_else(|| {
+            ServiceError::InvalidInput(format!(
+                "Unknown setting '{key}'. Run `AutoCorrect config get` to see the names."
+            ))
+        })?;
+    let new_val: serde_json::Value =
+        serde_json::from_str(raw).unwrap_or_else(|_| serde_json::Value::String(raw.to_string()));
+    let kind = |x: &serde_json::Value| match x {
+        serde_json::Value::Null => "null",
+        serde_json::Value::Bool(_) => "true/false",
+        serde_json::Value::Number(_) => "number",
+        serde_json::Value::String(_) => "text",
+        serde_json::Value::Array(_) => "list",
+        serde_json::Value::Object(_) => "group",
+    };
+    if slot.is_object() {
+        return Err(ServiceError::InvalidInput(format!(
+            "'{key}' is a group of settings; set one of its entries, e.g. {key}.<name>."
+        )));
+    }
+    if !slot.is_null() && kind(slot) != kind(&new_val) {
+        return Err(ServiceError::InvalidInput(format!(
+            "'{key}' expects {}, got {}.",
+            kind(slot),
+            kind(&new_val)
+        )));
+    }
+    *slot = new_val;
+    let mut out: AppConfig = serde_json::from_value(v)
+        .map_err(|e| ServiceError::InvalidInput(format!("Invalid value for '{key}': {e}")))?;
+    out.migrate_legacy_values();
+    out.validate()
+        .map_err(|e| ServiceError::InvalidInput(e.to_string()))?;
+    Ok(out)
+}
+
+fn parse_compat_mode(s: &str) -> Result<ac_storage::AppCompatMode, ServiceError> {
+    match s.to_ascii_lowercase().as_str() {
+        "full" | "on" | "normal" => Ok(ac_storage::AppCompatMode::Full),
+        "conservative" | "safe" | "rules" => Ok(ac_storage::AppCompatMode::Conservative),
+        "off" | "disabled" | "disable" => Ok(ac_storage::AppCompatMode::Disabled),
+        _ => Err(ServiceError::InvalidInput(format!(
+            "Expected full, conservative or off, got '{s}'."
+        ))),
+    }
+}
+
+fn compat_mode_word(m: ac_storage::AppCompatMode) -> &'static str {
+    match m {
+        ac_storage::AppCompatMode::Full => "full",
+        ac_storage::AppCompatMode::Conservative => "conservative",
+        ac_storage::AppCompatMode::Disabled => "off",
+    }
+}
+
+fn exe_arg(raw: &str) -> Result<String, ServiceError> {
+    let name = raw.trim().trim_matches('"');
+    let name = name
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(name)
+        .trim()
+        .to_ascii_lowercase();
+    let name = if !name.is_empty() && !name.contains('.') {
+        format!("{name}.exe")
+    } else {
+        name
+    };
+    if ac_storage::is_valid_exe_name(&name) {
+        Ok(name)
+    } else {
+        Err(ServiceError::InvalidInput(format!(
+            "'{raw}' is not a program file name (e.g. notepad.exe)."
+        )))
+    }
+}
+
+fn run_apps(
+    service: &Arc<AppService>,
+    action: AppsCmd,
+    json_mode: bool,
+) -> Result<i32, ServiceError> {
+    let mut cfg = service.config.read().clone();
+    let msg = match action {
+        AppsCmd::List => {
+            let c = &cfg.compatibility;
+            let mut overrides: Vec<(String, &'static str)> = c
+                .exe_overrides
+                .iter()
+                .map(|(k, v)| (k.clone(), compat_mode_word(*v)))
+                .collect();
+            overrides.sort();
+            let value = serde_json::json!({
+                "excluded": c.excluded_exes,
+                "per_program": overrides.iter().map(|(k, v)| serde_json::json!({"exe": k, "mode": v})).collect::<Vec<_>>(),
+                "off_in_code_editors": c.disable_in_ides,
+                "off_in_terminals": c.disable_in_terminals,
+                "off_in_fullscreen_games": c.disable_in_fullscreen_games,
+                "remote_desktop_and_vms": compat_mode_word(c.rdp_vm_mode),
+                "password_fields_and_managers": "always off (cannot be changed)",
+            });
+            emit(&value, json_mode, || {
+                let mut t = format!(
+                    "Always off: {}\nPer-program: {}\nCode editors: {} | terminals: {} | fullscreen games: {} | Remote Desktop/VMs: {}\nPassword fields and password managers: always off",
+                    if c.excluded_exes.is_empty() { "none".into() } else { c.excluded_exes.join(", ") },
+                    if overrides.is_empty() { "none".into() } else { overrides.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(", ") },
+                    if c.disable_in_ides { "off" } else { "on" },
+                    if c.disable_in_terminals { "off" } else { "on" },
+                    if c.disable_in_fullscreen_games { "off" } else { "on" },
+                    compat_mode_word(c.rdp_vm_mode),
+                );
+                t.push_str("\nChange the category defaults with `config set compatibility.disable_in_ides false` etc.");
+                t
+            });
+            return Ok(0);
+        }
+        AppsCmd::Exclude { exe } => {
+            let exe = exe_arg(&exe)?;
+            if !cfg.compatibility.excluded_exes.contains(&exe) {
+                cfg.compatibility.excluded_exes.push(exe.clone());
+                cfg.compatibility.excluded_exes.sort();
+            }
+            format!("Autocorrect is now always off in {exe}.")
+        }
+        AppsCmd::Include { exe } => {
+            let exe = exe_arg(&exe)?;
+            cfg.compatibility.excluded_exes.retain(|e| *e != exe);
+            cfg.compatibility.exe_overrides.remove(&exe);
+            format!("{exe} follows the default behaviour again.")
+        }
+        AppsCmd::Set { exe, mode } => {
+            let exe = exe_arg(&exe)?;
+            let m = parse_compat_mode(&mode)?;
+            cfg.compatibility.exe_overrides.insert(exe.clone(), m);
+            format!("{exe}: {}.", compat_mode_word(m))
+        }
+        AppsCmd::Rdp { mode } => {
+            let m = parse_compat_mode(&mode)?;
+            cfg.compatibility.rdp_vm_mode = m;
+            format!("Remote Desktop / VM windows: {}.", compat_mode_word(m))
+        }
+    };
+    service.apply_config(cfg)?;
+    emit(
+        &serde_json::json!({"ok": true, "message": msg}),
+        json_mode,
+        || msg.clone(),
+    );
+    Ok(0)
+}
+
+fn run_shortcuts(
+    service: &Arc<AppService>,
+    action: ShortcutsCmd,
+    json_mode: bool,
+) -> Result<i32, ServiceError> {
+    let mut cfg = service.config.read().clone();
+    match action {
+        ShortcutsCmd::List => {
+            let sc = &cfg.shortcuts;
+            let show = |s: &str| {
+                if s.trim().is_empty() {
+                    "off".to_string()
+                } else {
+                    s.to_string()
+                }
+            };
+            let value = serde_json::json!({
+                "toggle": show(&sc.toggle_enabled),
+                "pause": show(&sc.pause_current_app),
+                "undo": show(&sc.undo_last_correction),
+                "settings": show(&sc.open_settings),
+                "pick_suggestion": "Ctrl+1 / Ctrl+2 / Ctrl+3 (only while the suggestions box is visible)",
+            });
+            emit(&value, json_mode, || {
+                format!(
+                    "toggle   {}\npause    {}\nundo     {}\nsettings {}\nCtrl+1..3 pick a suggestion while the suggestions box is visible.",
+                    show(&sc.toggle_enabled),
+                    show(&sc.pause_current_app),
+                    show(&sc.undo_last_correction),
+                    show(&sc.open_settings)
+                )
+            });
+            Ok(0)
+        }
+        ShortcutsCmd::Set { name, keys } => {
+            let keys = if keys.eq_ignore_ascii_case("off") || keys.eq_ignore_ascii_case("none") {
+                String::new()
+            } else {
+                match ac_storage::shortcuts::parse_hotkey(&keys) {
+                    Ok(Some(h)) => h.canonical(),
+                    Ok(None) => String::new(),
+                    Err(e) => return Err(ServiceError::InvalidInput(e)),
+                }
+            };
+            let slot = match name.to_ascii_lowercase().as_str() {
+                "toggle" | "toggle_enabled" => &mut cfg.shortcuts.toggle_enabled,
+                "pause" | "pause_current_app" => &mut cfg.shortcuts.pause_current_app,
+                "undo" | "undo_last_correction" => &mut cfg.shortcuts.undo_last_correction,
+                "settings" | "open_settings" => &mut cfg.shortcuts.open_settings,
+                _ => {
+                    return Err(ServiceError::InvalidInput(format!(
+                        "Unknown shortcut '{name}': use toggle, pause, undo or settings."
+                    )))
+                }
+            };
+            *slot = keys.clone();
+            cfg.validate()
+                .map_err(|e| ServiceError::InvalidInput(e.to_string()))?;
+            service.apply_config(cfg)?;
+            let shown = if keys.is_empty() {
+                "off".to_string()
+            } else {
+                keys
+            };
+            emit(
+                &serde_json::json!({"ok": true, "name": name, "keys": shown}),
+                json_mode,
+                || {
+                    format!("Shortcut '{name}' is now {shown} (active within a second if the app is running).")
+                },
+            );
+            Ok(0)
+        }
+    }
 }
 
 fn parse_on_off(s: &str) -> Result<bool, ServiceError> {

@@ -14,7 +14,7 @@ use std::os::windows::ffi::OsStrExt;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 use std::ptr;
-use std::sync::atomic::{AtomicIsize, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicIsize, AtomicU32, AtomicU64, Ordering};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -228,6 +228,49 @@ fn classify_hook_key(kb: &KBDLLHOOKSTRUCT, foreign_injected: bool) -> Option<Key
     classify_key(facts, || translate_key(kb.vkCode, kb.scanCode, ctrl && alt))
 }
 
+/// Global shortcuts currently registered by the platform host, packed as
+/// `(modifiers << 16) | vk` (0 = free slot). Their key presses are commands for this app,
+/// not typing, so the hook does not report them (otherwise the undo / suggestion freshness
+/// checks would see "new input" and refuse).
+static HOOK_SHORTCUTS: [AtomicU32; 8] = [const { AtomicU32::new(0) }; 8];
+
+/// Replaces the shortcut set the hook ignores. Pairs are `(MOD_* bits, virtual key)`.
+pub fn set_hook_shortcuts(list: &[(u32, u32)]) {
+    for (i, slot) in HOOK_SHORTCUTS.iter().enumerate() {
+        let v = list.get(i).map_or(0, |&(m, vk)| (m << 16) | (vk & 0xFFFF));
+        slot.store(v, Ordering::Release);
+    }
+}
+
+fn is_registered_shortcut(vk: u32) -> bool {
+    if HOOK_SHORTCUTS
+        .iter()
+        .all(|s| s.load(Ordering::Relaxed) == 0)
+    {
+        return false;
+    }
+    let mut mods = 0u32;
+    if key_is_down(VK_MENU) {
+        mods |= ac_storage::shortcuts::MOD_ALT;
+    }
+    if key_is_down(VK_CONTROL) {
+        mods |= ac_storage::shortcuts::MOD_CONTROL;
+    }
+    if key_is_down(VK_SHIFT) {
+        mods |= ac_storage::shortcuts::MOD_SHIFT;
+    }
+    if key_is_down(VK_LWIN) || key_is_down(VK_RWIN) {
+        mods |= ac_storage::shortcuts::MOD_WIN;
+    }
+    if mods == 0 {
+        return false;
+    }
+    let packed = (mods << 16) | (vk & 0xFFFF);
+    HOOK_SHORTCUTS
+        .iter()
+        .any(|s| s.load(Ordering::Acquire) == packed)
+}
+
 /// Strictly non-blocking `WH_KEYBOARD_LL` callback: no dictionary lookups, no disk I/O,
 /// no allocation, no GUI calls, no logging. Panics are caught so they can never unwind
 /// across the FFI boundary.
@@ -242,6 +285,9 @@ unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LP
                 let injected = kb.flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED) != 0;
                 // Our own SendInput keystrokes are dropped; everything else is processed.
                 if injected && kb.dwExtraInfo == SYNTHETIC_EVENT_TAG {
+                    return;
+                }
+                if is_registered_shortcut(kb.vkCode) {
                     return;
                 }
                 if let Some(producer) = HOOK_PRODUCER.get() {
@@ -510,6 +556,21 @@ fn query_process_exe_name(pid: u32) -> Option<String> {
     }
     let full = String::from_utf16_lossy(&buf[..size as usize]);
     full.rsplit('\\').next().map(|s| s.to_ascii_lowercase())
+}
+
+/// Window class name of `hwnd` (used by the tray to skip taskbar windows).
+pub(crate) fn window_class_name(hwnd: HWND) -> Option<String> {
+    query_window_class(hwnd)
+}
+
+/// Lower-case executable name of the process that owns `hwnd`.
+pub(crate) fn window_process_name(hwnd: HWND) -> Option<String> {
+    let mut pid = 0u32;
+    // SAFETY: `pid` is a valid out-parameter; any window handle value is accepted.
+    unsafe {
+        GetWindowThreadProcessId(hwnd, &mut pid);
+    }
+    query_process_exe_name(pid)
 }
 
 fn query_window_class(hwnd: HWND) -> Option<String> {

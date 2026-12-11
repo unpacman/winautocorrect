@@ -67,3 +67,13 @@ Use a throwaway portable folder for testing (copy `AutoCorrect.exe` + `Dictionar
 
 ## I. Offline-first
 - [ ] Windows Firewall set to block `AutoCorrect.exe` outbound: everything still works.
+
+## J. Shortcuts, suggestions box, program list (added in the final audit; CI covers them with simulated keys)
+- [ ] `Ctrl+Alt+Shift+A` turns autocorrect off and on (tray icon turns grey/green).
+- [ ] Type `teh ` then `Ctrl+Alt+Shift+Z`: `teh ` comes back. Type `teh a` then the shortcut: nothing changes.
+- [ ] Tray menu > Undo last correction right after a correction: the word comes back in the window you typed in.
+- [ ] `AutoCorrect suggestions on`, type `thnk ` in Notepad: a small box under the cursor offers think / thank; `Ctrl+2` writes `thank `. In Chrome/Edge the box may not appear (no caret position): the word must stay as typed.
+- [ ] A shortcut used by another program (e.g. set undo to one your other app uses): tray > Diagnostics status lists it; nothing crashes.
+- [ ] Settings > App Exclusions: add `notepad.exe`, Apply: no corrections in Notepad, still in WordPad.
+- [ ] Settings > Startup: tick "Start automatically", Apply: sign out/in, the app starts. Untick, Apply: it no longer starts.
+- [ ] Settings > Appearance: Dark theme and text size 1.5 look right; Cancel reverts.

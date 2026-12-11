@@ -182,10 +182,17 @@ pub enum TrayMenuAction {
     ToggleEnabled,
     ToggleSuggestions,
     PauseInCurrentApp,
+    /// Undo from the tray menu (the two menu clicks are tolerated).
     UndoLastCorrection,
+    /// Undo from the global shortcut (nothing may have been typed or clicked since).
+    UndoLastCorrectionShortcut,
+    /// Ctrl+1..Ctrl+3 while the suggestions popup is visible (0-based index).
+    AcceptSuggestion(u8),
     OpenSettings,
     OpenDictionaryManager,
     OpenLaboratory,
+    /// Settings window, About page.
+    OpenAbout,
     ShowDiagnosticsStatus,
     ToggleStartWithWindows,
     ExportConfig,

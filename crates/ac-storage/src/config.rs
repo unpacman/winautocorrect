@@ -280,7 +280,7 @@ impl Default for AppConfig {
             shortcuts: ShortcutsConfig {
                 toggle_enabled: "Ctrl+Alt+Shift+A".to_string(),
                 pause_current_app: "Ctrl+Alt+Shift+P".to_string(),
-                undo_last_correction: "Ctrl+Alt+Z".to_string(),
+                undo_last_correction: "Ctrl+Alt+Shift+Z".to_string(),
                 open_settings: "Ctrl+Alt+Shift+S".to_string(),
             },
             appearance: AppearanceConfig {
@@ -401,6 +401,27 @@ impl AppConfig {
                 "min_fuzzy_word_len must be between 3 and 12".into(),
             ));
         }
+        let sc = &self.shortcuts;
+        crate::shortcuts::validate_hotkeys([
+            ("toggle_enabled", sc.toggle_enabled.as_str()),
+            ("pause_current_app", sc.pause_current_app.as_str()),
+            ("undo_last_correction", sc.undo_last_correction.as_str()),
+            ("open_settings", sc.open_settings.as_str()),
+        ])
+        .map_err(StorageError::Validation)?;
+        let comp = &self.compatibility;
+        if comp.excluded_exes.len() > 256 || comp.exe_overrides.len() > 256 {
+            return Err(StorageError::Validation(
+                "compatibility: at most 256 excluded programs and 256 per-program settings".into(),
+            ));
+        }
+        for exe in comp.excluded_exes.iter().chain(comp.exe_overrides.keys()) {
+            if !is_valid_exe_name(exe) {
+                return Err(StorageError::Validation(format!(
+                    "compatibility: '{exe}' is not a program file name (e.g. notepad.exe)"
+                )));
+            }
+        }
         if !(0.75..=2.5).contains(&self.appearance.font_scale) {
             return Err(StorageError::Validation(
                 "font_scale must be within [0.75, 2.5]".into(),
@@ -430,10 +451,43 @@ impl AppConfig {
         Ok(())
     }
 
+    /// Upgrades values written by older versions that are no longer accepted.
+    /// Ctrl+Alt+Z (the old undo default, never registered by older builds) is AltGr+Z on
+    /// Polish and other layouts, so it becomes Ctrl+Alt+Shift+Z.
+    pub fn migrate_legacy_values(&mut self) {
+        if self
+            .shortcuts
+            .undo_last_correction
+            .replace(' ', "")
+            .eq_ignore_ascii_case("ctrl+alt+z")
+        {
+            self.shortcuts.undo_last_correction = "Ctrl+Alt+Shift+Z".to_string();
+        }
+        let norm = |s: &str| s.trim().to_ascii_lowercase();
+        self.compatibility.excluded_exes = {
+            let mut v: Vec<String> = self
+                .compatibility
+                .excluded_exes
+                .iter()
+                .map(|e| norm(e))
+                .collect();
+            v.sort();
+            v.dedup();
+            v
+        };
+        self.compatibility.exe_overrides = self
+            .compatibility
+            .exe_overrides
+            .drain()
+            .map(|(k, v)| (norm(&k), v))
+            .collect();
+    }
+
     pub fn load_from_path(path: &Path) -> StorageResult<Self> {
         let bytes = read_bounded(path, MAX_CONFIG_BYTES)?;
-        let cfg: Self = serde_json::from_slice(&bytes)
+        let mut cfg: Self = serde_json::from_slice(&bytes)
             .map_err(|e| StorageError::Parse(format!("Invalid settings.json: {}", e)))?;
+        cfg.migrate_legacy_values();
         cfg.validate()?;
         Ok(cfg)
     }
@@ -444,4 +498,14 @@ impl AppConfig {
             .map_err(|e| StorageError::Parse(format!("Failed to serialize config: {}", e)))?;
         atomic_write(path, &json)
     }
+}
+
+/// A bare program file name such as `notepad.exe` (no folders, no wildcards).
+pub fn is_valid_exe_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 100
+        && name == name.trim()
+        && !name.chars().any(|c| {
+            matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control()
+        })
 }
