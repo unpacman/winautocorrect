@@ -276,7 +276,7 @@ impl CorrectionEngine {
             &self.dictionary.built_in_vocab,
             self.external_packs.as_deref(),
             &policy,
-            5,
+            10,
         );
         // Never "fix" a known spelling by dropping a letter (`upr` -> `up`, `rhe` -> `re`): the
         // noise these lists hold is swapped or missing letters, not extra ones.
@@ -719,7 +719,7 @@ impl CorrectionEngine {
             &self.dictionary.built_in_vocab,
             self.external_packs.as_deref(),
             &self.policy,
-            5,
+            10,
         );
         // Three letters with at most one vowel (`yha`, `hlo`, `bkl`): a letter swap to a rare
         // English word (`yah`, `hol`, `blk`) is a worse guess than Hinglish or chat shorthand
@@ -784,12 +784,23 @@ impl CorrectionEngine {
         let top_score = top.score;
         let second_score = candidates.get(1).map(|c| c.score).unwrap_or(0.0);
         let margin = top_score - second_score;
+        // Romanised Hindi has many valid spellings one letter apart, so a Hindi target gets the
+        // strict test; the allowance for rivals that are no slip is for English targets.
+        let english_top = self.dictionary.is_valid_word(&top.replacement)
+            || self
+                .external_packs
+                .as_ref()
+                .is_some_and(|p| p.english_frequency(&top.replacement).is_some());
         let is_ambiguous = candidates.len() >= 2
             && margin < self.policy.ambiguity_margin
             // A close runner-up is no real doubt when the best match is a common typing slip
             // and far more common than every rival (`bronw` -> brown, not brow or bronx).
             && !(is_typing_slip(top)
-                && dominates_all(&candidates, self.policy.frequency_dominance_ratio, false));
+                && dominates_all(
+                    &candidates,
+                    self.policy.frequency_dominance_ratio,
+                    !english_top,
+                ));
 
         // Tier 1: High confidence AND unambiguous
         if top_score >= self.policy.high_confidence_threshold && !is_ambiguous {
@@ -1107,19 +1118,26 @@ fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool) -> bool {
         .starts_with("adjacent character transposition");
     let lead = |c: &Candidate, k: f32| top.frequency as f32 >= k * c.frequency.max(1) as f32;
     let non_slip = rivals.clone().filter(|c| !is_typing_slip(c)).count();
-    rivals
-        .clone()
-        .filter(|c| is_typing_slip(c))
-        .all(|c| lead(c, SLIP_RIVAL_LEAD))
-        && rivals.all(|c| {
-            is_typing_slip(c)
-                || if !strict && non_slip <= MAX_TOLERATED_NON_SLIP_RIVALS {
-                    NON_SLIP_RIVAL_ALLOWANCE * top.frequency as f32 >= c.frequency.max(1) as f32
-                } else if strict && top_is_swap {
-                    // A letter swap is the most telling slip (`fxo`: fox, not foo).
-                    lead(c, 3.0)
-                } else {
-                    lead(c, SLIP_RIVAL_LEAD)
-                }
-        })
+    rivals.clone().filter(|c| is_typing_slip(c)).all(|c| {
+        lead(
+            c,
+            if !strict && top_is_swap {
+                SLIP_RIVAL_LEAD
+            } else {
+                ratio
+            },
+        )
+    }) && rivals.all(|c| {
+        is_typing_slip(c)
+            || if !strict && non_slip <= MAX_TOLERATED_NON_SLIP_RIVALS {
+                NON_SLIP_RIVAL_ALLOWANCE * top.frequency as f32 >= c.frequency.max(1) as f32
+            } else if strict && top_is_swap {
+                // A letter swap is the most telling slip: against a single rival that is no slip
+                // it only has to be the more common (`diwra`: diwar, not diwya), against several a
+                // 3x lead (`fxo`: fox, not foo, fro or flo).
+                lead(c, if non_slip <= 1 { 1.0 } else { 3.0 })
+            } else {
+                lead(c, SLIP_RIVAL_LEAD)
+            }
+    })
 }

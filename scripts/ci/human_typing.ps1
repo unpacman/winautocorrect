@@ -101,7 +101,7 @@ Start-Sleep -Seconds 6
 if (-not (Get-Process AutoCorrect -ErrorAction SilentlyContinue)) { throw 'engine did not start' }
 
 $sentence = 'i tested : teh bronw fxo jumpded ovre abih diwra k upr see.'
-$sentenceWant = 'i tested : the brown fox jumped over abhi diwra k upar see.'
+$sentenceWant = 'i tested : the brown fox jumped over abhi diwar ke upar se.'
 # speeds: name -> gap between key presses, key hold time (ms)
 $speeds = [ordered]@{
   slow_no_rollover   = @(180, 70)
