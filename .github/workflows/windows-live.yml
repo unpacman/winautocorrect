@@ -38,7 +38,7 @@ jobs:
         shell: pwsh
         continue-on-error: true
         env:
-          USE_MESA: "1"
+          USE_MESA: "0"   # 0 = exercise the built-in fallback renderer (the runner has only OpenGL 1.1)
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/ci/gui_shots.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
       - name: Live keyboard-hook test

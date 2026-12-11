@@ -518,7 +518,8 @@ fn agent_guide_lists_exactly_the_keys_the_server_allows() {
     let (_d, s) = svc();
     let server = AgentServer::new(s.as_ref(), "test");
     for key in [
-        "optional_packs",
+        "disabled_optional_packs",
+        "disabled_languages",
         "updates.manifest_url",
         "updates.trusted_public_keys",
         "compatibility.exclude_terminals",

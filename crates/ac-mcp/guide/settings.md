@@ -18,6 +18,6 @@ Keys editable through `autocorrect_update_settings` (dotted names; patch semanti
 | `updates.check_interval_days` | 7-90 | 30 | days between automatic checks |
 | `mcp.backups_to_keep` | 1-50 | 4 | rolling backups kept for MCP changes |
 
-NOT editable through MCP (by design): password/sensitive-app exclusions and per-app compatibility rules, optional community packs (`optional_packs`, licence-bearing), network or
+NOT editable through MCP (by design): password/sensitive-app exclusions and per-app compatibility rules, optional community packs (`disabled_optional_packs`, `disabled_languages`, licence-bearing), network or
 update-source settings (`updates.manifest_url`, trusted keys), optional community dictionary packs (they carry their own licences; the user decides),, startup/portable settings, diagnostics. If the user wants
 these changed, tell them to use the Settings window or CLI themselves.
