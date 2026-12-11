@@ -1,6 +1,6 @@
 # Optional pack `en-US-msp` - Wikipedia community typo data: attribution and licence
 
-`Dictionaries/Optional/en-US-msp.acpack` and the plain-text files in `Dictionaries/Optional/en-US-msp/` are **optional, OFF by default, and a
+`Dictionaries/Optional/en-US-msp.acpack` and the plain-text files in `Dictionaries/Optional/en-US-msp/` are **optional (on by default, can be switched off on its own), and a
 separate work** from the WinAutoCorrect program and its default dictionaries. They contain correction pairs derived from English Wikipedia pages
 written by **Wikipedia contributors**, licensed under the **Creative Commons Attribution-ShareAlike 4.0 International** licence
 (https://creativecommons.org/licenses/by-sa/4.0/):

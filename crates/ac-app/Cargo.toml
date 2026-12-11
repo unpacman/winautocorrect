@@ -19,6 +19,7 @@ ac-storage.workspace = true
 clap.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+ac-ahk.workspace = true
 windows-sys.workspace = true
 crossbeam-channel.workspace = true
 parking_lot.workspace = true

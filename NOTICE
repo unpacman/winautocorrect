@@ -1,0 +1,43 @@
+WinAutoCorrect
+Copyright (c) 2026 The WinAutoCorrect contributors
+
+The WinAutoCorrect program code is dual-licensed under your choice of the
+MIT License (LICENSE-MIT) or the Apache License, Version 2.0 (LICENSE-APACHE).
+SPDX-License-Identifier: MIT OR Apache-2.0
+
+You may use, copy, modify, extend, redistribute and sell it, and build other
+works on it, for any purpose, provided you keep the copyright and licence
+notices (and, under Apache-2.0, this NOTICE file) with any copy or substantial
+portion you redistribute. Please also credit the original project
+("Based on WinAutoCorrect, https://github.com/unpacman/winautocorrect").
+
+Bundled data and fonts are NOT all under the code licence. Each keeps its own
+terms; all of them allow free use, including commercial use. Full texts and
+details: the LICENSES/ folder and docs/DATA_SOURCES.md.
+
+Required attributions
+---------------------
+* English word frequencies: SymSpell frequency dictionaries by Wolf Garbe
+  (code MIT), derived from Google Books Ngram data (CC BY 3.0,
+  https://creativecommons.org/licenses/by/3.0/) and SCOWL word lists
+  (Kevin Atkinson et al.; notice in LICENSES/data/SCOWL_Copyright.txt).
+* Hinglish packs (hi-Latn, hi-Latn-ext, hi-Latn-ambig), licensed MIT:
+  romanisations from AI4Bharat Aksharantar (CC0 / CC BY 4.0 per row),
+  frequency ranks from AI4Bharat IndicCorp v2 (CC0), and romanisation data
+  from the Dakshina dataset (Google Research), used with the permission of its
+  creators (LICENSES/data/Dakshina_PERMISSION.md).
+* Optional pack en-US-msp (Dictionaries/Optional/en-US-msp*): Wikipedia
+  contributors, CC BY-SA 4.0. This data is a separate work shipped alongside
+  the program; the share-alike terms apply to that data only, not to the
+  program code. See LICENSES/optional/WIKIPEDIA_MISSPELLINGS_NOTICE.md.
+* Fonts compiled into AutoCorrect.exe by egui/eframe: Ubuntu Light (Ubuntu
+  Font Licence 1.0), Hack (MIT), Noto Emoji (SIL OFL 1.1), emoji-icon-font
+  (MIT). Texts in LICENSES/bundled/.
+* Mozilla CA root certificates via webpki-roots (CDLA-Permissive-2.0), used
+  only by the optional dictionary-update download.
+* Rust crate dependencies: see LICENSES/DEPENDENCY_LICENSES.md (all
+  permissive: MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, CDLA-Permissive).
+
+The sample AutoHotkey library in integrations/ahk/ is part of the program
+code (MIT OR Apache-2.0). AutoHotkey itself is a separate program by its own
+authors and is not distributed with WinAutoCorrect.

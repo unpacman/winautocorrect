@@ -7,6 +7,9 @@
 //! - `4`: Cryptography / authentication error
 //! - `5`: Portable storage / I/O error
 //! - `6`: Self-diagnostic check failed
+//! - `7`: (`remote`) the running instance is not reachable: not running in this Windows session,
+//!   AutoHotkey integration off, or access denied
+//! - `8`: (`remote`) the running instance could not carry out the request
 
 use clap::{Parser, Subcommand};
 use std::io::{BufRead, IsTerminal};
@@ -52,6 +55,9 @@ COMMANDS BY TASK
     backup                 create | list | restore <id> | delete <id> | keep-mcp <n>
     export / import        Move settings and dictionaries between PCs (optional password)
     config                 get | validate | reset
+  AutoHotkey (optional, off by default)
+    ahk on|off|status      Let AutoHotkey scripts control the running app (local, current user only)
+    remote <command>       ping | status | enable | disable | toggle | undo | pause-app | settings | quit
   AI agents
     mcp serve              Run the agent MCP server over stdio (what your AI client launches)
     mcp config             Print ready-to-paste configuration for AI clients
@@ -267,6 +273,23 @@ pub enum Commands {
     },
     /// Display version and build metadata.
     Version,
+    /// Optional AutoHotkey integration (OFF by default): `on`, `off`, or `status` (default).
+    /// When on, the running app accepts a few local commands from AHK scripts (see `remote`).
+    Ahk {
+        /// `on`, `off` or `status`.
+        state: Option<String>,
+    },
+    /// Send one command to the running app over the AutoHotkey channel (needs `ahk on`):
+    /// ping | version | status | enable | disable | toggle | undo | pause-app | settings [section] | quit.
+    /// Exit code 0 = done, 2 = bad command, 7 = app not reachable, 8 = app could not do it.
+    Remote {
+        /// The command and its optional argument, e.g. `toggle` or `settings languages`.
+        #[arg(required = true, num_args = 1..=2)]
+        command: Vec<String>,
+        /// How long to wait for the app, in milliseconds (100-10000).
+        #[arg(long, default_value_t = 2000)]
+        timeout_ms: u32,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -1336,6 +1359,11 @@ fn execute_inner(
             });
             Ok(0)
         }
+        Commands::Ahk { state } => run_ahk(service, state.as_deref(), json_mode),
+        Commands::Remote {
+            command,
+            timeout_ms,
+        } => Ok(run_remote(&command, timeout_ms, json_mode)),
         Commands::Version => {
             let info = serde_json::json!({
                 "name": "WinAutoCorrect",
@@ -1348,6 +1376,110 @@ fn execute_inner(
             Ok(0)
         }
     }
+}
+
+/// `ahk on|off|status`. Changing the switch only edits settings.json; a running background
+/// instance picks it up within a second (same path as every other setting).
+fn run_ahk(
+    service: &Arc<AppService>,
+    state: Option<&str>,
+    json_mode: bool,
+) -> Result<i32, ServiceError> {
+    let state = state.unwrap_or("status");
+    if !state.eq_ignore_ascii_case("status") {
+        let on = parse_on_off(state)?;
+        let mut cfg = service.config.read().clone();
+        cfg.integrations.ahk_enabled = on;
+        service.apply_config(cfg)?;
+    }
+    let enabled = service.config.read().integrations.ahk_enabled;
+    // Only probe the pipe when the switch is on: with it off there is nothing to find.
+    let reachable = enabled
+        && ac_ahk::send(&ac_ahk::Request::Ping, 300)
+            .map(|r| r.is_ok())
+            .unwrap_or(false);
+    let pipe = ac_ahk::own_pipe_name();
+    emit(
+        &serde_json::json!({
+            "ok": true,
+            "ahk_enabled": enabled,
+            "pipe": pipe,
+            "running_instance_reachable": reachable,
+            "protocol_version": ac_ahk::PROTOCOL_VERSION,
+        }),
+        json_mode,
+        || {
+            format!(
+                "AutoHotkey integration: {}{}",
+                if enabled { "ON" } else { "off (default)" },
+                match (enabled, &pipe) {
+                    (true, Some(p)) => format!(
+                        " | pipe {p} | running app {}",
+                        if reachable {
+                            "answers"
+                        } else {
+                            "not reachable yet (start AutoCorrect, or wait a second)"
+                        }
+                    ),
+                    _ => String::new(),
+                }
+            )
+        },
+    );
+    Ok(0)
+}
+
+/// `remote <command>`: one request to the running instance. Needs no `AppService`, so
+/// `AutoCorrect.exe` calls it before loading any dictionary (fast enough for hotkeys).
+pub fn run_remote(command: &[String], timeout_ms: u32, json_mode: bool) -> i32 {
+    let text = command.join(" ");
+    let req = match ac_ahk::parse_request(text.as_bytes()) {
+        Ok(r) => r,
+        Err(e) => {
+            let msg = format!("{} (try: AutoCorrect help remote)", e.message());
+            return remote_fail(2, &msg, json_mode);
+        }
+    };
+    match ac_ahk::send(&req, timeout_ms.clamp(100, 10_000)) {
+        Ok(ac_ahk::Response::Ok(fields)) => {
+            let map: serde_json::Map<String, serde_json::Value> = fields
+                .iter()
+                .map(|(k, v)| (k.clone(), serde_json::Value::String(v.clone())))
+                .collect();
+            emit(
+                &serde_json::json!({"ok": true, "command": req.verb(), "reply": map}),
+                json_mode,
+                || {
+                    let kv: Vec<String> = fields.iter().map(|(k, v)| format!("{k}={v}")).collect();
+                    format!("OK {}", kv.join(" ")).trim_end().to_string()
+                },
+            );
+            0
+        }
+        Ok(ac_ahk::Response::Err { code, message }) => {
+            let code = if code == 0 { 8 } else { i32::from(code) };
+            remote_fail(code, &message, json_mode)
+        }
+        Err(e) => {
+            let code = match e {
+                ac_ahk::ClientError::Timeout | ac_ahk::ClientError::BadReply => 8,
+                _ => 7,
+            };
+            remote_fail(code, &e.message(), json_mode)
+        }
+    }
+}
+
+fn remote_fail(code: i32, msg: &str, json_mode: bool) -> i32 {
+    if json_mode {
+        println!(
+            "{}",
+            serde_json::json!({"ok": false, "exit_code": code, "error": msg})
+        );
+    } else {
+        eprintln!("Error: {msg}");
+    }
+    code
 }
 
 /// Maximum accepted passphrase length in bytes (excluding the line terminator).

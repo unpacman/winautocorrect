@@ -20,6 +20,16 @@ mod background;
 fn main() -> ExitCode {
     let args = CliArgs::parse();
 
+    // `remote` talks to the running instance over the optional AutoHotkey pipe. It needs no
+    // dictionaries or settings, so it skips opening the workspace and returns at once.
+    if let Some(Commands::Remote {
+        command,
+        timeout_ms,
+    }) = &args.command
+    {
+        return ExitCode::from(ac_cli::run_remote(command, *timeout_ms, args.json) as u8);
+    }
+
     // Background mode must release/detach the console before anything else (Windows only).
     #[cfg(windows)]
     if args.command.is_none() {

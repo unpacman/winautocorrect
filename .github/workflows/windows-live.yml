@@ -1,7 +1,7 @@
 name: windows-live
 on:
   push:
-    branches: ["audit/**", "feat/**"]
+    branches: ["audit/**", "feat/**", "claude/**"]
   workflow_dispatch:
 concurrency:
   group: live-${{ github.ref }}
@@ -45,6 +45,24 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: ./scripts/ci/live_test.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
+      - name: Install AutoHotkey v2 (pinned, hash-checked; CI runner only)
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\ahk.zip"
+          Invoke-WebRequest https://www.autohotkey.com/download/2.0/AutoHotkey_2.0.33.zip -OutFile $zip
+          $h = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($h -ne '6764462EEF507850500C372453841512DA503D9BFDABE0130F8FB6DDC8AF6B49') { throw "AutoHotkey zip hash mismatch: $h" }
+          Expand-Archive $zip "$env:RUNNER_TEMP\ahk" -Force
+          # Syntax-check the shipped library, the examples and the test script with the real interpreter.
+          foreach ($f in 'integrations/ahk/WinAutoCorrect.ahk', 'integrations/ahk/Examples.ahk', 'scripts/ci/ahk_selftest.ahk') {
+            $p = Start-Process "$env:RUNNER_TEMP\ahk\AutoHotkey64.exe" -ArgumentList @('/ErrorStdOut', '/validate', $f) -Wait -PassThru -RedirectStandardError "$env:RUNNER_TEMP\validate.err" -RedirectStandardOutput "$env:RUNNER_TEMP\validate.out"
+            Get-Content "$env:RUNNER_TEMP\validate.err", "$env:RUNNER_TEMP\validate.out" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "$f failed validation (exit $($p.ExitCode))" }
+            "$f validated"
+          }
+      - name: AutoHotkey integration test (off by default, live on/off, security, resources)
+        shell: pwsh
+        run: ./scripts/ci/ahk_test.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work" -Ahk "$env:RUNNER_TEMP\ahk\AutoHotkey64.exe"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -55,3 +73,6 @@ jobs:
             ${{ runner.temp }}/work/*.json
             ${{ runner.temp }}/work/*.txt
             ${{ runner.temp }}/work/*.err
+            ${{ runner.temp }}/work/ahk/*.json
+            ${{ runner.temp }}/work/ahk/*.txt
+            ${{ runner.temp }}/work/ahk/*.err

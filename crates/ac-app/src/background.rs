@@ -13,9 +13,9 @@ use std::process::{Child, Command, Stdio};
 use std::ptr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use crossbeam_channel::{unbounded, RecvTimeoutError};
+use crossbeam_channel::{unbounded, Receiver, RecvTimeoutError, Sender};
 use windows_sys::Win32::Foundation::{GetLastError, ERROR_ALREADY_EXISTS};
 use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
 use windows_sys::Win32::System::Threading::CreateMutexW;
@@ -173,12 +173,18 @@ pub fn run(service: Arc<AppService>) -> u8 {
         Arc::new(Win32ClipboardGuard),
     );
 
-    let (enabled0, startup0) = {
+    let (enabled0, startup0, ahk0) = {
         let c = service.config.read();
-        (c.general.enabled, c.startup.start_with_windows)
+        (
+            c.general.enabled,
+            c.startup.start_with_windows,
+            c.integrations.ahk_enabled,
+        )
     };
     let enabled = Arc::new(AtomicBool::new(enabled0));
     let startup = Arc::new(AtomicBool::new(startup0));
+    // Optional AutoHotkey channel: only this flag exists while the setting is off.
+    let ahk_wanted = Arc::new(AtomicBool::new(ahk0));
 
     let (menu_tx, menu_rx) = unbounded::<TrayMenuAction>();
     let host = match PlatformHost::start(
@@ -204,6 +210,7 @@ pub fn run(service: Arc<AppService>) -> u8 {
         let prod = producer.clone();
         let en = Arc::clone(&enabled);
         let su = Arc::clone(&startup);
+        let ahk_w = Arc::clone(&ahk_wanted);
         std::thread::Builder::new()
             .name("ac-pipeline-worker".into())
             .spawn(move || {
@@ -220,6 +227,7 @@ pub fn run(service: Arc<AppService>) -> u8 {
                             prod.set_enabled(c.general.enabled);
                             en.store(c.general.enabled, Ordering::Release);
                             su.store(c.startup.start_with_windows, Ordering::Release);
+                            ahk_w.store(c.integrations.ahk_enabled, Ordering::Release);
                         }
                     },
                     {
@@ -255,8 +263,37 @@ pub fn run(service: Arc<AppService>) -> u8 {
 
     let mut settings_child: Option<Child> = None;
     let (mut drawn_enabled, mut drawn_startup) = (enabled0, startup0);
+    let mut ahk: Option<AhkChannel> = None;
+    let mut ahk_retry_at = Instant::now();
     loop {
-        match menu_rx.recv_timeout(Duration::from_millis(500)) {
+        reconcile_ahk(&ahk_wanted, &mut ahk, &mut ahk_retry_at, &service);
+        let next = match &ahk {
+            // Setting off (the default): exactly the loop this app always had.
+            None => menu_rx.recv_timeout(Duration::from_millis(500)),
+            Some(ch) => crossbeam_channel::select! {
+                recv(menu_rx) -> m => m.map_err(|_| RecvTimeoutError::Disconnected),
+                recv(ch.jobs) -> job => {
+                    if let Ok((req, reply)) = job {
+                        let (resp, quit) = handle_remote(
+                            req,
+                            &service,
+                            &producer,
+                            &enabled,
+                            &worker_tx,
+                            &root,
+                            &mut settings_child,
+                        );
+                        let _ = reply.send(resp);
+                        if quit {
+                            break;
+                        }
+                    }
+                    Err(RecvTimeoutError::Timeout)
+                },
+                default(Duration::from_millis(500)) => Err(RecvTimeoutError::Timeout),
+            },
+        };
+        match next {
             Ok(TrayMenuAction::Exit) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(action) => handle_action(
                 action,
@@ -280,7 +317,9 @@ pub fn run(service: Arc<AppService>) -> u8 {
         }
     }
 
-    // Full teardown: stop accepting input, remove tray + hooks, stop worker, release service.
+    // Full teardown: close the optional AHK pipe, stop accepting input, remove tray + hooks,
+    // stop worker, release service.
+    drop(ahk.take());
     producer.set_enabled(false);
     host.stop();
     let _ = worker_tx.send(WorkerCommand::Stop);
@@ -300,14 +339,8 @@ fn handle_action(
     root: &Path,
     settings_child: &mut Option<Child>,
 ) {
-    let open_settings = |section: Option<&str>, child: &mut Option<Child>| {
-        if let Some(c) = child.as_mut() {
-            if matches!(c.try_wait(), Ok(None)) {
-                return; // a Settings window is already open
-            }
-        }
-        *child = spawn_settings(root, section).ok();
-    };
+    let open_settings =
+        |section: Option<&str>, child: &mut Option<Child>| open_settings_once(root, section, child);
     match action {
         TrayMenuAction::ToggleEnabled => {
             let new = !enabled.load(Ordering::Acquire);
@@ -367,6 +400,162 @@ fn handle_action(
         }
         TrayMenuAction::ToggleSuggestions | TrayMenuAction::Exit => {}
     }
+}
+
+/// Opens Settings unless a Settings window started by this instance is still open.
+fn open_settings_once(root: &Path, section: Option<&str>, child: &mut Option<Child>) {
+    if let Some(c) = child.as_mut() {
+        if matches!(c.try_wait(), Ok(None)) {
+            return; // a Settings window is already open
+        }
+    }
+    *child = spawn_settings(root, section).ok();
+}
+
+/// A request from the AHK pipe thread plus the slot for its reply. Requests are executed here,
+/// on the tray loop, one at a time, exactly like tray menu clicks (no new shared-state races).
+type RemoteJob = (ac_ahk::Request, Sender<ac_ahk::Response>);
+
+/// The running AutoHotkey channel. Dropping it stops the pipe thread and closes the pipe.
+struct AhkChannel {
+    jobs: Receiver<RemoteJob>,
+    _server: ac_ahk::PipeServer,
+}
+
+/// Starts or stops the AHK channel to match the setting. A failed start (pipe name taken, for
+/// example by a second portable copy in the same session) is retried at most every 30 s.
+fn reconcile_ahk(
+    wanted: &AtomicBool,
+    ahk: &mut Option<AhkChannel>,
+    retry_at: &mut Instant,
+    service: &AppService,
+) {
+    use ac_storage::{DiagnosticCategory, DiagnosticSeverity};
+    let want = wanted.load(Ordering::Acquire);
+    if !want {
+        if ahk.take().is_some() {
+            service.diagnostics.lock().record(
+                DiagnosticSeverity::Info,
+                DiagnosticCategory::Lifecycle,
+                "AHK_STOPPED",
+                "AutoHotkey integration switched off; pipe closed.",
+            );
+        }
+        return;
+    }
+    if ahk.is_some() || Instant::now() < *retry_at {
+        return;
+    }
+    let (tx, rx) = crossbeam_channel::bounded::<RemoteJob>(8);
+    let started = ac_ahk::PipeServer::start(move |req| {
+        let (rtx, rrx) = crossbeam_channel::bounded(1);
+        if tx.send_timeout((req, rtx), Duration::from_secs(1)).is_err() {
+            return ac_ahk::Response::err(ac_ahk::protocol::code::FAILED, "busy");
+        }
+        rrx.recv_timeout(Duration::from_secs(2))
+            .unwrap_or_else(|_| ac_ahk::Response::err(ac_ahk::protocol::code::FAILED, "no answer"))
+    });
+    match started {
+        Ok(server) => {
+            *ahk = Some(AhkChannel {
+                jobs: rx,
+                _server: server,
+            });
+            service.diagnostics.lock().record(
+                DiagnosticSeverity::Info,
+                DiagnosticCategory::Lifecycle,
+                "AHK_STARTED",
+                "AutoHotkey integration on; local pipe open for the current user.",
+            );
+        }
+        Err(_) => {
+            *retry_at = Instant::now() + Duration::from_secs(30);
+            service.diagnostics.lock().record(
+                DiagnosticSeverity::Warn,
+                DiagnosticCategory::Lifecycle,
+                "AHK_START_FAILED",
+                "AutoHotkey pipe could not be created (name in use by another instance?); retrying in 30 s.",
+            );
+        }
+    }
+}
+
+/// Executes one AHK request. Returns the reply and whether the app should exit.
+fn handle_remote(
+    req: ac_ahk::Request,
+    service: &Arc<AppService>,
+    producer: &ac_os::InputQueueProducer,
+    enabled: &Arc<AtomicBool>,
+    worker_tx: &crossbeam_channel::Sender<WorkerCommand>,
+    root: &Path,
+    settings_child: &mut Option<Child>,
+) -> (ac_ahk::Response, bool) {
+    use ac_ahk::protocol::code;
+    use ac_ahk::{Request as R, Response};
+    let set_enabled = |on: bool| -> Response {
+        match service.set_enabled(on) {
+            Ok(()) => {
+                producer.set_enabled(on);
+                enabled.store(on, Ordering::Release);
+                Response::ok().with("enabled", u8::from(on))
+            }
+            Err(_) => Response::err(code::FAILED, "could not save the setting"),
+        }
+    };
+    let resp = match req {
+        R::Ping => Response::ok().with("app", "WinAutoCorrect"),
+        R::Version => Response::ok()
+            .with("version", env!("CARGO_PKG_VERSION"))
+            .with("protocol", ac_ahk::PROTOCOL_VERSION),
+        R::Status => {
+            let st = service.status();
+            let app = last_foreground_app();
+            let paused = app
+                .as_deref()
+                .map(|a| service.compat.is_app_paused(a))
+                .unwrap_or(false);
+            Response::ok()
+                .with("enabled", u8::from(enabled.load(Ordering::Acquire)))
+                .with("suggestions", u8::from(st.suggestions_enabled))
+                .with("app_paused", u8::from(paused))
+                .with("packs_on", st.packs_on.len())
+                .with("packs_off", st.packs_off.len())
+                .with("version", env!("CARGO_PKG_VERSION"))
+        }
+        R::Enable => set_enabled(true),
+        R::Disable => set_enabled(false),
+        R::Toggle => set_enabled(!enabled.load(Ordering::Acquire)),
+        R::Undo => {
+            if worker_tx.send(WorkerCommand::UndoLast).is_ok() {
+                Response::ok().with("undo", "requested")
+            } else {
+                Response::err(code::FAILED, "worker not running")
+            }
+        }
+        R::PauseApp => match last_foreground_app() {
+            Some(app) => {
+                let paused = service.compat.toggle_pause_app(&app);
+                Response::ok()
+                    .with("app_paused", u8::from(paused))
+                    .with("app", &app)
+            }
+            None => Response::err(code::FAILED, "no foreground app seen yet"),
+        },
+        R::Settings(section) => {
+            if let Some(s) = section.as_deref() {
+                if ac_gui::model::SettingsSection::from_cli_name(s).is_none() {
+                    return (
+                        Response::err(code::USAGE, "unknown settings section"),
+                        false,
+                    );
+                }
+            }
+            open_settings_once(root, section.as_deref(), settings_child);
+            Response::ok().with("settings", "opened")
+        }
+        R::Quit => return (Response::ok().with("quit", 1), true),
+    };
+    (resp, false)
 }
 
 /// CI-only outcome trace (variant names and skip reasons, never typed text) used to debug the
