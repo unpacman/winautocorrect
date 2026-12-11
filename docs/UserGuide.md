@@ -96,6 +96,12 @@ Before every agent change, import and update a backup is taken. `AutoCorrect bac
 ## 12. AI agents
 `AutoCorrect mcp config` prints the configuration for your AI client; see [MCP.md](MCP.md).
 
+## AutoHotkey (optional, off by default)
+Turn it on in Settings > Advanced ("Let AutoHotkey scripts control WinAutoCorrect") or with `AutoCorrect ahk on`. AutoHotkey v2
+scripts can then toggle autocorrect, undo, pause the current app, open Settings or quit, through a local pipe that only your
+Windows account can use (typed text is never exposed). A library and example hotkeys are in `integrations\ahk\`. Any CLI command
+also works from AutoHotkey with the switch off. Details: [AUTOHOTKEY.md](AUTOHOTKEY.md).
+
 ## Troubleshooting
 `AutoCorrect self-test`, `AutoCorrect diagnostics view`, and `AutoCorrect resources` are the first things to run; paste their output when asking for help.
 

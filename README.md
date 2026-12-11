@@ -42,4 +42,9 @@ cargo build --release            # Rust 1.95+ (tested with 1.100)
 scripts\verify.ps1               # fmt, check, test, clippy, CLI smoke tests (Windows)
 python scripts/build_dictpacks.py   # rebuild the dictionary packs (deterministic)
 ```
-Licence: code `MIT OR Apache-2.0`. Data licences differ per source: see `LICENSES/`.
+## Licence
+The program code is dual-licensed under **MIT OR Apache-2.0** (your choice): [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE).
+Anyone may use, modify, extend, redistribute and sell it, and build on it, for any purpose, as long as the copyright and licence notices
+(and, for Apache-2.0, the [NOTICE](NOTICE) file) stay with every copy. Please credit the original project when you build on it.
+Bundled dictionary data and fonts keep their own (also free, commercial-use-friendly) terms with attribution requirements: see [NOTICE](NOTICE),
+[`LICENSES/`](LICENSES/) and [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md). Contributions are accepted under the same dual licence.

@@ -755,6 +755,15 @@ impl eframe::App for AutoCorrectGuiApp {
                     ui.checkbox(&mut self.model.draft.replacement.prefer_unicode_send_input, "Prefer non-clipboard Unicode SendInput replacement").on_hover_text("Type replacements directly instead of using the clipboard. Safer; keep on.");
                     ui.checkbox(&mut self.model.draft.replacement.allow_clipboard_fallback, "Allow guarded clipboard fallback").on_hover_text("Only for apps that reject direct typing. Your clipboard is saved and restored afterwards.");
                     ui.checkbox(&mut self.model.draft.backups.auto_backup_before_changes, "Create automatic backup before config/import changes").on_hover_text("Backs up settings and dictionaries before imports, updates and settings changes.");
+                    ui.separator();
+                    ui.heading("AutoHotkey integration (optional)");
+                    ui.checkbox(&mut self.model.draft.integrations.ahk_enabled, "Let AutoHotkey scripts control WinAutoCorrect").on_hover_text("Off by default. When on, the running app listens on a local named pipe that only your Windows account can use. Scripts can turn autocorrect on or off, undo, pause the current app, open Settings or quit. Typed text is never exposed. Takes effect about a second after Apply.");
+                    ui.small("Off by default. When off, nothing extra runs. When on, there is one small background thread and no network access. A sample AutoHotkey v2 library is in the integrations\\ahk folder; see docs\\AUTOHOTKEY.md.");
+                    if self.model.draft.integrations.ahk_enabled {
+                        if let Some(p) = ac_ahk::own_pipe_name() {
+                            ui.small(format!("Pipe for this Windows session: {p}"));
+                        }
+                    }
                 }
                 SettingsSection::LearningPersonalization => {
                     ui.heading("Your spellings");

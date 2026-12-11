@@ -76,6 +76,20 @@ pub struct AppConfig {
     /// every pack of that language at once, without touching any other language.
     #[serde(default)]
     pub disabled_languages: Vec<String>,
+    /// Optional integrations with other programs (everything OFF by default).
+    #[serde(default)]
+    pub integrations: IntegrationsConfig,
+}
+
+/// Optional integrations. Each switch is independent and OFF by default; when off, nothing of the
+/// integration is started (no thread, no pipe, no listener).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct IntegrationsConfig {
+    /// AutoHotkey control channel: a local named pipe, current Windows user only, that lets AHK
+    /// scripts turn autocorrect on/off, undo, pause the current app, open Settings or quit.
+    /// It never exposes typed text. See docs/AUTOHOTKEY.md.
+    pub ahk_enabled: bool,
 }
 
 /// Dictionary memory management. All switches default to OFF.
@@ -254,6 +268,7 @@ impl Default for AppConfig {
             updates: UpdateConfig::default(),
             disabled_packs: Vec::new(),
             disabled_languages: Vec::new(),
+            integrations: IntegrationsConfig::default(),
             compatibility: CompatibilityConfig {
                 disable_in_ides: true,
                 disable_in_terminals: true,

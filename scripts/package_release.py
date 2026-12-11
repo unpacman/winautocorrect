@@ -20,7 +20,7 @@ BAD_CORE = ("-SA", "-NC", "GPL", "SHARE")
 
 DOCS_ALLOWLIST = [
     "UserGuide.md", "QuickStart.md", "INSTALL.md", "UPDATING.md", "SIGNING.md", "PUBLISHING_UPDATES.md", "MCP.md",
-    "DATA_SOURCES.md", "ARCHITECTURE.md", "WINDOWS_TEST_CHECKLIST.md", "LIVE_TEST_GUIDE.md", "RELEASE_REPORT.md", "reports",
+    "DATA_SOURCES.md", "AUTOHOTKEY.md", "ARCHITECTURE.md", "WINDOWS_TEST_CHECKLIST.md", "LIVE_TEST_GUIDE.md", "RELEASE_REPORT.md", "reports",
 ]
 
 def pack_meta(path: Path) -> dict:
@@ -93,6 +93,11 @@ def main(argv=None):
             if data_dir.is_dir():
                 shutil.copytree(data_dir, dest / "Dictionaries" / "Optional" / p.stem)
     shutil.copytree(ROOT / "LICENSES", dest / "LICENSES")
+    for name_ in ("LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
+        shutil.copy2(ROOT / name_, dest / name_)
+    # Optional AutoHotkey v2 library and examples (plain text; inert unless the user enables the integration).
+    if (ROOT / "integrations" / "ahk").is_dir():
+        shutil.copytree(ROOT / "integrations" / "ahk", dest / "integrations" / "ahk")
     # User-facing documentation only: development handoffs, conversation logs and agent prompts are not shipped.
     (dest / "docs").mkdir()
     for name_ in DOCS_ALLOWLIST:

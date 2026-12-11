@@ -5,6 +5,7 @@ members = [
     "crates/ac-dictpack",
     "crates/ac-storage",
     "crates/ac-os",
+    "crates/ac-ahk",
     "crates/ac-mcp",
     "crates/ac-update",
     "crates/ac-service",
@@ -25,6 +26,7 @@ ac-core = { path = "crates/ac-core" }
 ac-dictpack = { path = "crates/ac-dictpack" }
 ac-storage = { path = "crates/ac-storage" }
 ac-os = { path = "crates/ac-os" }
+ac-ahk = { path = "crates/ac-ahk" }
 ac-mcp = { path = "crates/ac-mcp" }
 ac-service = { path = "crates/ac-service" }
 ac-cli = { path = "crates/ac-cli" }

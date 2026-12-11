@@ -13,8 +13,8 @@ pub mod transfer;
 pub use atomic::{atomic_write, read_bounded};
 pub use backup::{BackupManager, BackupManifest};
 pub use config::{
-    AppCompatMode, AppConfig, LearningConfig, ResourceConfig, ThemeMode, TrayLeftClickAction,
-    UpdateConfig, CURRENT_CONFIG_SCHEMA,
+    AppCompatMode, AppConfig, IntegrationsConfig, LearningConfig, ResourceConfig, ThemeMode,
+    TrayLeftClickAction, UpdateConfig, CURRENT_CONFIG_SCHEMA,
 };
 pub use crypto::{decrypt_export, encrypt_export, EncryptedEnvelope, KdfParams};
 pub use diagnostics::{DiagnosticCategory, DiagnosticEvent, DiagnosticSeverity, DiagnosticsLog};

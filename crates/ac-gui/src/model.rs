@@ -167,6 +167,7 @@ impl StagedSettingsModel {
             SettingsSection::Advanced => {
                 self.draft.replacement = def.replacement;
                 self.draft.backups = def.backups;
+                self.draft.integrations = def.integrations;
             }
             _ => {}
         }
@@ -249,5 +250,37 @@ mod tests {
         model.apply(&svc).expect("apply");
         assert!(!model.has_unsaved_changes());
         assert!(svc.config.read().engine.suggestions_enabled);
+    }
+
+    #[test]
+    fn ahk_switch_stages_applies_cancels_and_resets_on_its_own() {
+        let dir = tempdir().expect("tempdir");
+        let svc = AppService::open(PortablePaths::from_root(dir.path())).expect("open");
+        let mut model = StagedSettingsModel::from_config(svc.config.read().clone());
+        assert!(!model.draft.integrations.ahk_enabled, "off by default");
+
+        model.draft.integrations.ahk_enabled = true;
+        assert!(model.has_unsaved_changes());
+        model.cancel();
+        assert!(!model.draft.integrations.ahk_enabled);
+
+        model.draft.integrations.ahk_enabled = true;
+        model.apply(&svc).expect("apply");
+        assert!(svc.config.read().integrations.ahk_enabled);
+        let mut expected = AppConfig::default();
+        expected.integrations.ahk_enabled = true;
+        expected.general.first_run_prompt_completed =
+            svc.config.read().general.first_run_prompt_completed;
+        assert_eq!(*svc.config.read(), expected, "nothing else changed");
+
+        // Resetting another section leaves the switch alone; resetting Advanced turns it off.
+        model.active_section = SettingsSection::Languages;
+        model.reset_active_section();
+        assert!(model.draft.integrations.ahk_enabled);
+        model.active_section = SettingsSection::Advanced;
+        model.reset_active_section();
+        assert!(!model.draft.integrations.ahk_enabled);
+        model.apply(&svc).expect("apply");
+        assert!(!svc.config.read().integrations.ahk_enabled);
     }
 }

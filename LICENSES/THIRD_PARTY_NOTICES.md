@@ -1,6 +1,8 @@
 # Third-Party Licenses & Attribution Notices
 
-WinAutoCorrect is dual-licensed under MIT OR Apache-2.0.
+WinAutoCorrect's program code is dual-licensed under MIT OR Apache-2.0 (texts: `LICENSE-MIT`, `LICENSE-APACHE`; attribution summary: `NOTICE`, all in the
+repository and release root). Data and fonts listed below keep their own licences. The sections further down were written as the project grew;
+where an early section says "planned" or "pending", the later sections ("Licence texts now included", "Hinglish packs") record the current state.
 
 ## Direct Rust Crate Dependencies (Statically Linked)
 - `serde`, `serde_json` — MIT OR Apache-2.0
@@ -26,7 +28,7 @@ These font files are compiled into `AutoCorrect.exe` and are NOT covered by the 
 - Hack Regular — MIT (Source Foundry; derived from Bitstream Vera / DejaVu)
 - Noto Emoji Regular — **SIL Open Font License 1.1** (`OFL.txt`)
 - emoji-icon-font — MIT
-Status: **verification pending.** The exact font set depends on the pinned `epaint_default_fonts` version (this workspace pins `eframe`/`egui` 0.29). Before release, confirm the font files and license texts in the vendored crate and ship the full license texts alongside the executable (e.g., `LICENSES/fonts/`).
+Status: **resolved** - the licence texts are now shipped in `LICENSES/bundled/` (see "Licence texts now included" below). Historical note: the exact font set depends on the pinned `epaint_default_fonts` version (this workspace pins `eframe`/`egui` 0.29). Before release, confirm the font files and license texts in the vendored crate and ship the full license texts alongside the executable (e.g., `LICENSES/fonts/`).
 
 ## Dictionary Data Sources (planned ingestion; not yet bundled at scale)
 - SymSpell `frequency_dictionary_en_82_765.txt`: the SymSpell *code* is MIT (Wolf Garbe), but the project author states this file was created by intersecting **Google Books Ngram** data (Creative Commons Attribution 3.0 Unported; attribution required) with **SCOWL**. The data file therefore carries those upstream terms, not only MIT. Required: attribution to Google Books Ngram Viewer and the SCOWL copyright/license notice (SCOWL license text still to be verified and recorded here) before bundling.

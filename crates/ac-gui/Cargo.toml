@@ -7,6 +7,7 @@ license.workspace = true
 description = "High-DPI responsive Windows desktop GUI, staged transactional settings, Correction Laboratory, and opt-in suggestions model"
 
 [dependencies]
+ac-ahk.workspace = true
 ac-core.workspace = true
 ac-storage.workspace = true
 ac-service.workspace = true
