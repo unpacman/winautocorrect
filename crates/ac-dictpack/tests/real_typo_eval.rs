@@ -1,4 +1,4 @@
-//! Accuracy of the SHIPPED core English pack on REAL human misspellings (not synthetic edits).
+//! Accuracy of the SHIPPED core English packs on REAL human misspellings (not synthetic edits).
 //!
 //! Corpus: `AC_TYPO_CORPUS` = TSV `typo<TAB>correct` (extra columns ignored). When unset the test
 //! falls back to the Wikipedia community list shipped for the optional pack (used here purely as
@@ -18,11 +18,14 @@ fn root() -> PathBuf {
 
 fn engine(level: Aggressiveness) -> CorrectionEngine {
     let mgr = Arc::new(MultiPackManager::new());
-    mgr.mount(
-        root().join("Dictionaries/Languages/en-US.acpack"),
-        8 * 1024 * 1024,
-    )
-    .expect("mount");
+    // The core English packs as shipped (all on by default): base + extra rules + tech terms.
+    for code in ["en-US", "en-US-rules", "en-US-tech"] {
+        mgr.mount(
+            root().join(format!("Dictionaries/Languages/{code}.acpack")),
+            8 * 1024 * 1024,
+        )
+        .expect("mount");
+    }
     let mut eng = CorrectionEngine::default().with_external_packs(mgr);
     level.apply_to(&mut eng.policy);
     eng

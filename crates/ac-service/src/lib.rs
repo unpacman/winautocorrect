@@ -84,18 +84,35 @@ pub fn pack_language(code: &str) -> String {
     auxiliary_parent(code).unwrap_or_else(|| code.to_string())
 }
 
-/// An optional pack found in `Dictionaries/Optional/`.
+/// Pack switch rule shared by start-up and live changes: a pack is on unless it, or its whole
+/// language, is listed as off in the settings.
+pub fn pack_enabled_in(cfg: &ac_storage::AppConfig, code: &str) -> bool {
+    !cfg.disabled_packs.iter().any(|c| c == code)
+        && !cfg.disabled_languages.contains(&pack_language(code))
+}
+
+/// A dictionary pack found on disk (`Dictionaries/Languages` or `Dictionaries/Optional`).
 #[derive(Debug, Clone, serde::Serialize)]
-pub struct OptionalPackInfo {
+pub struct PackInfo {
     pub code: String,
+    /// Language the pack belongs to (`hi-Latn-ext` -> `hi-Latn`).
+    pub language: String,
     pub display_name: String,
     pub license: String,
     pub vocab_words: usize,
     pub rules: usize,
+    /// Effective state: neither this pack nor its whole language is switched off.
     pub enabled: bool,
-    /// Protect-only helper list (not a language the user selects).
+    /// The language's main dictionary (as opposed to an extra list that extends it).
+    pub base: bool,
+    /// Protect-only helper list (never used to correct text).
     pub auxiliary: bool,
+    /// Lives in `Dictionaries/Optional` (separate licence terms) rather than `Languages`.
+    pub optional: bool,
 }
+
+/// Former name of [`PackInfo`] (optional packs only).
+pub type OptionalPackInfo = PackInfo;
 
 /// Combined resource view for the CLI/GUI.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -122,6 +139,11 @@ pub struct AppStatus {
     pub mcp_running: bool,
     pub mcp_addr: Option<String>,
     pub diagnostics_enabled: bool,
+    /// Dictionary packs currently switched on / off (by code).
+    #[serde(default)]
+    pub packs_on: Vec<String>,
+    #[serde(default)]
+    pub packs_off: Vec<String>,
 }
 
 /// Individual check item inside the Self-Diagnostic Mode report.
@@ -251,7 +273,7 @@ impl AppService {
                     .unwrap_or("")
                     .to_string();
                 if p.extension().and_then(|e| e.to_str()) == Some("acpack")
-                    && !config.disabled_languages.contains(&pack_language(&stem))
+                    && pack_enabled_in(&config, &stem)
                 {
                     if let Err(e) = dict_packs.mount(&p, DEFAULT_CACHE_BUDGET_BYTES) {
                         pack_problems.push(format!(
@@ -306,6 +328,8 @@ impl AppService {
     }
 
     pub fn status(&self) -> AppStatus {
+        let (packs_on, packs_off): (Vec<_>, Vec<_>) =
+            self.list_packs().into_iter().partition(|p| p.enabled);
         let cfg = self.config.read();
         let eng = self.engine.read();
         let mcp = self.mcp_server.lock();
@@ -329,6 +353,8 @@ impl AppService {
             mcp_running,
             mcp_addr,
             diagnostics_enabled: cfg.diagnostics.enabled,
+            packs_on: packs_on.into_iter().map(|p| p.code).collect(),
+            packs_off: packs_off.into_iter().map(|p| p.code).collect(),
         }
     }
 
@@ -475,113 +501,109 @@ impl AppService {
         self.paths.dictionaries_dir.join("Optional")
     }
 
-    /// Optional packs present on disk (never mounted unless enabled). A pack whose language code
-    /// equals a core pack, or whose code differs from its file name, is ignored: an optional pack
-    /// can never replace a default dictionary.
-    pub fn list_optional_packs(&self) -> Vec<OptionalPackInfo> {
-        let (off_packs, off_langs) = {
-            let c = self.config.read();
-            (
-                c.disabled_optional_packs.clone(),
-                c.disabled_languages.clone(),
-            )
-        };
+    /// Whether a pack is switched on: neither the pack itself nor its whole language is off.
+    pub fn pack_enabled(&self, code: &str) -> bool {
+        pack_enabled_in(&self.config.read(), code)
+    }
+
+    /// Every pack found on disk (shipped `Languages/` and `Optional/`), with its effective state.
+    /// A pack whose code differs from its file name, or an optional pack that reuses a shipped
+    /// code, is ignored: an optional pack can never replace a default dictionary.
+    pub fn list_packs(&self) -> Vec<PackInfo> {
+        let cfg = self.config.read().clone();
         let mut out = Vec::new();
-        let Ok(rd) = std::fs::read_dir(self.optional_dir()) else {
-            return out;
-        };
-        for e in rd.flatten() {
-            let path = e.path();
-            let Some(stem) = path
-                .file_stem()
-                .and_then(|x| x.to_str())
-                .map(str::to_string)
-            else {
+        for (dir, optional) in [
+            (self.paths.dict_languages_dir.clone(), false),
+            (self.optional_dir(), true),
+        ] {
+            let Ok(rd) = std::fs::read_dir(&dir) else {
                 continue;
             };
-            if path.extension().and_then(|x| x.to_str()) != Some("acpack")
-                || self.shipped_pack_path(&stem).is_some()
-            {
-                continue;
+            for e in rd.flatten() {
+                let path = e.path();
+                let Some(stem) = path
+                    .file_stem()
+                    .and_then(|x| x.to_str())
+                    .map(str::to_string)
+                else {
+                    continue;
+                };
+                if path.extension().and_then(|x| x.to_str()) != Some("acpack")
+                    || (optional && self.shipped_pack_path(&stem).is_some())
+                {
+                    continue;
+                }
+                let Ok(p) = ac_dictpack::LazyDictPack::open(&path, 64 * 1024) else {
+                    continue;
+                };
+                let m = p.metadata();
+                if m.language_code != stem {
+                    continue;
+                }
+                out.push(PackInfo {
+                    enabled: pack_enabled_in(&cfg, &stem),
+                    language: pack_language(&stem),
+                    base: auxiliary_parent(&stem).is_none(),
+                    code: stem,
+                    display_name: m.display_name.clone(),
+                    license: m.license.clone(),
+                    vocab_words: m.total_vocab_words,
+                    rules: m.total_rules,
+                    auxiliary: p.is_protect_only(),
+                    optional,
+                });
             }
-            let Ok(p) = ac_dictpack::LazyDictPack::open(&path, 64 * 1024) else {
-                continue;
-            };
-            let m = p.metadata();
-            if m.language_code != stem {
-                continue;
-            }
-            out.push(OptionalPackInfo {
-                enabled: !off_packs.contains(&stem) && !off_langs.contains(&pack_language(&stem)),
-                code: stem,
-                display_name: m.display_name.clone(),
-                license: m.license.clone(),
-                vocab_words: m.total_vocab_words,
-                rules: m.total_rules,
-                auxiliary: p.is_protect_only(),
-            });
         }
-        out.sort_by(|a, b| a.code.cmp(&b.code));
+        out.sort_by(|a, b| (&a.language, !a.base, &a.code).cmp(&(&b.language, !b.base, &b.code)));
         out
+    }
+
+    /// Packs from `Dictionaries/Optional` only (kept for the `optional-packs` command).
+    pub fn list_optional_packs(&self) -> Vec<PackInfo> {
+        self.list_packs()
+            .into_iter()
+            .filter(|p| p.optional)
+            .collect()
     }
 
     /// Language dictionaries (two-part codes such as `en-US`, `hi-Latn`) shipped in `Languages/`.
     pub fn available_languages(&self) -> Vec<String> {
-        let mut v: Vec<String> = std::fs::read_dir(&self.paths.dict_languages_dir)
+        let mut v: Vec<String> = self
+            .list_packs()
             .into_iter()
-            .flatten()
-            .flatten()
-            .filter_map(|e| {
-                let p = e.path();
-                (p.extension().and_then(|x| x.to_str()) == Some("acpack"))
-                    .then(|| p.file_stem().and_then(|x| x.to_str()).map(str::to_string))
-                    .flatten()
-            })
-            .filter(|c| auxiliary_parent(c).is_none())
+            .filter(|p| p.base && !p.optional)
+            .map(|p| p.code)
             .collect();
         v.sort();
         v
     }
 
-    /// Mounts shipped language packs that are enabled and unloads the ones switched off (together
-    /// with everything that extends them). Other languages are never touched.
-    pub fn sync_language_packs(&self) {
-        let off = self.config.read().disabled_languages.clone();
+    /// Mounts every enabled pack and unloads every disabled one, each independently. A pack that is
+    /// already mounted (for example an updated revision) is left as it is.
+    pub fn sync_packs(&self) {
         let loaded = self.dict_packs.loaded_languages();
-        let Ok(rd) = std::fs::read_dir(&self.paths.dict_languages_dir) else {
-            return;
-        };
-        for e in rd.flatten() {
-            let path = e.path();
-            if path.extension().and_then(|x| x.to_str()) != Some("acpack") {
-                continue;
-            }
-            let Some(code) = path
-                .file_stem()
-                .and_then(|x| x.to_str())
-                .map(str::to_string)
-            else {
-                continue;
+        for info in self.list_packs() {
+            let dir = if info.optional {
+                self.optional_dir()
+            } else {
+                self.paths.dict_languages_dir.clone()
             };
-            if off.contains(&pack_language(&code)) {
-                self.dict_packs.unload(&code);
-            } else if !loaded.contains(&code) {
-                let _ = self.dict_packs.mount(&path, DEFAULT_CACHE_BUDGET_BYTES);
-            }
-        }
-    }
-
-    /// Mounts enabled optional packs and unloads disabled ones. Core packs are never touched.
-    pub fn sync_optional_packs(&self) {
-        self.sync_language_packs();
-        for info in self.list_optional_packs() {
-            let path = self.optional_dir().join(format!("{}.acpack", info.code));
             if info.enabled {
-                let _ = self.dict_packs.mount(&path, DEFAULT_CACHE_BUDGET_BYTES);
+                if !loaded.contains(&info.code) {
+                    let _ = self.dict_packs.mount(
+                        dir.join(format!("{}.acpack", info.code)),
+                        DEFAULT_CACHE_BUDGET_BYTES,
+                    );
+                }
             } else {
                 self.dict_packs.unload(&info.code);
             }
         }
+    }
+
+    /// Former name of [`AppService::sync_packs`].
+    pub fn sync_optional_packs(&self) {
+        self.sync_packs();
     }
 
     /// Whether `word` (lowercase) is a valid word in any mounted language pack.
@@ -618,16 +640,17 @@ impl AppService {
         self.dict_packs
             .all_pack_info()
             .into_iter()
-            .map(|(m, protect_only)| {
-                let role = if protect_only {
+            .map(|(m, _protect_only)| {
+                // Role follows the code: `hi-Latn-ext`, `en-US-rules`, `en-US-msp` extend a language;
+                // `en-US` is a language. (Rules-bearing extras such as `en-US-rules` are not protect-only.)
+                let parent = auxiliary_parent(&m.language_code);
+                let role = if parent.is_some() {
                     PackRole::Auxiliary
                 } else {
                     PackRole::Language
                 };
                 LoadedPackInfo {
-                    parent_language: (protect_only)
-                        .then(|| auxiliary_parent(&m.language_code))
-                        .flatten(),
+                    parent_language: parent,
                     display_name: m.display_name,
                     code: m.language_code,
                     revision: m.pack_version,

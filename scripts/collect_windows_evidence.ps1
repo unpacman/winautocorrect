@@ -37,6 +37,7 @@ if (Test-Path $exe) {
     Save "13_cli_status.txt"         { & $exe --portable-root $tmp --json status }
     Save "14_cli_resources.txt"      { & $exe --portable-root $tmp --json resources }
     Save "15_cli_optional_packs.txt" { & $exe --portable-root $tmp --json optional-packs list }
+    Save "15b_cli_packs.txt" { & $exe --portable-root $tmp --json packs list }
     Save "16_cli_aggressiveness.txt" { & $exe --portable-root $tmp --json aggressiveness }
     Save "17_cli_memory.txt"         { & $exe --portable-root $tmp --json memory status }
     Save "18_cli_update_status.txt"  { & $exe --portable-root $tmp --json update-status }

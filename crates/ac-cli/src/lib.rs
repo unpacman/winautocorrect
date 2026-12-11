@@ -34,8 +34,10 @@ COMMANDS BY TASK
   How aggressive
     aggressiveness [level] conservative | balanced | aggressive
     suggestions on|off     Optional suggestions popup (off by default)
-  Optional community dictionaries (separate licences, all off by default)
-    optional-packs         list | enable <code> | disable <code>
+  Languages and dictionary packs (everything on by default; each can be switched off)
+    languages              list | enable <code> | disable <code>   (a whole language)
+    packs                  list | enable <code> | disable <code>   (one pack, e.g. en-US-rules)
+    optional-packs         Same as 'packs', limited to Dictionaries/Optional
   Dictionaries and updates (the only network use; always optional)
     update-config          Set the signed update source, trusted key and monthly auto-check
     update                 Check for and install dictionary updates now
@@ -171,7 +173,13 @@ pub enum Commands {
     UpdateRollback { language: String },
     /// Remove a language's update and return to the pack that shipped with the app.
     UpdateReset { language: String },
-    /// English / Hinglish dictionaries: list them, or switch one off or on without touching the others.
+    /// Every dictionary pack (English base, extra rules, tech terms, Wikipedia list, Hinglish base,
+    /// extended and ambiguity lists): list them, or switch each one off or on on its own.
+    Packs {
+        #[command(subcommand)]
+        action: PackCmd,
+    },
+    /// English / Hinglish dictionaries: list them, or switch a whole language (all its packs) off or on.
     Languages {
         #[command(subcommand)]
         action: LanguageCmd,
@@ -350,6 +358,17 @@ pub enum OptionalCmd {
     Disable { code: String },
 }
 
+/// `AutoCorrect packs ...` actions.
+#[derive(Subcommand, Debug, Clone)]
+pub enum PackCmd {
+    /// List every pack with its language, licence, size and ON/off state.
+    List,
+    /// Turn one pack ON.
+    Enable { code: String },
+    /// Turn one pack OFF (other packs, including the rest of its language, are unaffected).
+    Disable { code: String },
+}
+
 /// `AutoCorrect languages ...` actions.
 #[derive(Subcommand, Debug, Clone)]
 pub enum LanguageCmd {
@@ -472,8 +491,8 @@ fn execute_inner(
             let st = service.status();
             emit(&st, json_mode, || {
                 format!(
-                    "WinAutoCorrect v{} | enabled={} | suggestions={} | vocab={} | rules={} | mcp_running={}",
-                    st.version, st.enabled, st.suggestions_enabled, st.built_in_vocab_count, st.built_in_rules_count + st.user_rules_count, st.mcp_running
+                    "WinAutoCorrect v{} | enabled={} | suggestions={} | vocab={} | rules={} | packs on={} off=[{}] | mcp_running={}",
+                    st.version, st.enabled, st.suggestions_enabled, st.built_in_vocab_count, st.built_in_rules_count + st.user_rules_count, st.packs_on.len(), st.packs_off.join(","), st.mcp_running
                 )
             });
             Ok(0)
@@ -633,9 +652,9 @@ fn execute_inner(
                         )));
                     }
                     let mut cfg = service.config.read().clone();
-                    cfg.disabled_optional_packs.retain(|c| c != code);
+                    cfg.disabled_packs.retain(|c| c != code);
                     if !on {
-                        cfg.disabled_optional_packs.push(code.clone());
+                        cfg.disabled_packs.push(code.clone());
                     }
                     service.apply_config(cfg)?;
                 }
@@ -664,6 +683,42 @@ fn execute_inner(
                     }
                 },
             );
+            Ok(0)
+        }
+        Commands::Packs { action } => {
+            if let PackCmd::Enable { code } | PackCmd::Disable { code } = &action {
+                let on = matches!(action, PackCmd::Enable { .. });
+                if !service.list_packs().iter().any(|p| &p.code == code) {
+                    return Err(ServiceError::InvalidInput(format!(
+                        "unknown pack '{}' (see: AutoCorrect packs list)",
+                        code.chars().take(32).collect::<String>()
+                    )));
+                }
+                let mut cfg = service.config.read().clone();
+                cfg.disabled_packs.retain(|c| c != code);
+                if !on {
+                    cfg.disabled_packs.push(code.clone());
+                }
+                service.apply_config(cfg)?;
+            }
+            let list = service.list_packs();
+            emit(&serde_json::json!({"packs": list}), json_mode, || {
+                list.iter()
+                    .map(|p| {
+                        format!(
+                            "{:<14} [{}]  {}  ({} words, {} rules; licence {}){}",
+                            p.code,
+                            if p.enabled { "ON " } else { "off" },
+                            p.display_name,
+                            p.vocab_words,
+                            p.rules,
+                            p.license,
+                            if p.auxiliary { "  protect-only" } else { "" }
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            });
             Ok(0)
         }
         Commands::Languages { action } => {

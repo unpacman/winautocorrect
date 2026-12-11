@@ -31,6 +31,14 @@ fn engine_with_level(langs: &[&str], level: Aggressiveness) -> CorrectionEngine 
     for l in langs {
         mgr.mount(pack_path(l), 8 * 1024 * 1024)
             .expect("mount shipped pack");
+        // English ships as a base pack plus separately toggleable extras; all are on by default,
+        // so the release gates measure what users actually get.
+        if *l == "en-US" {
+            for extra in ["en-US-rules", "en-US-tech"] {
+                mgr.mount(pack_path(extra), 8 * 1024 * 1024)
+                    .expect("mount shipped English extra pack");
+            }
+        }
     }
     let mut eng = CorrectionEngine::default().with_external_packs(mgr);
     level.apply_to(&mut eng.policy);
@@ -188,8 +196,11 @@ fn explicit_rule_sources() -> std::collections::HashSet<String> {
 /// the same pattern).
 fn curated_rule_sources() -> std::collections::HashSet<String> {
     let mut out = std::collections::HashSet::new();
-    let dir = root().join("datasets/en-US/ingest");
-    for entry in std::fs::read_dir(dir).expect("ingest dir") {
+    let dirs = ["datasets/en-US/ingest", "datasets/en-US-rules/ingest"];
+    for entry in dirs
+        .iter()
+        .flat_map(|d| std::fs::read_dir(root().join(d)).expect("ingest dir"))
+    {
         let path = entry.expect("entry").path();
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
         if !(name.starts_with("rules") && name.ends_with(".txt")) {

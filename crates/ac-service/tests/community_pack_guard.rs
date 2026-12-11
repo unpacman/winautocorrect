@@ -25,7 +25,7 @@ fn shipped_wikipedia_rules_never_rewrite_valid_hinglish_spellings_and_still_fire
     }
     let svc = AppService::open(PortablePaths::from_root(d.path())).unwrap();
     let mut cfg = svc.config.read().clone();
-    cfg.disabled_optional_packs.clear();
+    cfg.disabled_packs.clear();
     svc.apply_config(cfg).unwrap();
     let tsv = std::fs::read_to_string(root.join("Dictionaries/Optional/en-US-msp/en-US-msp.tsv"))
         .unwrap();

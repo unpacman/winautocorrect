@@ -1,7 +1,7 @@
 name: windows-live
 on:
   push:
-    branches: ["audit/**"]
+    branches: ["audit/**", "feat/**"]
   workflow_dispatch:
 concurrency:
   group: live-${{ github.ref }}

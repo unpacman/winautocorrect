@@ -2,9 +2,6 @@
  "dropped_words": [
   "heres (overridden by explicit rule)",
   "hows (overridden by explicit rule)",
-  "mp3",
-  "mp4",
-  "pop3",
   "whats (overridden by explicit rule)",
   "whens (overridden by explicit rule)",
   "wheres (overridden by explicit rule)"
@@ -21,7 +18,6 @@
   "lightening>lightning (source is a valid word)",
   "ont>not (source is a valid word)",
   "prefect>perfect (source is a valid word)",
-  "publically>publicly (source is a valid word)",
   "realise>realize (source is a valid word)",
   "recognise>recognize (source is a valid word)",
   "sargent>sergeant (source is a valid word)",
@@ -39,19 +35,16 @@
   "how's",
   "jewelry",
   "maneuver",
-  "mightn't",
   "must've",
   "neighbor",
   "that'd",
   "that'll",
-  "today's",
   "when's",
   "willful",
   "would've",
   "you've"
  ],
  "vocab_files": {
-  "unigram_symspell_en_82k.txt": 82834,
-  "unigram_tech_internet_en.txt": 267
+  "unigram_symspell_en_82k.txt": 82834
  }
 }

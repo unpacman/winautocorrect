@@ -66,13 +66,14 @@ pub struct AppConfig {
     /// Online dictionary updates (OFF by default; no network without explicit action).
     #[serde(default)]
     pub updates: UpdateConfig,
-    /// Codes of optional packs (Dictionaries/Optional/*.acpack) the user switched OFF. Optional
-    /// packs (English community typo data, Hinglish ambiguity list) are ON by default.
-    #[serde(default)]
-    pub disabled_optional_packs: Vec<String>,
-    /// Language dictionaries the user switched OFF (for example `hi-Latn`). Switching a language
-    /// off also unloads every pack that extends it (`hi-Latn-ext`, `hi-Latn-ambig`, ...), and never
-    /// affects any other language.
+    /// Codes of individual dictionary packs the user switched OFF (any pack, shipped or optional:
+    /// `en-US`, `en-US-rules`, `en-US-tech`, `en-US-msp`, `hi-Latn`, `hi-Latn-ext`,
+    /// `hi-Latn-ambig`, ...). Every pack is ON by default and toggles independently of the others.
+    /// (`disabled_optional_packs` is the name used by earlier builds.)
+    #[serde(default, alias = "disabled_optional_packs")]
+    pub disabled_packs: Vec<String>,
+    /// Languages switched OFF as a whole (for example `hi-Latn`): the master switch that turns off
+    /// every pack of that language at once, without touching any other language.
     #[serde(default)]
     pub disabled_languages: Vec<String>,
 }
@@ -251,7 +252,7 @@ impl Default for AppConfig {
             resources: ResourceConfig::default(),
             learning: LearningConfig::default(),
             updates: UpdateConfig::default(),
-            disabled_optional_packs: Vec::new(),
+            disabled_packs: Vec::new(),
             disabled_languages: Vec::new(),
             compatibility: CompatibilityConfig {
                 disable_in_ides: true,
@@ -350,7 +351,7 @@ impl AppConfig {
             ));
         }
         for (name, list) in [
-            ("disabled_optional_packs", &self.disabled_optional_packs),
+            ("disabled_packs", &self.disabled_packs),
             ("disabled_languages", &self.disabled_languages),
         ] {
             if list.len() > 16

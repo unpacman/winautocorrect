@@ -1,0 +1,16 @@
+{
+ "metadata": {
+  "language_code": "en-US-tech",
+  "display_name": "English tech, brand and chat terms (protect-only)",
+  "pack_version": "1",
+  "license": "MIT OR Apache-2.0",
+  "sources": [
+   "Original work (Claude QA pass, 2026-12): hand-written misspelling stems and modern tech/brand/chat terms; no third-party list copied."
+  ],
+  "protect_only": true
+ },
+ "vocab": [],
+ "rules": [],
+ "bigrams": [],
+ "homograph_guards": []
+}
