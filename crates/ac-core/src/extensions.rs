@@ -14,9 +14,42 @@ use crate::types::CorrectionDecision;
 /// Read-through external dictionary pack provider (implemented by `ac-dictpack::MultiPackManager`).
 /// Enables lazy, bounded-memory `.acpack` language packs to participate directly
 /// in `CorrectionEngine::evaluate_word` without creating circular crate dependencies.
+/// How a mounted-pack word should be treated by the engine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PackValidity {
+    /// In no mounted pack.
+    NotFound,
+    /// An English word, a cross-language homograph, or a word of any other language pack:
+    /// never corrected without an explicit rule.
+    Strong,
+    /// A romanised-Hindi spelling. Protected, with two narrow exceptions: Hinglish shorthand
+    /// (`nhi` -> `nahi`, any romanised spelling) and, for spellings found ONLY in the
+    /// extended / ambiguous lists (`noisy`), a spelling seen almost never, or (ambiguous list only)
+    /// a typing slip of a far more common English word (`ovre` -> `over`, `abih` -> `abhi`).
+    Weak {
+        /// Highest frequency the packs give this spelling.
+        frequency: u32,
+        /// Only in the extended / ambiguous lists, not in the curated core Hinglish list.
+        noisy: bool,
+        /// In the list of romanised spellings that collide with English words or typos
+        /// (`hi-Latn-ambig`): only these may be replaced by an English word.
+        english_collision: bool,
+    },
+}
+
 pub trait ExternalDictProvider: Send + Sync + std::fmt::Debug {
     /// Returns `true` if `word_lower` is a valid word in any mounted language pack.
     fn is_valid_word(&self, word_lower: &str) -> bool;
+
+    /// How strongly the mounted packs vouch for `word_lower` (see [`PackValidity`]). The default
+    /// keeps the old behaviour: any pack word is a strong, never-corrected word.
+    fn validity(&self, word_lower: &str) -> PackValidity {
+        if self.is_valid_word(word_lower) {
+            PackValidity::Strong
+        } else {
+            PackValidity::NotFound
+        }
+    }
 
     /// Returns `true` if `word_lower` is a cross-lingual homograph guard
     /// (e.g., valid in both English and Hinglish like `bus`, `main`, `hum`, `log`, `par`, `mat`).
@@ -29,6 +62,21 @@ pub trait ExternalDictProvider: Send + Sync + std::fmt::Debug {
     /// `max_dist` of `typed_lower`, for fuzzy ranking against large packs. Implementations must
     /// bound the work and the result size. The default returns nothing (no pack fuzzy support).
     fn fuzzy_vocab_candidates(&self, _typed_lower: &str, _max_dist: usize) -> Vec<(String, u32)> {
+        Vec::new()
+    }
+
+    /// Frequency of `word_lower` in the English packs, if it is an English word there.
+    fn english_frequency(&self, _word_lower: &str) -> Option<u32> {
+        None
+    }
+
+    /// Like [`Self::fuzzy_vocab_candidates`], but only words of the romanised-Hindi packs, for
+    /// writing out Hinglish shorthand (`kr` -> `kar`) without guessing English words.
+    fn romanised_vocab_candidates(
+        &self,
+        _typed_lower: &str,
+        _max_dist: usize,
+    ) -> Vec<(String, u32)> {
         Vec::new()
     }
 }

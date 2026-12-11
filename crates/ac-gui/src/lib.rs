@@ -419,6 +419,7 @@ impl eframe::App for AutoCorrectGuiApp {
                     ui.checkbox(&mut imps.missing_contraction_apostrophes, "Restore unambiguous contraction apostrophes (dont -> don't)").on_hover_text("Turns dont into don't. Only for forms that cannot be a different word.");
                     ui.checkbox(&mut imps.repeated_characters, "Collapse accidental 3+ repeated letters (hellooo -> hello)").on_hover_text("Turns hellooo into hello. Only when the shorter spelling is a real word.");
                     ui.checkbox(&mut imps.safe_affix_rules, "Safe suffix rules with explicit exceptions (-ign -> -ing)").on_hover_text("Turns -ign endings into -ing (e.g. runnign) with a list of exceptions such as sign, design, align.");
+                    ui.checkbox(&mut imps.hinglish_shorthand, "Write out Hinglish shorthand (upr -> upar, nhi -> nahi)").on_hover_text("Adds the missing vowels to Hinglish words typed as consonants only, when the full spelling is much more common. Turn off if you write shorthand on purpose.");
                     ui.checkbox(&mut imps.common_diacritics, "Restore common diacritics (cafe -> café)").on_hover_text("Turns cafe into café for common loanwords.");
                     ui.checkbox(&mut imps.double_spaces, "Collapse accidental double spaces").on_hover_text("Replaces two spaces in a row with one.");
                 }

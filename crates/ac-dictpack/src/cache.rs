@@ -17,7 +17,7 @@ use std::sync::Arc;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
-use ac_core::extensions::ExternalDictProvider;
+use ac_core::extensions::{ExternalDictProvider, PackValidity};
 use ac_core::CorrectionRule;
 
 use crate::format::{
@@ -594,11 +594,68 @@ impl ExternalDictProvider for MultiPackManager {
         MultiPackManager::is_homograph_guarded(self, word_lower)
     }
 
+    fn validity(&self, word_lower: &str) -> PackValidity {
+        // Romanised Hindi lists are huge and corpus-derived, so their rare entries include typing
+        // noise. A spelling found only there is "weak"; a word of English (protect-only tech
+        // terms included) or of any other mounted language, or a declared homograph, is "strong".
+        let guard = self.packs.read();
+        let mut weak_freq: Option<u32> = None;
+        let mut in_core = false;
+        let mut english_collision = false;
+        for (code, pack) in guard.iter() {
+            let Ok(Some(freq)) = pack.lookup_word_frequency(word_lower) else {
+                continue;
+            };
+            if !code.starts_with("hi-Latn") {
+                return PackValidity::Strong;
+            }
+            in_core |= !pack.is_protect_only();
+            english_collision |= code.as_str() == "hi-Latn-ambig";
+            weak_freq = Some(weak_freq.map_or(freq, |f| f.max(freq)));
+        }
+        drop(guard);
+        match weak_freq {
+            Some(_) if self.is_homograph_guarded(word_lower) => PackValidity::Strong,
+            Some(frequency) => PackValidity::Weak {
+                frequency,
+                noisy: !in_core,
+                english_collision,
+            },
+            None => PackValidity::NotFound,
+        }
+    }
+
+    fn english_frequency(&self, word_lower: &str) -> Option<u32> {
+        let guard = self.packs.read();
+        guard
+            .iter()
+            .filter(|(code, _)| code.starts_with("en"))
+            .filter_map(|(_, p)| p.lookup_word_frequency(word_lower).ok().flatten())
+            .max()
+    }
+
     fn lookup_rule(&self, word_lower: &str) -> Option<CorrectionRule> {
         self.lookup_rule_in_packs(word_lower).map(|(_, rule)| rule)
     }
 
     fn fuzzy_vocab_candidates(&self, typed_lower: &str, max_dist: usize) -> Vec<(String, u32)> {
+        self.vocab_candidates_where(typed_lower, max_dist, |_| true)
+    }
+
+    fn romanised_vocab_candidates(&self, typed_lower: &str, max_dist: usize) -> Vec<(String, u32)> {
+        self.vocab_candidates_where(typed_lower, max_dist, |code| code.starts_with("hi-Latn"))
+    }
+}
+
+impl MultiPackManager {
+    /// Vocabulary near `typed_lower` from the correctable packs whose language code passes
+    /// `include`.
+    fn vocab_candidates_where(
+        &self,
+        typed_lower: &str,
+        max_dist: usize,
+        include: impl Fn(&str) -> bool,
+    ) -> Vec<(String, u32)> {
         /// Hard cap so a huge pack can never make one keystroke decision unbounded.
         const MAX_EXTRA_FUZZY_CANDIDATES: usize = 50_000;
         let len = typed_lower.chars().count();
@@ -610,7 +667,7 @@ impl ExternalDictProvider for MultiPackManager {
         let mut out: Vec<(String, u32)> = Vec::new();
         for lang in langs {
             // Protect-only packs (e.g. the extended Hinglish tier) never supply correction targets.
-            if guard[lang].is_protect_only() {
+            if guard[lang].is_protect_only() || !include(lang) {
                 continue;
             }
             let Ok(shards) = guard[lang].vocab_shards_for_fuzzy(len, max_dist, first) else {

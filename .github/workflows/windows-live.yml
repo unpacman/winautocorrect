@@ -44,6 +44,10 @@ jobs:
       - name: Live keyboard-hook test
         shell: pwsh
         run: ./scripts/ci/live_test.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
+      - name: Human-like typing test (key holds, rollover, scan codes)
+        if: always()
+        shell: pwsh
+        run: ./scripts/ci/human_typing.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
       - name: Install AutoHotkey v2 (pinned, hash-checked; CI runner only)
         if: always()
         shell: pwsh

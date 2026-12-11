@@ -9,7 +9,7 @@ use crate::builtin_data::build_default_dictionary;
 use crate::case_preserve::{apply_case_and_style, normalize_apostrophe, strip_outer_punctuation};
 use crate::conflict::{detect_conflicts, ConflictReport};
 use crate::dictionary::{CorrectionRule, LayeredDictionary};
-use crate::extensions::ExternalDictProvider;
+use crate::extensions::{ExternalDictProvider, PackValidity};
 use crate::fuzzy::find_fuzzy_candidates_with_packs;
 use crate::improvements::evaluate_improvements;
 use crate::protected::{classify_protected, is_likely_proper_noun};
@@ -33,6 +33,188 @@ impl Default for CorrectionEngine {
 }
 
 impl CorrectionEngine {
+    /// Hinglish shorthand: `lower` typed without (some of) its vowels. Returns the full spelling
+    /// when exactly one is far more common than both the shorthand and any other expansion;
+    /// otherwise `fallback`.
+    #[allow(clippy::too_many_arguments)]
+    fn shorthand_or(
+        &self,
+        fallback: CorrectionDecision,
+        raw_token: &str,
+        token: &str,
+        lower: &str,
+        lead: &str,
+        trail: &str,
+        own_frequency: u32,
+    ) -> CorrectionDecision {
+        const MAX_ADDED_VOWELS: usize = 3;
+        /// The chosen spelling must be this many times more common than the next one that needs
+        /// as few added vowels.
+        const CLEAR_WINNER: u32 = 3;
+        const MAX_SHORTHAND_LEN: usize = 5;
+        if !self.policy.improvements.hinglish_shorthand
+            || self.policy.weak_word_override_ratio <= 0.0
+            // Two letters (`tm`, `hm`, `mr`) are too often an abbreviation or several words.
+            || lower.chars().count() < 3
+            // Shorthand is how short words are typed (`upr`, `mjhe`, `smjh`); a long spelling one
+            // vowel short (`chhodat`) is as often a different word form.
+            || lower.chars().count() > MAX_SHORTHAND_LEN
+            // Typed in lower case only, and not an abbreviation (`Mr`, `dr.`, `MRI`).
+            || !token.chars().all(|c| c.is_ascii_lowercase())
+            || trail.starts_with('.')
+        {
+            return fallback;
+        }
+        let Some(packs) = self.external_packs.as_ref() else {
+            return fallback;
+        };
+        let mut expansions: Vec<(String, u32)> = packs
+            .romanised_vocab_candidates(lower, MAX_ADDED_VOWELS)
+            .into_iter()
+            .filter(|(w, _)| w.len() > lower.len() && is_vowel_expansion(lower, w))
+            .collect();
+        // Fewest added vowels first (`rhe` -> `rahe`, not `raahe`), then most common.
+        expansions.sort_by(|a, b| {
+            a.0.len()
+                .cmp(&b.0.len())
+                .then_with(|| b.1.cmp(&a.1))
+                .then_with(|| a.0.cmp(&b.0))
+        });
+        expansions.dedup_by(|a, b| a.0 == b.0);
+        let Some((best, best_freq)) = expansions.first().cloned() else {
+            return fallback;
+        };
+        let runner_up = expansions
+            .iter()
+            .skip(1)
+            .filter(|e| e.0.len() == best.len())
+            .map(|e| e.1)
+            .max()
+            .unwrap_or(0);
+        // Dropping vowels is a deliberate habit, so a smaller margin than for typos is enough.
+        let ratio = (self.policy.weak_word_override_ratio / 5.0).max(1.0);
+        if (best_freq as f32) < ratio * own_frequency.max(1) as f32
+            || best_freq < CLEAR_WINNER.saturating_mul(runner_up)
+        {
+            return fallback;
+        }
+        let cased = apply_case_and_style(token, &best, crate::types::CaseMode::CasePreserving);
+        CorrectionDecision::auto_correct(
+            raw_token,
+            format!("{}{}{}", lead, cased, trail),
+            0.9,
+            MatchSource::LanguageImprovement,
+            Some("imp:hinglish_shorthand".to_string()),
+            format!(
+                "Hinglish shorthand: '{}' is '{}' without vowels, and the full spelling is far more common.",
+                token, best
+            ),
+            Vec::new(),
+        )
+    }
+
+    /// Step 5 for a spelling the packs know only weakly (see [`PackValidity::Weak`]): keep it,
+    /// unless an unambiguous, high-confidence word one edit away is far more common.
+    #[allow(clippy::too_many_arguments)]
+    fn weak_word_decision(
+        &self,
+        raw_token: &str,
+        token: &str,
+        lower: &str,
+        lead: &str,
+        trail: &str,
+        own_frequency: u32,
+        english_collision: bool,
+    ) -> CorrectionDecision {
+        let keep = || {
+            CorrectionDecision::no_change(
+                raw_token,
+                IgnoreReason::ValidDictionaryWord,
+                format!("'{}' is a valid dictionary word.", token),
+            )
+        };
+        let ratio = self.policy.weak_word_override_ratio;
+        if ratio <= 0.0 || !self.policy.enable_fuzzy_matching {
+            return keep();
+        }
+        // A known spelling is only overridden by a single-edit neighbour, so short words may use
+        // every kind of edit here (`upr` -> `upar`), not just letter swaps.
+        let mut policy = self.policy.clone();
+        policy.min_fuzzy_word_len = policy.min_fuzzy_word_len.min(3);
+        let candidates = find_fuzzy_candidates_with_packs(
+            lower,
+            &self.dictionary.built_in_vocab,
+            self.external_packs.as_deref(),
+            &policy,
+            5,
+        );
+        // Never "fix" a known spelling by dropping a letter (`upr` -> `up`, `rhe` -> `re`): the
+        // noise these lists hold is swapped or missing letters, not extra ones.
+        let typed_len = lower.chars().count();
+        let candidates: Vec<Candidate> = candidates
+            .into_iter()
+            .filter(|c| c.replacement.chars().count() >= typed_len)
+            .collect();
+        let Some(top) = candidates.first() else {
+            return self.shorthand_or(keep(), raw_token, token, lower, lead, trail, own_frequency);
+        };
+        // Overriding a known spelling needs a clear winner by frequency, not just by score:
+        // `yarr` stays (yard and yarn are both plausible, and it is also Hinglish for yaar).
+        let unambiguous = candidates.len() < 2
+            || dominates_all(&candidates, self.policy.frequency_dominance_ratio.max(1.0));
+        let far_more_common = top.frequency as f32 >= ratio * own_frequency.max(1) as f32;
+        // A spelling seen almost never is noise itself (`abih`, seen 11 times). Otherwise only a
+        // spelling from the list of English collisions (`ovre`, `fxo`) may become an English word:
+        // the extended list is full of real names and variants one letter from English
+        // (`reinhart`, `vejar`), and Hinglish has many valid variants one letter apart
+        // (`bhejwane` / `bhejwana`).
+        const NOISE_FREQUENCY: u32 = 20;
+        let english_target = self
+            .external_packs
+            .as_ref()
+            .is_some_and(|p| p.english_frequency(&top.replacement).is_some())
+            || self.dictionary.is_valid_word(&top.replacement);
+        // A noise spelling becomes a romanised word only by undoing a letter swap: other single
+        // edits between rare romanised spellings (`sheshank` / `shashank`) are as often two real
+        // names or variants as a typo.
+        let swap_of_rare_spelling = own_frequency <= NOISE_FREQUENCY
+            && top
+                .rationale
+                .starts_with("adjacent character transposition");
+        let acceptable_target = (english_collision && english_target)
+            || (own_frequency <= NOISE_FREQUENCY && english_target && is_typing_slip(top))
+            || swap_of_rare_spelling;
+        if top.edit_distance != 1
+            || top.score < self.policy.high_confidence_threshold
+            || !unambiguous
+            || !far_more_common
+            || !acceptable_target
+        {
+            return self.shorthand_or(keep(), raw_token, token, lower, lead, trail, own_frequency);
+        }
+        let cased = apply_case_and_style(
+            token,
+            &top.replacement,
+            crate::types::CaseMode::CasePreserving,
+        );
+        let replacement = format!("{}{}{}", lead, cased, trail);
+        CorrectionDecision::auto_correct(
+            raw_token,
+            replacement,
+            top.score,
+            MatchSource::FuzzyDictionary,
+            None,
+            format!(
+                "'{}' is only a rare romanised spelling; '{}' is one slip away and {}x more common: {}.",
+                token,
+                top.replacement,
+                (top.frequency / own_frequency.max(1)),
+                top.rationale
+            ),
+            candidates,
+        )
+    }
+
     pub fn new(dictionary: LayeredDictionary, policy: EnginePolicy) -> Self {
         Self {
             dictionary,
@@ -215,18 +397,50 @@ impl CorrectionEngine {
             return decision;
         }
 
-        // 5. Valid dictionary word (built-in OR mounted language pack) -> NEVER modify without an explicit rule
-        if self.dictionary.is_valid_word(&lower)
-            || self
-                .external_packs
+        // 5. Valid dictionary word (built-in OR mounted language pack) -> NEVER modify without an
+        //    explicit rule. Exception: a spelling known only from the large romanised-Hindi lists
+        //    ("weak") gives way to a far more common word one typing slip away.
+        let pack_validity = if self.dictionary.is_valid_word(&lower) {
+            PackValidity::Strong
+        } else {
+            self.external_packs
                 .as_ref()
-                .is_some_and(|p| p.is_valid_word(&lower))
-        {
-            return CorrectionDecision::no_change(
-                raw_token,
-                IgnoreReason::ValidDictionaryWord,
-                format!("'{}' is a valid dictionary word.", token),
-            );
+                .map_or(PackValidity::NotFound, |p| p.validity(&lower))
+        };
+        match pack_validity {
+            PackValidity::Strong => {
+                return CorrectionDecision::no_change(
+                    raw_token,
+                    IgnoreReason::ValidDictionaryWord,
+                    format!("'{}' is a valid dictionary word.", token),
+                );
+            }
+            PackValidity::Weak {
+                frequency,
+                noisy,
+                english_collision,
+            } => {
+                if !noisy {
+                    // A curated Hinglish spelling: only shorthand is ever written out.
+                    let keep = CorrectionDecision::no_change(
+                        raw_token,
+                        IgnoreReason::ValidDictionaryWord,
+                        format!("'{}' is a valid dictionary word.", token),
+                    );
+                    return self
+                        .shorthand_or(keep, raw_token, token, &lower, lead, trail, frequency);
+                }
+                return self.weak_word_decision(
+                    raw_token,
+                    token,
+                    &lower,
+                    lead,
+                    trail,
+                    frequency,
+                    english_collision,
+                );
+            }
+            PackValidity::NotFound => {}
         }
 
         // 6. Unknown proper noun mid-sentence -> leave untouched
@@ -255,11 +469,13 @@ impl CorrectionEngine {
             5,
         );
         let Some(top) = candidates.first() else {
-            return CorrectionDecision::no_change(
+            let none = CorrectionDecision::no_change(
                 raw_token,
                 IgnoreReason::NoCandidateFound,
                 "No sufficiently close dictionary candidate found.",
             );
+            // Unknown everywhere: it may still be Hinglish typed without vowels (`smjh`).
+            return self.shorthand_or(none, raw_token, token, &lower, lead, trail, 0);
         };
 
         let formatted_candidates: Vec<Candidate> = candidates
@@ -279,7 +495,12 @@ impl CorrectionEngine {
         let top_score = top.score;
         let second_score = candidates.get(1).map(|c| c.score).unwrap_or(0.0);
         let margin = top_score - second_score;
-        let is_ambiguous = candidates.len() >= 2 && margin < self.policy.ambiguity_margin;
+        let is_ambiguous = candidates.len() >= 2
+            && margin < self.policy.ambiguity_margin
+            // A close runner-up is no real doubt when the best match is a common typing slip
+            // and far more common than every rival (`bronw` -> brown, not brow or bronx).
+            && !(is_typing_slip(top)
+                && dominates_all(&candidates, self.policy.frequency_dominance_ratio));
 
         // Tier 1: High confidence AND unambiguous
         if top_score >= self.policy.high_confidence_threshold && !is_ambiguous {
@@ -393,6 +614,7 @@ impl CorrectionEngine {
                 "explicit rule '{}' ({} -> {})",
                 rule.id, rule.source, rule.replacement
             ),
+            frequency: 0,
         };
 
         CorrectionDecision::auto_correct(
@@ -505,4 +727,49 @@ fn is_community_category(category: Option<&str>) -> bool {
         category,
         Some("community_misspelling") | Some("community_uncertain")
     )
+}
+
+/// True when `full` is `short` with only vowels (a, e, i, o, u) added: `upr` -> `upar`.
+fn is_vowel_expansion(short: &str, full: &str) -> bool {
+    let mut s = short.chars().peekable();
+    for c in full.chars() {
+        if s.peek() == Some(&c) {
+            s.next();
+        } else if !matches!(c, 'a' | 'e' | 'i' | 'o' | 'u') {
+            return false;
+        }
+    }
+    s.peek().is_none()
+}
+
+/// Typing slips (as labelled by the fuzzy matcher) that people really make: neighbouring
+/// letters swapped, a neighbouring key hit, or a letter left out. Counting left-out letters as
+/// rivals keeps word forms apart (`capturs`: capture or captures).
+fn is_typing_slip(c: &Candidate) -> bool {
+    c.edit_distance == 1
+        && (c.rationale.starts_with("adjacent character transposition")
+            || c.rationale.starts_with("keyboard-adjacent substitution")
+            || c.rationale.starts_with("missing doubled letter")
+            || c.rationale.starts_with("single character omission"))
+}
+
+/// The best candidate must be `ratio` times more common than EVERY other candidate with as few
+/// edits, or be the only typing slip among comparably common ones (`fxo` -> `fox`, not `foo`).
+fn dominates_all(candidates: &[Candidate], ratio: f32) -> bool {
+    let Some(top) = candidates.first() else {
+        return false;
+    };
+    let mut rivals = candidates[1..]
+        .iter()
+        .filter(|c| c.edit_distance <= top.edit_distance);
+    let beats = |c: &Candidate| top.frequency as f32 >= ratio * c.frequency.max(1) as f32;
+    if rivals.clone().all(beats) {
+        return true;
+    }
+    // The only real typing slip among the rivals still has to be clearly the most common
+    // overall (`yarr`: yard is a slip, but yarn is too common to rule out).
+    const CLEAR_LEAD: f32 = 3.0;
+    is_typing_slip(top)
+        && rivals.clone().filter(|c| is_typing_slip(c)).all(beats)
+        && rivals.all(|c| top.frequency as f32 >= CLEAR_LEAD * c.frequency.max(1) as f32)
 }
