@@ -281,6 +281,27 @@ impl LazyDictPack {
         Ok(None)
     }
 
+    /// How often `next_lower` follows `prev_lower` in this pack's bigram list, if listed.
+    pub fn lookup_bigram_frequency(
+        &self,
+        prev_lower: &str,
+        next_lower: &str,
+    ) -> PackResult<Option<u32>> {
+        let key = ShardKey {
+            kind: ShardKind::Bigrams,
+            bucket: 0,
+        };
+        let Some(shard) = self.get_or_load_shard(key)? else {
+            return Ok(None);
+        };
+        if let DecodedShard::Bigrams(map) = shard.as_ref() {
+            if let Some(nexts) = map.get(prev_lower) {
+                return Ok(nexts.iter().find(|(w, _)| w == next_lower).map(|(_, f)| *f));
+            }
+        }
+        Ok(None)
+    }
+
     /// Returns vocabulary shards within `[len - max_dist ..= len + max_dist]`.
     /// On v2 sub-sharded packs, optionally filters by `first_char_hint` for sub-millisecond cold loads.
     pub fn vocab_shards_for_fuzzy(
@@ -631,6 +652,19 @@ impl ExternalDictProvider for MultiPackManager {
             .iter()
             .filter(|(code, _)| code.starts_with("en"))
             .filter_map(|(_, p)| p.lookup_word_frequency(word_lower).ok().flatten())
+            .max()
+    }
+
+    fn english_bigram_frequency(&self, prev_lower: &str, next_lower: &str) -> Option<u32> {
+        let guard = self.packs.read();
+        guard
+            .iter()
+            .filter(|(code, _)| code.starts_with("en"))
+            .filter_map(|(_, p)| {
+                p.lookup_bigram_frequency(prev_lower, next_lower)
+                    .ok()
+                    .flatten()
+            })
             .max()
     }
 

@@ -353,8 +353,13 @@ def build_acpack(source_json: Path, out_path: Path, flags: int = 0) -> dict:
         ing_report["dropped_rules"].extend(variant_dropped)
         seed_rule_sources = {r["source"].strip().lower() for r in rules}
         rules = list(rules) + [r for r in ing_rules if r["source"] not in seed_rule_sources]
+        # A pair in both keeps the larger count: the few seed pairs carry small placeholder
+        # counts (`of the` 48,000) on another scale than the ingested corpus counts.
+        ing_bg = {(a, b): f for a, b, f in ing_bigrams}
         seen_bg = {(a.lower(), b.lower()) for a, b, _ in bigrams}
-        bigrams = list(bigrams) + [b for b in ing_bigrams if (b[0], b[1]) not in seen_bg]
+        bigrams = [
+            (a, b, max(int(f), ing_bg.get((a.lower(), b.lower()), 0))) for a, b, f in bigrams
+        ] + [b for b in ing_bigrams if (b[0], b[1]) not in seen_bg]
         (source_json.parent / "ingest" / "BUILD_REPORT.json").write_text(
             json.dumps({k: (v if k == "vocab_files" else sorted(set(v))[:2000])
                         for k, v in ing_report.items()}, indent=1, ensure_ascii=False) + "\n",

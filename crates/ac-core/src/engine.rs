@@ -289,6 +289,137 @@ impl CorrectionEngine {
         ))
     }
 
+    /// The previous word, lower-cased, when it gives context to this one: an English word in
+    /// the same clause (no full stop, comma or other mark after it).
+    fn context_word(&self, ctx: &WordContext) -> Option<String> {
+        let prev = ctx.previous_word.as_deref()?;
+        let (_, bare, trail) = strip_outer_punctuation(prev);
+        if !trail.is_empty() || bare.is_empty() || !self.after_english(ctx) {
+            return None;
+        }
+        Some(bare.to_lowercase())
+    }
+
+    /// Bigram tie-break between candidates the word alone leaves open (`the staet` -> state,
+    /// `to staet` -> start): the pick must follow the previous word far more often than every
+    /// other one-edit candidate does. Unlisted pairs count as just under the list's cut-off.
+    fn context_pick(&self, ctx: &WordContext, candidates: &[Candidate]) -> Option<usize> {
+        let prev = self.context_word(ctx)?;
+        let packs = self.external_packs.as_ref()?;
+        let mut scored: Vec<(usize, u32)> = candidates
+            .iter()
+            .enumerate()
+            .take(CONTEXT_CANDIDATES)
+            .filter(|(_, c)| c.edit_distance == 1)
+            .map(|(i, c)| {
+                let f = packs
+                    .english_bigram_frequency(&prev, &c.replacement.to_lowercase())
+                    .unwrap_or(0);
+                (i, f)
+            })
+            .collect();
+        scored.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        let &(best, b1) = scored.first()?;
+        let b2 = scored
+            .get(1)
+            .map(|x| x.1)
+            .unwrap_or(0)
+            .max(BIGRAM_LIST_FLOOR);
+        let c = &candidates[best];
+        let slip_like = is_typing_slip(c)
+            || is_extra_key_slip(c)
+            || c.score >= self.policy.high_confidence_threshold;
+        (slip_like
+            && c.score >= self.policy.moderate_confidence_threshold
+            && b1 as u64 >= CONTEXT_LEAD * b2 as u64)
+            .then_some(best)
+    }
+
+    /// A real word typed for another one a slip away (`turn of` -> turn off, `one fo` is no
+    /// word): only when the previous word is English, the typed pair is not a listed phrase, and
+    /// exactly one slip of the word follows the previous word very often. Never at the
+    /// Conservative level, never in careful mode (a dictionary guess, not a rule).
+    fn real_word_fix(
+        &self,
+        raw_token: &str,
+        token: &str,
+        lower: &str,
+        lead: &str,
+        trail: &str,
+        ctx: &WordContext,
+    ) -> Option<CorrectionDecision> {
+        if !self.policy.enable_fuzzy_matching
+            || REAL_WORD_SCORE < self.policy.high_confidence_threshold
+            || self.in_hinglish_context(ctx)
+            || !lower.chars().all(|c| c.is_ascii_lowercase())
+            || token.chars().skip(1).any(|c| c.is_uppercase())
+        {
+            return None;
+        }
+        let prev = self.context_word(ctx)?;
+        let packs = self.external_packs.as_ref()?;
+        // Only English words are second-guessed, never the commonest ones (`no`, `in`, `is`
+        // are meant far more often than slipped into), and never a pair English uses.
+        if packs.english_frequency(lower)? >= JOINED_FUNCTION_WORD {
+            return None;
+        }
+        if packs.english_bigram_frequency(&prev, lower).is_some() {
+            return None;
+        }
+        let mut policy = self.policy.clone();
+        policy.min_fuzzy_word_len = 2;
+        let candidates = find_fuzzy_candidates_with_packs(
+            lower,
+            &self.dictionary.built_in_vocab,
+            self.external_packs.as_deref(),
+            &policy,
+            10,
+        );
+        let mut scored: Vec<(&Candidate, u32)> = candidates
+            .iter()
+            .filter(|c| {
+                c.replacement != lower
+                    && (is_typing_slip(c) || is_extra_key_slip(c))
+                    && packs.english_frequency(&c.replacement).is_some()
+            })
+            .map(|c| {
+                let f = packs
+                    .english_bigram_frequency(&prev, &c.replacement)
+                    .unwrap_or(0);
+                (c, f)
+            })
+            .collect();
+        scored.sort_by_key(|b| std::cmp::Reverse(b.1));
+        let &(best, b1) = scored.first()?;
+        let b2 = scored
+            .get(1)
+            .map(|x| x.1)
+            .unwrap_or(0)
+            .max(BIGRAM_LIST_FLOOR);
+        if (b1 as u64) < REAL_WORD_LEAD * BIGRAM_LIST_FLOOR as u64
+            || (b1 as u64) < CONTEXT_LEAD * b2 as u64
+        {
+            return None;
+        }
+        let cased = apply_case_and_style(
+            token,
+            &best.replacement,
+            crate::types::CaseMode::CasePreserving,
+        );
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            format!("{lead}{cased}{trail}"),
+            REAL_WORD_SCORE,
+            MatchSource::FuzzyDictionary,
+            Some("ctx:real_word".to_string()),
+            format!(
+                "'{} {}' is no common phrase, while '{} {}' is very common: {}.",
+                prev, lower, prev, best.replacement, best.rationale
+            ),
+            Vec::new(),
+        ))
+    }
+
     fn after_english(&self, ctx: &WordContext) -> bool {
         let Some(prev) = ctx.previous_word.as_deref() else {
             return false;
@@ -757,6 +888,9 @@ impl CorrectionEngine {
         };
         match pack_validity {
             PackValidity::Strong => {
+                if let Some(fix) = self.real_word_fix(raw_token, token, &lower, lead, trail, ctx) {
+                    return fix;
+                }
                 return CorrectionDecision::no_change(
                     raw_token,
                     IgnoreReason::ValidDictionaryWord,
@@ -808,6 +942,28 @@ impl CorrectionEngine {
                 );
             }
             PackValidity::NotFound => {}
+        }
+
+        // 5b. The possessive of a known word (`the user's`, `the creators'`) is right as typed:
+        //     dropping the apostrophe (`users`) only looks like a fix.
+        if let Some(stem) = possessive_stem(&lower) {
+            // An everyday word or a listed term of four letters or more (`repo's`), not a short
+            // abbreviation (`lst's` is a slip of let's).
+            let known = self.dictionary.is_valid_word(stem)
+                || self.external_packs.as_ref().is_some_and(|p| {
+                    p.english_frequency(stem)
+                        .is_some_and(|f| f >= JOINED_PART_MIN)
+                        || matches!(p.validity(stem), PackValidity::Weak { noisy: false, .. })
+                        || (stem.chars().count() >= 4
+                            && matches!(p.validity(stem), PackValidity::Strong))
+                });
+            if known {
+                return CorrectionDecision::no_change(
+                    raw_token,
+                    IgnoreReason::ValidDictionaryWord,
+                    format!("'{}' is the possessive of a known word.", token),
+                );
+            }
         }
 
         // 6. Unknown proper noun mid-sentence -> leave untouched, unless it is plainly a capitalised
@@ -984,6 +1140,27 @@ impl CorrectionEngine {
                 ),
                 formatted_candidates,
             );
+        }
+
+        // Tier 1b: close candidates the previous word tells apart (`the staet` -> state).
+        if is_ambiguous && top_score >= self.policy.moderate_confidence_threshold {
+            if let Some(i) = self.context_pick(ctx, &candidates) {
+                let c = &candidates[i];
+                return CorrectionDecision::auto_correct(
+                    raw_token,
+                    formatted_candidates[i].replacement.clone(),
+                    c.score,
+                    MatchSource::FuzzyDictionary,
+                    Some("ctx:bigram".to_string()),
+                    format!(
+                        "Close candidates; '{}' follows '{}' far more often: {}.",
+                        c.replacement,
+                        ctx.previous_word.as_deref().unwrap_or_default(),
+                        c.rationale
+                    ),
+                    formatted_candidates,
+                );
+            }
         }
 
         // Tier 2: Moderate confidence (or high score but ambiguous) -> suggest ONLY if suggestions enabled
@@ -1197,6 +1374,15 @@ fn is_community_category(category: Option<&str>) -> bool {
 }
 
 /// True when `full` is `short` with only vowels (a, e, i, o, u) added: `upr` -> `upar`.
+/// Bigram context: candidates looked at, the lead the pick needs over the runner-up, and the
+/// count an unlisted pair is taken to have (the 120k-pair list ends near 220,000 after scaling).
+const CONTEXT_CANDIDATES: usize = 6;
+const CONTEXT_LEAD: u64 = 10;
+const BIGRAM_LIST_FLOOR: u32 = 220_000;
+/// A real word is replaced only when the slip-free pair is this many times the list's cut-off.
+const REAL_WORD_LEAD: u64 = 50;
+const REAL_WORD_SCORE: f32 = 0.86;
+
 /// When a spelling from the English-collision list may become an English word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CollisionOverride {
@@ -1256,6 +1442,11 @@ const JOINED_ENGLISH_MIN: u32 = 1_000_000;
 /// Short words that also start longer words (`inbalance`, `forhead`, `asign`, `myraid`,
 /// `nowere`): with an English content word after them the token is far more often a misspelt
 /// single word than two words.
+const JOINED_PREFIX_LIKE_EXTRA: &[&str] = &[
+    "auto", "back", "self", "multi", "semi", "non", "anti", "micro", "macro", "super", "hyper",
+    "post", "mid", "down", "cross", "counter", "co", "de", "ex", "head", "hand", "home", "work",
+    "life", "under", "up",
+];
 const JOINED_PREFIX_LIKE: &[&str] = &[
     "in", "for", "by", "as", "my", "no", "is", "be", "can", "un", "re", "an", "at", "on", "to",
     "up", "out", "over", "under", "inter", "new", "trans", "con", "pro", "pre", "dis", "mis",
@@ -1356,7 +1547,8 @@ impl CorrectionEngine {
                     .and_then(|p| p.english_frequency(w))
                     .is_some()
             };
-            if JOINED_PREFIX_LIKE.contains(&left.as_str())
+            if (JOINED_PREFIX_LIKE.contains(&left.as_str())
+                || JOINED_PREFIX_LIKE_EXTRA.contains(&left.as_str()))
                 && fr < JOINED_FUNCTION_WORD
                 && english(&right)
             {
@@ -1505,6 +1697,21 @@ fn is_typing_slip(c: &Candidate) -> bool {
             || c.rationale.starts_with("missing doubled letter")
             || c.rationale.starts_with("extra doubled letter")
             || c.rationale.starts_with("single character omission"))
+}
+
+/// `user's` -> `user`, `creators'` -> `creators` (straight or curly apostrophe).
+fn possessive_stem(lower: &str) -> Option<&str> {
+    for suffix in ["'s", "\u{2019}s"] {
+        if let Some(stem) = lower.strip_suffix(suffix) {
+            return (!stem.is_empty()).then_some(stem);
+        }
+    }
+    for mark in ['\'', '\u{2019}'] {
+        if let Some(stem) = lower.strip_suffix(mark) {
+            return (stem.len() > 1 && stem.ends_with('s')).then_some(stem);
+        }
+    }
+    None
 }
 
 /// A key next to the right one pressed as well (`viewq`, `thbe`, `foer`). Counted as a typing

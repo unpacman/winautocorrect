@@ -1,0 +1,873 @@
+# Natural English prose for the false-change check (natural_prose.rs): every prose line of the
+# project's own docs/*.md (MIT OR Apache-2.0) as of 2026-12-12, code blocks and tables left out.
+# Tokens with digits, code marks or non-ASCII letters are replaced by `|`, which breaks context.
+# Nearly every word here is spelt right, so almost any change the engine makes is a false one.
+| Audit of Antigravity's Hinglish deliverable |
+Everything below was checked by the lead engineer in the Linux sandbox. "Verified" | measured against the files; "not verified" | taken from the report only.
+| Inventory (all | packages opened; row counts equal MANIFEST.json)
+Latin canonicals are disjoint across tiers | overlap, verified). All Latin files: | Devanagari, | regex violations.
+| | spellings are weak | Antigravity's own benchmark | not | reports the transliterator's canonical spelling equals a human romanisation only | | of the time | | per word); | references agreed least | | exact). So | spellings (origin | are treated as | used only as | entries for words with corpus freq | |
+| | low tiers are mostly noise by | freq | tiers are | | generated; | | of spellings have letter runs like | the | Latin files alone hold | M canonicals. Not usable as default dictionaries.
+| | claims | (a) "clean" | | spellings in | equal English | sources (dont, alot, definately ...): the pack builder drops them, Antigravity's filter did not; (b) Dakshina was in the data although the project log recorded it as excluded | since resolved by the owner's decision (see |
+| | is the main risk, not | Merging the | M words of | into one pack raised wrong corrections | | | merging a freq | | core without a guard cost | English corrections | | | with both default packs mounted. Fixed by the | guard and the | flag |
+| | useful was found that is not now | with these exceptions kept as future options: Wikipedia misspellings (optional | pack), the | tables (could drive a | "learn my spelling" feature), the build scripts (not adopted; our own scripts are deterministic and tested), freq | attested spellings (now inside | | tail below freq | (deliberately not shipped).
+| Not verified: IndicCorp token counts | B) and the | Aksharantar source labels beyond the | contents; the | Dakshina row count | after filtering) comes from the report only.
+| Applying release candidate | on your Windows PC | step by step
+You will receive ONE file: | (a complete project folder, not a patch). You replace the old folder with it, so there are no | conflicts to resolve.
+Everything below is typed in | | (Start menu | type "PowerShell" | open). Lines starting with | are comments; do not type them.
+| Step | | find your current project folder and back it up
+| Open File Explorer and find the folder that contains | | | | (it is called | unless you renamed it). Remember its full path, for example |
+| In PowerShell, replace the path below with yours and run it. It makes a full copy next to the original; the original stays untouched:
+| Check the backup exists: | | must print |
+| Step | | note what is only on your PC (do not lose it)
+These are NOT in the zip and must be carried over if you have them. Check each; skip any that do not exist:
+| | files or any signing key (never inside the zip) | they stay in the old folder: | | | | |
+| your own | dictionary if you ran the app from this folder: look for a | or | folder inside | and any | you created.
+| a | folder, if you use Git: | |
+| the | folder (compiled files) is NOT needed; it will be rebuilt.
+| Step | | unpack the new version into a NEW folder
+| Save | somewhere simple, e.g. |
+| Check the download is intact (compare with the hash I give you in the chat):
+| Unpack into a new folder (it must not already exist):
+You now have | containing |
+| Step | | swap the folders
+Result: | is | | and | are your safety copies. Delete them only after Step | passes.
+If a command says "Access denied" or "in use": close | and the Antigravity agents that have the folder open, then repeat that one command.
+If | complains the name exists, a previous attempt left a folder: look at | | and rename the stray one.
+| Step | | carry over what you noted in Step |
+| Git users: | | | | then | | git | shows exactly which files | changed (review it; commit if you are happy).
+| Private keys | personal files: copy them back into the same relative place in the new folder. Never commit them. | checks for leaks.)
+| If you had edited any source file yourself, compare it with | | | | | tell me and I will merge it.
+| Step | | verify on Windows (this is the first real Windows run of | | paste the result back to me)
+Prerequisites: Rust via | (stable, MSVC) and Python | Then:
+It writes | (and one log per step). Paste | and any failing log into the chat. It runs fmt, clippy, tests, and CLI smoke tests; it sends nothing over the network except cargo downloading crates.
+Then build and try the program: | build | | | follow |
+| Step | | add the real Wikipedia RETF data (needs internet; one time)
+| downloads exactly two Wikipedia pages (the only network use, nothing is sent), | prints statistics | paste them to me (and any test failure). Then run | | | when you want a release zip.
+| If something goes wrong
+Nothing in the old folders was modified. Delete the new | folder and rename | back to |
+Invariants: | separation (traits); | rejection; atomic writes | | backups; |
+bounded caches; minimal documented | Threads: main (tray loop) | platform host (hooks, tray, message loop) |
+pipeline worker. Settings run in a separate process, so closing them frees all UI memory.
+Data flow of a correction: hook | classify key | bounded queue | worker | engine | verified focus check | SendInput replace.
+| AutoHotkey integration (optional, off by default)
+WinAutoCorrect can be driven from | | scripts. This is an extra layer on top of
+the normal app: it is | by | it is switched on and off on its own, and it changes nothing about how
+WinAutoCorrect works when it is off. There is no separate "AHK version" of the program: the same | is used.
+| What you get
+The sample library | wraps both, and
+| Switching it on and off
+| Settings | | | | | | "Let AutoHotkey scripts control WinAutoCorrect", then | or
+| | ahk | | | ahk | and | ahk | to check.
+The running app starts or stops the channel within about a second; no restart is needed. In | the switch is
+| Install AutoHotkey | (from autohotkey.com). WinAutoCorrect does not ship or install it.
+| Turn the integration on (above).
+| | | in the WinAutoCorrect folder, or put this in your own script:
+Live commands (switch on): | | never throws), | | (Map: | |
+| | | | | | | | (each returns the new
+state), | | (Map: | | | | | | | and
+| for the protocol below.
+Command line (switch not needed): | returns the exit code; | returns | |
+The library finds | in the release folder it ships in, or the running copy; otherwise set
+Errors are thrown as | with | | bad command or argument, | app not reachable (not running,
+switch off, or access denied), | the app could not do it (busy or timed out). | (default |
+sets how long to wait.
+| Protocol (for other languages and tools)
+| Pipe: | | (the Windows session id of the | user; | ahk |
+prints it). Message mode. One request per connection, then the app replies and the client closes.
+| Request: one line of printable ASCII, at most | bytes, | | verbs |
+| Reply: one line, at most | bytes: | | | (values use only | | | . | | or | | |
+Any tool that can open a named pipe works, for example the command line: | remote | (exit codes
+| | | | | | | as above), or PowerShell with |
+| Security and privacy
+| | by | With the switch off nothing of the integration runs: no pipe, no thread, no extra memory, and the app
+behaves exactly as before.
+| | | It is a local named pipe that refuses remote clients | There is no | port.
+| | Windows account | The pipe's access list grants only the user who started WinAutoCorrect. If WinAutoCorrect
+runs as administrator, the pipe gets a High integrity label, so only scripts that also run as administrator can use it
+(a | program cannot steer an elevated app).
+| | typed text, | No command reads keystrokes, the correction buffer or the clipboard; replies carry only |
+states, counts, the version and the focused app's file name |
+| | | Unknown commands, extra arguments, | or control characters and requests over | bytes are
+rejected with | | A section name can never look like a | flag.
+| | One request at a time, | timeouts (a client that connects and says nothing is dropped), fixed small
+buffers. Requests are executed by the same loop that handles | clicks, one by one.
+| | The app creates the pipe with | if the name is already taken (for example
+by a second portable copy in the same session) the channel stays off for that copy (it retries every | s) and everything
+else keeps working. | diagnostics log | | and |
+| What a script | do is what you could do from the tray or the command line. Only run AutoHotkey scripts you trust.
+| Resource use (measured on GitHub's Windows Server runner, | |
+Round trip: | ms per | from AutoHotkey | in a row); | | calls changed neither handles nor memory; |
+concurrent calls from | clients were all answered. After switching it off, the | thread and the pipe are gone.
+| One channel per Windows session: the first WinAutoCorrect copy that turns it on owns it.
+| | pauses are not saved; use Settings | App exclusions for a permanent | rule.
+| AutoHotkey | is not supported by the sample library (the protocol itself works from any language).
+| Conversation log (WinAutoCorrect project)
+| this first | what this file is and is |
+| | A reproduces the user's messages word for | (as they were visible when this file was written). The long | prompts
+are included in full because they define the invariants and rules.
+| | B is a condensed log of the assistant's work. It is NOT | Earlier tool outputs had already been trimmed from the assistant's view,
+and a literal transcript would be hundreds of thousands of tokens. For a literal copy, use your Claude app's own conversation |
+| Many | user messages ("Continue" | "continue") and automatic system reminders ("the user hasn't heard from you in a while") occurred between the messages below;
+they carried no extra instructions and are omitted.
+| The two secret scans run on this file are recorded in | An access token was mentioned by the user near the end; it was never
+visible to the assistant and was never written to any file. | it with the issuing |
+| PART A | USER MESSAGES (verbatim, chronological)
+| | Project instructions (these also live in the Project's own instructions)
+| Project: Lightweight, Portable Windows Autocorrect (Rust)
+Build and harden a lightweight, portable, | | autocorrect application for Windows | in Rust (zero external | runtimes). You are continuing from a | development and audit codebase stored in Project Knowledge (built and | by two prior agents).
+| | prevention over | Never alter valid words, proper nouns, acronyms, URLs, emails, file paths, code identifiers, or valid | | tokens without an explicit rule. Default autocorrection is silent (suggestions popup is | off by default).
+| | separation of intelligence and | Keep the correction engine, dictionary, and confidence logic pure and | isolate all Windows hooks, focus checks, clipboard handling, and text injection behind clean traits.
+| | silent data | Enforce event | | rejection, | replacement with safe clipboard preservation, exact | Backspace undo, atomic | persistence, and automatic | backups.
+| | privacy | | Zero telemetry, zero default network activity, no keylogging or sentence retention, automatic exclusion of password | fields (and | defaults for IDEs, terminals, games, | strict | on untrusted inputs, and minimal, narrowly scoped, documented | Rust.
+| | compressed | Dictionaries must stay compressed when unused, with | block | independent | resources (English, Hinglish, and language packs), bounded caching, and fast | lookups.
+| Working Rules (Claude Web)
+| | verified | Base all changes on the actual files in Project Knowledge. Do not restart from scratch or rewrite working components without a clear technical reason.
+| | placeholders or | Produce complete, | code and exact file paths rather than truncated snippets | | or | stubs for core logic).
+| | status | Always distinguish between what is | | | and | Never claim uncompiled Rust code or untested | APIs have been verified.
+| | | Because you cannot execute live Windows | desktop binaries here, provide exact local | | | | | | benchmark, and Windows verification commands whenever code needs empirical testing, and iterate cleanly when I paste back compiler or test output.
+| | external | You are the sole lead engineer and auditor in this | sequentially in focused, reviewable milestones.
+| | Attached document "Continuation Prompt: WinAutoCorrect (Rust), Session | (verbatim)
+| Continuation Prompt: WinAutoCorrect (Rust), Session |
+You are the sole lead engineer and auditor on | a lightweight, portable, | | autocorrect application for Windows | written in Rust (no | runtimes). You are continuing from earlier work, so | not restart or rewrite working components without a clear technical | No subagents exist in this workspace; work sequentially in focused, reviewable milestones.
+| | Do this first: environment check (before anything else)
+| Check for a toolchain: | rustc cargo; rustc | ls | |
+| Check network: | | | | | | and | hosts |
+| If Rust is missing but the network works, try in this order: | (needs | and | then | | then Ubuntu | packages (check the version against the MSRV | below). For the Windows | | target add | plus |
+| Tell me plainly which of these worked. | no Rust toolchain can be obtained, say so immediately and fall back to static review plus the Windows verification scripts. Never claim compilation, test or clippy results you did not actually |
+Background: in the previous session the sandbox had no DNS and no Rust (even with "Use the internet while making files" switched on). Network settings may only apply to newly created sandboxes, so this session may differ.
+| | Files you should have
+| The original handoff zip | three snapshots | | | plus handover docs. | is the | | and | are inside it. (Ignore the handover's references to Gemini "Hydrogen" subagents.)
+| The patch set from the previous session, which | the | tree at the same relative paths:
+| | | fix plus | unit tests)
+| | (corrected and expanded)
+Unpack the zip, copy the overlay files over the | tree, and confirm the result before working. Flag anything missing.
+| | prevention over | Never alter valid words, proper nouns, acronyms, URLs, emails, paths, code identifiers, or valid | | tokens without an explicit rule. Autocorrect is silent by default; the suggestions popup is | and off by default.
+| | | The correction engine, dictionary and confidence logic stay pure and | All Windows hooks, focus checks, clipboard and text injection sit behind traits.
+| | silent data | | and focus rejection, | replacement with safe clipboard preservation, exact | Backspace undo, atomic | persistence, automatic | backups.
+| | privacy and | Zero telemetry, zero default network activity, no keylogging or sentence retention. Password managers and password fields are always excluded. IDEs, terminals, games and | get conservative or disabled defaults. Untrusted inputs get strict validation and limits. Keep | minimal, narrow and documented.
+| | compressed | Compressed when unused, | block loading, independent | packs, bounded cache, fast lookups.
+| | | The core binary and default packs must stay compatible with | OR | Never bundle | CC | CC | or FUTO Source First assets in the core or default packs.
+| | | Single portable executable, | MB idle and under | MB active RAM, under | ms explicit rule lookup, under | ms | decision latency.
+| Base all changes on the actual files. Deliver complete, | files with exact paths (no | | or | stubs for core logic).
+| | status | Always label items as | | | or | Rust you have not compiled is not verified. | behavior you have not run on Windows is not verified.
+| When code needs empirical testing you cannot run, give me the exact local commands | | | | benchmarks, Windows steps) and iterate on what I paste back.
+| Research claims against the primary sources the project files cite. Cite what you actually retrieved, and never assert a license or API behavior from memory.
+| Keep replies focused. Lead with results, flag risks plainly, and don't pad.
+| | Decisions already made by me
+| | | | | outright, everywhere it applies. No | fallback was added; don't add one unless I ask.
+| | State at the end of the previous session
+| Nothing has ever been compiled. No agent has had a working | in a sandbox so far, and the Stage | report says the same.
+| The pack build is verified deterministic: | | reproduced both shipped | files | | | | | |
+| The | container benchmark in the Python script reported about | KiB | cold shard | about | | in that sandbox (the Stage | report claimed about | | That is a | benchmark, not the Rust loader.
+| items from the Stage | audit (still |
+| | | never installs the keyboard hook, spawns the | worker, or creates a tray icon, so the app does not yet autocorrect |
+| | | mcp | exits immediately.
+| Windows hardening not yet done: | | handling, UIA | check | | UAC elevation detection.
+| | still has hardcoded English labels and no language selector | is not wired in).
+| No Unicode NFC normalization.
+| | holds the LRU mutex across disk | and decompression.
+| | is not wired into | so fuzzy lookup can't use large packs.
+| The | UI translation proposals in | are unmerged.
+| English and Hinglish datasets are about | seeds, not the planned | corpora.
+| last session (written, |
+| | patch in | plus tests (clap | legacy flag rejected, stdin parsing, | bounded read, no echo of invalid input).
+| | | | runs | | | | | | | | | and CLI smoke tests against a temp portable root; logs to |
+| findings from research (with evidence |
+| | English frequency file is not simply | The repo's MIT license covers the code; the author states the | file was created by intersecting Google Books Ngram data (CC BY | attribution required, confirmed) with SCOWL. Bundling needs attribution for both, and | license text is still |
+| | license metadata is | The current dataset card says mined pairs are | and manual | are | earlier card revisions carried conflicting metadata (including a CC | | reference) and listed Dakshina (CC | as a possible | value. Ingestion must filter on the | | field, exclude | and unaudited rows, and record the exact dataset revision.
+| | | bundles Ubuntu Light (Ubuntu Font Licence | Hack (MIT), Noto Emoji (OFL | and | | These are not | and were missing from the notices. The exact set for the pinned version | | still needs confirming against the vendored crate.
+| | (Devanagari) UI will probably not render correctly. | | reports say egui shapes Indic text only with a covering font and gained shaping in | (this project pins | That the default fonts lack Devanagari is my assumption. Needs a Windows screenshot test. Likely fixes: load Nirmala UI (ships with Windows) at runtime, or upgrade egui.
+| | advertises a GUI "Import | Export" panel that does not exist in | Either build it or correct the doc.
+| | previously omitted | | and | These are now listed, with exact SPDX expressions to be generated from | (e.g. | | | | |
+| | Research still to do (do it, with sources, nothing skipped)
+| | and | SCOWL license text; IndicCorp | license; Dakshina license (CC | | claim); | the Birkbeck CC | | reclassification at the Oxford LLDS record.
+| | | | constraints (timeouts, hook removal on slow callbacks), | and the | flag | loop prevention, | | state handling, UI Automation | | elevation checks, clipboard sequence numbers.
+| | | parameters against RFC | and OWASP guidance, and the bounds enforced when reading an envelope's KDF parameters; | nonce and salt handling.
+| | API | | | (module paths for | | etc., and feature flags), | | closure signatures and | API, clap | derive behavior, thiserror | | |
+| | | the sources the project cites (Norvig, SymSpell, | QWERTY adjacency approaches), checking the fuzzy ranker's thresholds | | | | | | against what they support.
+| | rule | the AutoHotkey and Endolith autocorrect lessons the specs cite (the | to | exception lessons); confirm they are reflected correctly in | and |
+| | Roadmap (dependency order)
+| | Green | Get a real compile. Fix whatever | | | | | | report without weakening any Stage | security guard or regression test. Generate and commit | | the Windows code with | | if possible.
+| | | loose | | | | blocks until | completion, timeout or | | lock narrowing, NFC normalization, and a decision on the missing GUI | panel.
+| | Windows | | (hook on a dedicated | thread, | worker, tray with | and a full Exit that tears everything down), then | UIA | UAC detection. Keep every | block narrow and documented. Provide a manual Windows | test checklist.
+| | Data and | Wire | fuzzy lookup; ingest | and | with correct attribution and | filtering (I will run any download script locally if the sandbox has no network); expand the golden corpus to | cases with zero false positives; merge reviewed translations; wire | into the GUI; resolve Devanagari rendering.
+| | Release | Release build, benchmarks, license audit | | | notices completed, Windows hardware matrix (Notepad, Word, | password fields, VS Code and Windows Terminal exclusions, | skip, clipboard preservation with | | relocation, | RAM profiling).
+| | Your first reply should contain
+| The | result (toolchain and network, what worked).
+| Confirmation that the zip and overlay files were found and applied, with any discrepancies.
+| If Rust works: the real output of | check | | (and | as far as it gets), with the fixes you are applying, starting | immediately. If Rust does not work: say so, then continue with the static audit and the research queue in section | and remind me to run | and paste back | plus the logs of any failing step.
+(The first message also attached |
+What does this mean | the | MSRV actually holds, since I only built with | and do you want me to test for it or something?
+Do everything else that you plan to do, | do the final work, that is only the things that | no way for you to do on your sandbox, on my machine, when everything else has been done by you, and passes all the requirements, tests and pentests outlined by me in the initial files i gave you (the prompts in the original files.zip file which had the prompts for chatgpt to make the spec prompt, the other prompts given to the different gemini agents etc).
+Use the latest versions of everything for everything, figure out ways to get the latest versions as | used you to build completely working programs in rust on an older account and it was also a free account with the settings ideal to yours, if you | get something, but can find them on the internet and want me to provide them to you for your use in your sandbox, | ready to help you do that as well. Do this then continue doing whatever steps of the work need to be done further, try not to stop until you absolutely have to, so I | have to prompt you every so often to continue working.
+Resume from the exact point of interruption and finish the | assigned to you
+(Sent once after a usage interruption while the assistant was | followed by several "Continue" messages.)
+| | Dictionary | updates | memory | | requirements document (verbatim)
+The English and Hinglish datasets are still limited to the roughly | seed packs; full ingestion has not yet been completed.
+This needs to be completed by you and integrated into the core of the first release of the program. The objective is to make the application ready for immediate use out of the box, without requiring users to manually download, configure, build, or populate anything themselves before they can start using it. Any additional configuration or customization should be optional and left to the user's preference.
+| Complete and substantially improve both language dictionaries
+Complete the full ingestion of the English and Hinglish dictionaries and integrate them into the application's core distribution.
+Substantially expand and improve the autocorrect dictionaries for both languages. Use as many reliable, relevant, and legally usable sources as possible, alongside your own linguistic knowledge.
+Aim for a level of linguistic coverage and currency appropriate to the end of |
+Include commonly used words, less common but valid words, emerging vocabulary, slang, informal expressions, abbreviations, regional variations, phonetic variations, common typing mistakes, misspellings, incorrect entries to detect and correct, and different combinations of words.
+For Hinglish, the dictionary must cover Hindi words written phonetically using the Latin alphabet (Romanized Hindi). Devanagari script is neither required nor intended to be supported as part of the Hinglish dictionary. The user will exclusively type Hinglish in the Latin script.
+Ensure that dictionary entries, spelling variations, correction rules, and contextual alternatives are handled intelligently rather than relying exclusively on simple | replacements.
+Include IndicCorp | | as a dependable source. Its | licensing has been independently verified: | README explicitly confirms this. Incorporate its usable linguistic data appropriately, while retaining source attribution and documenting the provenance and licensing of all ingested datasets.
+| Dictionary memory management and system resource optimization
+Introduce corresponding GUI and CLI settings to control how dictionaries are loaded and used.
+Provide an option to load the entire dictionary into RAM for faster access.
+Display the application's | resource consumption, including RAM usage and other relevant system resource metrics.
+Provide an option to automatically scale down dictionary usage when available system memory falls below a configurable threshold | as the initial suggested threshold).
+When resource pressure occurs, prioritize retaining the words and corrections most frequently used by the individual user, along with the most commonly used and frequently misspelled words in each language.
+Ensure that scaling down is intelligent, gradual where appropriate, and reversible, without losing the underlying dictionary data or the user's learned vocabulary.
+Give users control over these behaviors, including the ability to enable, disable, and configure them.
+All these options must be disabled by default. Changes made through the GUI must only take effect when the user presses Apply. The corresponding CLI commands must apply the requested settings immediately and consistently.
+Settings should be changeable at runtime without requiring an application restart wherever technically feasible.
+| Dictionary updates and | behavior
+Introduce a GUI option and corresponding CLI functionality to manually check for and update dictionaries.
+This functionality must:
+Support English, Hinglish, and any additional languages subsequently added by users.
+Fetch updates from appropriate, reliable, accurate, and reasonably | online sources.
+Incorporate new words, corrections, variations, and combinations without unnecessarily removing or overwriting existing valid entries.
+Use an additive and | update mechanism, with appropriate validation, deduplication, conflict resolution, and rollback protection.
+Apply successfully downloaded and validated dictionary updates while the application is running, without requiring a restart.
+Avoid interrupting the user's typing, active correction operations, or other application functionality.
+Also introduce a configurable automatic | setting:
+When enabled, check for updates once a month.
+Schedule the process during periods of minimal system resource usage.
+Avoid disrupting the user's work or competing unnecessarily with other applications for system resources.
+Allow the user to disable automatic updates independently of manual updates.
+Critical offline requirement: The application must operate entirely offline during normal usage. It must never require an internet connection, initiate unsolicited network requests, or prompt the user to connect to the internet for any functionality unrelated to an explicitly requested or enabled dictionary update.
+All downloaded dictionaries and updates must remain locally available. If the internet is unavailable, the application must continue functioning normally using its existing local data.
+| Handling intentional misspellings and inaccurate typing
+Consider this scenario carefully: what happens when a user deliberately types something that is technically incorrect, misspelled, unconventional, or otherwise not recognized by the dictionary?
+The autocorrect system must not blindly assume that every deviation from standard spelling is an error.
+If this functionality does not already exist, implement a proper, working solution with corresponding | settings.
+A convenient way to temporarily bypass autocorrection.
+A way to preserve a particular word or expression exactly as typed.
+A | personal dictionary or whitelist.
+A configurable mechanism for ignoring or learning from deliberately retained spellings.
+| correction behavior that avoids repeatedly changing expressions the user intentionally uses.
+A configurable correction aggressiveness level, allowing users to choose between conservative and more aggressive autocorrection.
+The user should retain control over what gets corrected, what gets learned, and what gets left untouched.
+| Additional improvements and adaptability
+Beyond the requirements above, independently identify and implement other improvements that would make the application more useful, intelligent, efficient, and adaptable to individual working habits.
+Consider areas such as:
+Personalized learning based on frequently used vocabulary and corrections.
+| suggestions and corrections.
+Language detection and seamless switching between English and Hinglish.
+| correction preferences and vocabulary.
+Efficient dictionary indexing, caching, and retrieval.
+Configurable correction behavior for different applications or working environments, where technically feasible.
+Useful correction statistics and optional usage insights.
+Backup, restoration, and portability of personal dictionaries and settings.
+Graceful handling of dictionary conflicts, corrupted data, and failed updates.
+Do not introduce unnecessary complexity or features merely for the sake of adding them. Prioritize practical improvements that have a clear benefit, are | respect user privacy, and fit the application's architecture.
+| Security, reliability, and professional development standards
+Throughout the implementation, maintain professional software engineering standards.
+Pay particular attention to:
+Security of downloaded dictionary data and update packages.
+Source verification, integrity checks, and safe update installation.
+Protection against malformed or malicious dictionary entries.
+Atomic updates and recovery from interrupted operations.
+Efficient memory and CPU utilization.
+Avoiding unnecessary background processes and network activity.
+User privacy and | data handling.
+Consistent behavior between GUI and CLI.
+Comprehensive error handling, logging, and diagnostics.
+Automated tests covering core functionality, edge cases, and regressions.
+All new functionality should be properly integrated rather than implemented as disconnected or temporary additions.
+| Documentation and | readiness
+Prepare the application to be published as a professionally maintained GitHub | project.
+Provide clear, | and | documentation covering:
+Installation and | usage.
+GUI and CLI functionality.
+All configurable settings and their defaults.
+Dictionary architecture and ingestion methodology.
+Data sources, licensing, attribution, and update mechanisms.
+Offline operation and network behavior.
+Memory management and resource optimization.
+Personal dictionaries and | learning.
+Testing, debugging, and troubleshooting.
+Development setup, project architecture, and contribution guidelines.
+Ensure that licensing and redistribution requirements for every included dataset are respected and documented. Do not assume that a dataset is redistributable merely because it is publicly accessible.
+| Work iteratively and complete everything possible independently
+I want you to take ownership of this work and continue implementing it, rather than simply providing recommendations, plans, or instructions for me to execute.
+First, inspect the existing project, its architecture, current implementation, outstanding tasks, and previously identified open issues. Then proceed with implementation.
+Identify what is incomplete, what needs improvement, and what can be completed independently.
+Implement the changes directly in the project.
+Run the relevant tests and verify the actual functionality.
+Identify problems, regressions, or remaining gaps.
+Resolve them and repeat the process.
+Continue working through all tasks that you can reasonably complete yourself. Do not stop simply because a substantial implementation milestone has been reached.
+Only involve me when something genuinely cannot be completed without my intervention, such as access to a resource, an unavailable local capability, a decision that requires my explicit preference, or an operation that requires my permission.
+| Collaboration between you and Claude Sonnet | through Antigravity
+Where a task requires local access, execution capabilities, or other functionality that you cannot directly perform, use Claude Sonnet | through Antigravity as the local implementation partner.
+When my intervention is necessary, provide me with a complete, | prompt for Claude Sonnet | that I can paste into Antigravity.
+The prompt must clearly specify:
+The precise task to perform.
+The relevant project files, modules, and context.
+The expected implementation and acceptance criteria.
+Any constraints, dependencies, and security considerations.
+The tests and verification that must be performed.
+The exact output and reporting format required.
+Crucially, Claude's outputs must be structured so that you can seamlessly understand, inspect, verify, and continue working with them. This includes implementation summaries, modified file lists, test results, outstanding issues, relevant logs, and any decisions or assumptions made.
+The objective is to establish a continuous, complementary workflow in which your | reasoning and implementation work and Claude's local execution and development capabilities reinforce one another, without unnecessary duplication or loss of context.
+After I provide Claude's output, inspect it, verify its results wherever possible, identify anything incomplete or incorrect, and continue from there.
+Repeat this collaboration cycle as necessary until the project reaches completion.
+The goal is to deliver a complete, reliable, efficient, secure, and professionally engineered first release that:
+Works immediately after installation, without requiring users to populate or configure dictionaries themselves.
+Has comprehensive English and Romanized Hindi (Hinglish) autocorrection capabilities.
+Supports intelligent, personalized, and | correction.
+Respects system resources and gives users meaningful control over memory consumption.
+Supports safe, optional, online dictionary updates while remaining fully functional offline.
+Allows users to intentionally retain unconventional or incorrect spellings.
+Provides consistent GUI and CLI configuration.
+Is thoroughly tested and documented.
+Is ready for publication on GitHub and structured to support future development by other contributors.
+Work towards the highest practical quality rather than merely satisfying the minimum requirements. Prioritize correctness, completeness, security, performance, maintainability, and a genuinely good user experience.
+Keep working iteratively for as long as there are meaningful tasks you can complete independently. Only come back to me when my involvement is genuinely unavoidable, and in those cases, make the next action as straightforward as possible by providing the exact Antigravity prompt and all necessary context.
+(Note: the user later superseded section | instruction that agents run tests | see |
+oh i forgot to mention that you can use this | as well (if there's hinglish list also that you can find, use those as well)
+oh and use | if possible because it is supposed to be faster and more efficient than |
+| | MCP server | backups | tooltips | CLI help requirements (verbatim; the user's message contained this text twice, reproduced once)
+The MCP server should come preconfigured with everything needed to make the experience intuitive and safe for novice users. Ideally, a user should be able to simply install the MCP server, connect it to their existing setup, and have their agent automatically understand how the application works, what it can do, and how to work with it correctly.
+This should include preconfigured options and workflows for common tasks (such as updating dictionaries), the available presets and rules to follow, things to avoid, the application's underlying logic, and how any changes made by agents through the MCP server should be properly incorporated into the user's existing and customised settings without overwriting, conflicting with, or disrupting anything already in place.
+Essentially, all the necessary context, operational logic, constraints, best practices, and safeguards should be discoverable and understandable by the agent automatically upon connecting to the MCP server. The agent should then be able to carry out whatever the user asks, while consistently adhering to these guidelines and ensuring that its actions remain compatible with the application's existing configuration and overall behaviour. The goal is to make the entire experience cohesive, predictable, and robust, regardless of which agent or setup the user is working with.
+Additionally, there should be an automatic backup mechanism that creates a backup before every modification made through the MCP server. The number of retained backups should be | with a default of | rolling backups. Once the configured limit is reached, the oldest backups should automatically be removed to make room for newer ones. This should ensure that users can easily roll back to a previously working state whenever needed, ideally with a single click, without having to worry about an agent making an undesirable change or leaving the application in a broken or inconsistent state. Also make sure there are informative but concide hover tooltips for everything in the gui settings as well as a well laid out help option for the cli.
+| | Decisions and workflow rules (verbatim)
+Yes, include both of the following:
+Wikipedia misspellings list: | is CC | which breaks your rule against that licence in the core or default packs. I built a separate optional pack that stays off by default; say if you want it shipped alongside the |
+IndicCorp | Include this as well, as | confirmed that | is its more recent and accurate licence.
+Beyond these additions, I want you to do as much as you reasonably can, in every way available to you, to bring the project to completion. Don't limit yourself to the specific changes I've mentioned. Identify and carry out any other improvements, fixes, refinements, integrations, or preparatory work that you consider prudent, beneficial, and feasible.
+Files, implementation, and documentation
+Give me everything you can produce or prepare after completing the work, including all necessary files, source code, configurations, dependencies, assets, and supporting materials.
+Provide complete, sequential instructions explaining exactly what needs to be done, how to do it, where everything belongs, and which commands to execute.
+Include comprehensive documentation covering the architecture, implementation, dependencies, configuration, setup, operation, maintenance, and any other relevant aspects.
+Also provide a clear, practical user guide explaining how to install, configure, use, and maintain the final program.
+Make everything as complete, consistent, and ready to use as possible. Minimise the need for debugging, troubleshooting, manual intervention, or guesswork.
+Working with the Antigravity agents
+I also want you to provide all the prompts I need to give the agents in Antigravity, in the correct sequence. These prompts must be sufficiently detailed and explicit about:
+Exactly what each agent needs to investigate, implement, modify, or produce.
+The scope, requirements, constraints, and expected results of each task.
+The precise format and structure in which each agent must deliver its output.
+All files, reports, code, explanations, and other information you need back from the agents to continue working on the project.
+Any checks they should perform to verify their own deliverables, without delegating the actual testing responsibility to them.
+The agents should focus on investigation, implementation, and producing the requested deliverables. Do not instruct the Antigravity agents to run the tests. I want you to handle all possible testing, validation, verification, and quality assurance yourself, since I don't want critical issues overlooked because an agent failed to test something properly.
+Make the agent prompts and their expected outputs sufficiently precise that you can directly use what they return, without having to repeatedly request missing information or reconstruct what they did.
+Iterative workflow and communication
+Treat this as an iterative, collaborative process rather than a | response.
+At every stage, tell me exactly what you need me to do next, including which prompt to give which Antigravity agent, what files or outputs to retrieve, and what to send back to you.
+If you need clarification, ask me specific questions before making assumptions that could affect the implementation.
+Whenever you receive an agent's output, examine it carefully, identify omissions, inconsistencies, errors, and opportunities for improvement, and give me the next precise instructions.
+If further agent work or additional | is necessary, provide the corresponding prompts and instructions, following the same approach and requirements.
+Keep track of everything completed, everything outstanding, and everything still required. Do not silently skip tasks or treat incomplete work as finished.
+Continuity across | interruptions
+If the conversation gets interrupted because I hit a usage limit, I will send you just:
+When I do, resume from exactly where you left off. Review the preceding conversation and continue with the outstanding work, instructions, and deliverables. Do not restart unnecessarily, repeat completed work, omit pending tasks, or assume that something was completed when it wasn't.
+Maintain a clear record of the current stage, completed tasks, outstanding tasks, relevant files, agent outputs received, test results, and next actions so that progress can be resumed reliably.
+Testing, verification, and final delivery
+Once you have received everything you need from the Antigravity agents, along with any additional information or materials required, take responsibility for the remaining implementation and integration work that you can perform.
+I want you to conduct as thorough a testing and | process as your available tools and environment permit. This includes, wherever applicable:
+Reviewing all source code and changes.
+Checking compatibility, dependencies, configurations, and integrations.
+Running relevant automated tests, including unit, integration, and | tests where feasible.
+Checking edge cases, error handling, and potential regressions.
+Verifying licensing and attribution requirements, especially the distinction between | packs and optional packs.
+Checking that documentation, installation instructions, and actual implementation agree.
+Identifying anything that cannot be tested or independently verified in your available environment.
+Do not give me the final version merely because the agents have finished their tasks. First, independently inspect, integrate, test, fix, and validate everything you can.
+If you discover problems, resolve them yourself where possible. If something requires further agent work or my intervention, provide the exact instructions and continue the process once I return the requested material.
+Only after completing all feasible implementation and verification work should you give me the final version that you want me to | on my own system.
+Ultimately, I want:
+The complete, final, working project and all files needed to run it.
+All implementation changes and integrations completed to the extent possible.
+All Antigravity prompts used, in their correct sequence, so the process is reproducible.
+Complete setup, installation, configuration, and execution instructions.
+Comprehensive technical documentation and a practical user guide.
+Test reports detailing what was tested, how it was tested, the results, and anything that remains unverified.
+Any licensing, attribution, dependency, or distribution considerations.
+Known limitations, outstanding issues, and any actions still required from me.
+Clear, precise instructions for my final live testing, including what results or files to send you afterwards.
+Be proactive, thorough, and systematic. Use every relevant capability and resource actually available to you, rather than stopping at the minimum requested work. However, distinguish clearly between work you have actually completed, work you have prepared for me or an agent to perform, and work that remains impossible without access to my environment or additional input.
+Most importantly, keep telling me exactly what to do next at every stage, and don't consider the project finished until we've reached the final, independently verified deliverable and completed the remaining steps together.
+nothing, i gave you an access token that i want to remove from the chat
+i feel this conversation has gotten too long and every turn is taking up too much context and a bunch of parts might be getting lost. i want you to create a verbatim transcript of the conversation for future reference when needed and do whatever else needs to be done so that in a new conversation in this project the next phase of the work can be continued.
+| PART B | ASSISTANT WORK LOG (CONDENSED SUMMARY, NOT VERBATIM)
+| | Milestones in order
+| | | were unreachable. | via micromamba worked (rust | plus | | | from | (noarch) and mingw from apt. GitHub, crates.io index, PyPI, npm, conda, Ubuntu apt are reachable; Hugging Face, Wikipedia, creativecommons.org, learn.microsoft.com (fetch only via the web tools) are not reachable from bash.
+| | | (overlay files in the zip were flattened; mapped by name). | green | | type errors in | | with | annotation), | test using a | | clippy fixes, | | | | tests, then clippy clean on Linux and |
+| | | was verified with an | lockfile and pins | then superseded by the user's "latest of everything" instruction: all dependencies upgraded | | | | | | | | | | criterion | getrandom | replacing | ...). | is now | API breaks fixed (egui | | AEAD nonces, criterion | winit needs the | feature on |
+| | | | | now blocks (timeout | s, default | tested with a real TCP client); LRU lock no longer held across | (separate | mutex); NFC normalisation (lookup form only, | stays raw); GUI | panel built (tested model).
+| | (Windows runtime, compiled for | | | keyboard | mouse hooks with | callbacks, | | flag), | classification | | | | so a word is never rewritten wrongly), | host thread with tray | menu | watchdog | TaskbarCreated, UAC elevation (fail closed), UIA | probe (fail closed for | windows), | focus cache plus uncached | before any injection, | mutex, console detach, Settings as a separate | process, | config reload.
+| | (primary sources unless | SCOWL permissive (full upstream notice now in | Aksharantar | licences (Dakshina rows must be excluded); IndicCorp | README says | (owner confirmed | as authoritative); Dakshina CC | | Birkbeck CC | | LowLevelKeyboardProc (silent hook removal on timeout; async key state unreliable for the current key); ToUnicodeEx flag | needs Windows | | UIA IsPassword documented; OWASP | minimum | | (RFC | numbers only | MCP spec revision | removes | (adds |
+| | tests | dictpack mutation fuzz, | tamper | DoS bounds, | proptest, hostile MCP requests, garbage imports. No code fixes were needed except the ones listed below.
+| | English | words | | rules | | bigrams from the ORIGINAL | repo (counts scaled | and | the file has a BOM) | curated rules; Hinglish | spellings from | (original work; variants are VALID words; seed rules like | dropped). Build gates: rule source must not be a valid word, targets must be valid, | shadowing blocked. | found only because tests ran on the real shipped | | frequency overflow | | | | junk, | | apostrophe rules (intentional). Measured: | of | valid words altered; typo accuracy EN | | wrong, HI | | wrong of | aggressive adds | fixes per | at | wrong vs |
+| | aggressiveness presets | gating), | fuzzy lookup, runtime cache budgets | | mode | pressure governor (all off by default), resource probe (Windows | Linux), | learning from undo | counters only), | | stats, personal dictionary GUI, optional community packs | never replaces core, not editable by agents).
+| | new crate | (only network code): | manifest, | per pack, strict validation, additive merge, versioned files | atomic state | rollback, schedule policy (monthly, idle | | min, memory | | | h retry backoff), real HTTPS transport (ureq, | only in tests). | signs; a | manifest verifies in Rust. | integrated; | backup.
+| | agent | | | trait implemented in | | over stdio, supports | | and | | | tools, | resources, | prompts; safety pipeline validate | plan | preview | backup | apply | | fail closed, | | no backup, | | protected settings, consent gate for network. Backups: | label, | flag (immune to normal rotation), | keep (default | pruned immediately when lowered; backups now record ABSENT files so restore deletes files that did not exist (bug found by the | test). | mcp |
+| | | tooltips on every widget (a test scans the source and fails otherwise; one switch | controls all), new panels (Languages | Updates, Backups | Restore, Learning | Personal Dictionary, Advanced memory, Diagnostics live resources, | | categorised CLI help | |
+| | | | (licence gates, checksums, no secrets), licence texts for | bundle, | docs (README, INSTALL, MCP, | ARCHITECTURE, | | | | agent prompts |
+| | gate before this | fmt clean; clippy | | clean (Linux all targets; | | | Rust tests | | Python tests | release pack gate passes; licence audit | crates clean; real | | binary smoke test OK.
+| | Decisions recorded (also in project memory)
+IndicCorp | included | per owner). Wikipedia misspellings | separate optional CC | pack (off by default, shipped alongside, own notice). Dakshina and Birkbeck excluded. npm | package rejected | | | replaces | (no env fallback). MSRV | Agents (Antigravity) never run tests; the engineer does. Heavy dictionary sweeps run in release mode (debug samples every | word).
+| | Environment lessons (avoid |
+| Sandbox disk is small | GB, often | GB free): delete | (and | when a build fails with "No space left on device".
+| One tool call is limited to | s: run long | in chunks with | or background them (background jobs were unreliable here | they died silently once).
+| Do NOT use | | "cargo | (it kills the calling shell). Use | | |
+| | check | | fails on Linux only because | needs MSVC's C compiler; | works with mingw.
+| Cargo package | default features pull | | allowed explicitly in |
+| | modules | | | are NOT compiled by a Linux | | always also check | | after touching them.
+| rustfmt reflows long calls; do text replacements with regexes tolerant of newlines.
+| | data from | is blocked unless the URL appeared in earlier search results or the user's message.
+| | Outstanding at the time of this log (details in |
+Waiting on the user: run | (data reconnaissance) | send | | report; later | | final live test; decide | URL and signing key; | certificate (SmartScreen). Not verified anywhere: all Windows runtime behaviour; MSVC build; PowerShell scripts; real | data ingestion; Devanagari rendering; | password detection.
+| Data sources, provenance and licences
+Principle: | not assume a dataset is redistributable because it is | Every item below was checked at its primary
+source this project's research phase | has evidence levels).
+| Shipped in the default packs
+| Hinglish tiers | all numbers measured in the Linux sandbox with the | gate)
+Source data: Antigravity's | tier tables and Latin variant files (Aksharantar romanisations x IndicCorp | Hindi frequency ranks; Devanagari never enters the app).
+All | delivered packages were opened and their row counts | against MANIFEST.json (see |
+| guard | SymSpell | test (a conservative superset of "within | edits; | edit for words shorter than | letters").
+Gate measurements (random typos of real words; right | wrong | untouched):
+Correction (honest note): the | first report said English was "unchanged" | that was true only with the English pack mounted alone. With both default packs mounted the unguarded core cost | English corrections; the guard recovers most of that. The remaining | | points) is the price of protecting | common Hinglish words that look like English typos (invariant | protecting valid words outranks aggressiveness).
+"Right" also falls as the lexicon grows because more of the gate's typo strings become valid attested spellings (the gate's typos derive from the small curated list).
+Words below the cut are not discarded: they stay in the archived tier files; spellings withheld by the guard are shipped in the | | pack.
+| version | keeps | sharding (length x first letter) and replaces the JSON shard payloads of vocabulary and bigrams with compact binary: | sorted words
+| byte, suffix, no JSON) plus a | frequency (counts | exact, above that logarithmic with relative error | | | | is idempotent so updates never drift). Rules and homograph guards stay JSON (small).
+Header flag byte (offset | bit | | | | packs remain readable (fixture | Decoders validate counts,
+lengths, | and strict ascending order | test). | | B | | B | | | core words for the same data would be about | | smaller than |
+RAM unchanged in design: only the shards touched by lookups are decompressed, bounded by the LRU budget; | packs are consulted per word (one small shard) and skipped for fuzzy candidate generation, except English ones | whose terms are correction targets. Romanised spellings in the extended | ambiguous tiers are weak evidence: one the corpus saw at most | times, or one in the | list, may be fixed when it is a single typing slip of a far more common word (engine |
+| Quality gates enforced by the build | and tests
+| Rule sources that are valid words are dropped (except explicit apostrophe rules); rule targets must be valid.
+| | shadowing is blocked (a Hinglish spelling can never hide an English typo rule).
+| Attested Hinglish spelling variants are | the engine never standardises a user's spelling.
+| Frequencies are | into |
+| | tests run the | shipped | every valid word of both languages must stay unchanged; |
+accuracy is measured with reproducible random typos (see README numbers).
+| Planned | | ingestion (needs network access the build sandbox lacks)
+| | | | licensing (mined rows | manual rows | an older card revision said CC |
+| accepts only sources you | and rejects "Dakshina" rows by default (the curated core tier uses Antigravity's build, which includes them with the creators' permission).
+| | | | used only to | Hindi words by frequency (Devanagari never enters the app). The |
+README says | a government | listing shows CC | | | project owner has confirmed | as the more recent and
+accurate licence and decided to include | Keep the exact revision and the quoted README licence sentence in |
+| Excluded by policy (incompatible with an | core)
+| Birkbeck spelling corpus | CC | |
+| | community typo data (RegExTypoFix | "Lists of common | machines") | CC | | Not part of the core pack. Ships as a separate,
+decoupled optional data pack | plus | files in | | |
+| | | and the CC | legal text when fetched). No | rule exists in program source code. On by default; switch off with
+| disable | or Settings. Pipeline: | | (one explicit network step, exact revision ids, | then | |
+(see below). Notice: | Other languages: | RETF lists (Wikidata | are not compiled yet (proposed:
+needs a vocabulary per language; the compiler is | apart from the vocabulary and the word regex).
+| Wikipedia typo pipeline |
+| | regex at | RETF rules are expanded at build time into static word | word rules served by the existing | rule shards | per word).
+| | | The RETF | pattern is never executed. A strict recursive parser accepts only literals, escaped punctuation, | | | |
+and | at the pattern's | | | | . | | | | lookaround, flags and spaces are rejected, so catastrophic backtracking is impossible; a | cap bounds each rule;
+| backreferences are substituted from the enumerated captures.
+| | | | | pair; one boundary | | rule expanded only over real vocabulary words; no boundary (substring rule) | rejected.
+| | | Rejected: wiki markup, | rules, | rules, | | style rules, typos that are valid words, targets that are not valid words,
+conflicts with the core rules, rules naming one typo with different corrections.
+| | | entries and | RETF typos of | | letters | category | (silent). Short typos and | forms | |
+the engine fires them only at Aggressive level (new | the suggestions popup remains | and separate).
+| | | The pack currently shipped was built from the flat list only (revision | captured by Antigravity, | rules after removing | already in the core). The RETF page could NOT
+be fetched in the build sandbox (no access to Wikipedia): the compiler is implemented and | on a synthetic fixture, but it has not run on the real RETF page. Run on your PC:
+and | | test | | | (the | tests check the result), then send the printed statistics.
+| Handoff: how to continue in a NEW conversation of this Project
+Written because the previous conversation grew too long. State at handoff: | candidate | of the code is finished and verified on Linux
+| Rust tests | | Python tests, | clean, release dictionary gate green, licence audit clean); Windows runtime still unverified; the
+real | data has been produced by Antigravity on the owner's PC but I have NOT yet seen or checked |
+| | What to upload in the FIRST message of the new conversation | files, well inside the | | | MB limits)
+Do NOT add the log or the zip to Project Knowledge (they would be | into context every chat). The Project's own instructions and the |
+memory file already persist automatically.
+| | Paste this as the first message text (together with the attachments)
+| | The first job: audit Antigravity's output (it did more than |
+Antigravity's own summary (not verified by me) says it delivered: the | | files (Wikipedia raw page | revision | licence text, | cards, commit hashes,
+schema samples, sources report), plus | own processing | (scripts | | |
+| | | and | dictionary | | (freq | | claimed | coverage) ... | (claimed | with
+| and | The raw downloaded datasets were deleted on its side; only | remain.
+What I must check before using any of it (nothing below has been checked yet):
+| | which Aksharantar | values were allowed (Dakshina must be excluded; unclear sources excluded), dataset revisions recorded, the exact
+IndicCorp licence sentence, the Wikipedia revision id and its licence text. Update | from facts, not from the report's claims.
+| | I had planned a join of Aksharantar romanizations with IndicCorp word frequencies. Antigravity instead wrote its own | romanizations it
+| are synthetic spellings, not attested ones. Because every Hinglish spelling in the pack counts as a VALID word, | silently reduces
+correction coverage and can shadow English typos. Inspect how synthetic vs attested spellings are labelled and decide what to ship.
+| | Devanagari must not appear in data rows; no | junk; | tails are mostly noise; collisions with English words and with English typo rules;
+size (the shipped | pack is | KB today | the full set would be tens of MB: define a | budget and ship tiers, e.g. freq | | core, rest optional).
+| | | | feed the chosen tiers through | (variants TSV format: | then run
+| test | | | | | | sweep for BOTH languages | measured accuracy). Any new false positive blocks the release.
+| | optional | run | | | | | | review the stats, copy the pack to
+| (packaging script then ships it in |
+| | may be partly obsolete (Antigravity already produced data). Decide after the audit; if still needed I will issue a corrected |
+Then: | (Windows build evidence) | final live test |
+| | Where everything is (in the zip)
+| | engine, | | | | | | | | | | | (built from | |
+| | | | | | (INSTALL, UserGuide, MCP, ARCHITECTURE, | | |
+| | | | | | | (all notices incl. SCOWL, fonts, CA bundle, optional pack).
+| | Environment cautions (learned the hard way; also in | Part |
+Small disk (delete | extract archives selectively); | s per tool call (run | in chunks with | never | | "cargo |
+| modules are not compiled by a Linux | | (also check | | | | cannot be built on Linux |
+| | Decisions already made (do not |
+IndicCorp | included | per owner). Wikipedia misspellings | optional CC | pack, off by default, shipped alongside with its own notice. Dakshina and Birkbeck excluded.
+MSRV | | replaces | Agents never run tests. MCP cannot edit exclusions | update source | keys | optional packs. All memory options off by default.
+| | Open questions for the owner
+Hosting URL for signed updates | signing key | | | certificate (SmartScreen); contact address for SECURITY.md.
+An access token was mentioned by the owner late in the previous conversation. It was never visible to the assistant and was never written anywhere. The project tree and the
+conversation log were scanned with | | findings. | owner must revoke the token with the issuing |
+| Install, build and set up (sequential)
+| A. If you received the portable zip |
+| Unzip anywhere you like (a USB stick works). Keep the folder structure: | | | |
+| | | A tray icon appears (green | on). If SmartScreen warns, choose | info | Run | (the exe is unsigned).
+| | the tray icon | | | to configure; | | lists every command.
+| Optional: tray | | with | | no admin rights).
+| All English and Hinglish dictionary packs are on by default. To see them or switch any off: | packs | | | disable | (or Settings | Languages).
+| B. Build from source (maintainers)
+Prerequisites: Windows | | Rust | via rustup | default | Visual Studio Build Tools with the | development with | workload and a Windows SDK; Python |
+Quality gate before releasing: | (fmt, check, test, clippy, release dictionary gate, CLI smoke) and | | unittest | |
+| C. Data refresh (maintainers, needs internet)
+Follow | | | | to ingest Aksharantar | IndicCorp | and (separately) | | | | for the optional Wikipedia pack, then rebuild packs and | the gate.
+| D. | verification | minutes)
+| | | shows languages | and | In Notepad type | | | | | press Backspace | | | returns. Then follow |
+| E. Layout of the portable folder
+Uninstall: delete the folder (and, if you enabled it, untick | with | first). No registry entries otherwise.
+| Final live test (you run this on your Windows PC; send me the results)
+Use the release folder I give you. Do the steps in order; write | and one line of what you saw. Send me the filled list and the files named in section |
+| Unzip to | | | (a) No console window stays open. (b) A green tray icon appears. (c) Launch it again: still ONE tray icon, and a Settings window opens (close it).
+| Task Manager | Details | AutoCorrect.exe: note | (private working | at idle (target | MB).
+| | Core behaviour (Notepad)
+Type each followed by a space: | | the; | | receive; | | definitely; | | don't; | | The.
+Press Backspace right after a correction: the original returns and is NOT corrected again. Type | haal hai | and | pata | nothing changes.
+Type | | | | | | nothing changes.
+Click the mouse into the middle of a typed word, then press Space: nothing is rewritten.
+Open a password box (e.g. Windows | dialog; the password field of Chrome, Edge and Firefox login pages): type | | | must NOT change. Run Notepad as administrator, type | | must not change and no error appears. Windows Terminal and VS Code terminal: no changes.
+| | Settings window, tooltips, new features
+Tray | Open Settings: opens in | s. Hover over every control: each shows a tooltip. Hindi UI (if available): does Devanagari text show as letters (not boxes)?
+Languages: English and Hinglish, each with its packs listed underneath and ticked (on). Untick | Apply, type | | in Notepad: it stays. Tick it again, Apply: | | becomes | | Backups | Restore: | backup | change a setting, Apply, then Restore the backup (two clicks). Learning | Personal Dictionary: add | then type it: unchanged.
+Advanced: tick | the entire dictionary in | press Apply; Diagnostics shows the cache grow | MB for English). Untick, Apply.
+| | AI agent (optional but please try one)
+Run | mcp | add it to your AI client, then ask the agent: | can you do with | and | the word Zorblax to my | Check Backups | Restore now shows a backup labelled | restore it and confirm the word is gone.
+| The filled | list; screenshots only of anything that FAILED.
+| Output of: | | | | | | and the contents of the | folder if it exists.
+| Idle RAM number from step | and RAM after enabling | mode.
+| Using WinAutoCorrect with AI agents (MCP)
+The app includes a | | Context | server. Connect it once and
+your agent | | how the app works, the available presets, the safe workflows, and what it must never do.
+| Connect (about a minute)
+| Run | mcp | (or open Settings | AI | MCP | | client |
+| Paste the JSON into your AI client's MCP settings (Claude Desktop, Cursor, VS Code, Claude Code, ...). Formats differ slightly
+per client | check your client's documentation. The server command is: | mcp | (stdio).
+| Ask your agent: | can you do with | It reads the | guide and explains.
+| What the agent receives automatically
+| Server | on connect (both the classic | handshake and the | stateless |
+| | | | workflows | settings | safety | | plus live | |
+| The server is a separate | process using the same portable folder; the background app picks up changes within | s.
+| Protocol: | | over stdio, versions | ... | (with | and | (stateless). The exact
+field names of the | | result were taken from the changelog summary, not the full schema: verify against
+| when targeting that revision strictly.
+| Advanced: | mcp | still offers the older | local TCP listener with a session token.
+| Project status (single source of truth; resume here after any interruption)
+Last updated: release candidate | | | verification complete. If you only send | resume from "Next actions".
+Status words: IMPLEMENTED | | | | | PROPOSED | INCOMPLETE.
+| Completed and | | run: | test | | | | | passed, | failed; clippy | | clean; | fmt | clean; Python tests |
+| Engine, rules, protection layers, aggressiveness presets (now also gating | rules), personal dictionary, learning | stats | NFC.
+| Pack format | | binary | shards, | frequency: exact | | then log scale | | | error, idempotent | | header flag; | readable; | bounds checks).
+English pack | | | B | | | | | | us, | | us, | | ms.
+| Hinglish tiers: | core | KB; curated | | corpus words, | guarded), | | MB, | M spellings, | mounted lazily), optional OFF | | MB, | spellings).
+Gate (both default packs | ext mounted): English | right | | wrong | | untouched of | (English alone | Hinglish | | | | | of | | valid words | in the sweeps.
+| Wikipedia community typo pipeline: | (fetch | build), | unit tests on a synthetic fixture, runtime gating tests, packaging gate. Shipped pack built from the FLAT list only
+(revision | | rules; | sampled rules fire; | valid words touched).
+| Release packager: licence gates, optional packs copied with their data folders; CC | packs require | (tested by dry run with a dummy exe).
+| Storage, backups, | MCP server, CLI, GUI logic | tests), as in earlier milestones.
+| | | check | | | passes (compile only).
+| hooks, ToUnicodeEx, | UIA password probe, elevation detection, | SendInput replacement, clipboard preservation, Devanagari rendering, MSVC build, | |
+| INCOMPLETE | not done
+| Real RETF page never | (no Wikipedia access in the sandbox): compiler exists, | behaviour unknown. Run the commands in | on a PC with internet.
+| | RETF lists (Wikidata | PROPOSED only.
+| Update host | signing key, SECURITY.md contact, token revocation (owner actions); code signing; Windows live test campaign.
+| Hinglish data has no | | flag (lost in Antigravity's aggregation); the | test only asserts "no panic"; no | of the | decoder.
+| Gate typos are generated from the same lists that build the dictionaries (proxy metric); no | | corpus.
+| | companion packs | | appear in | listings like languages (cosmetic UX question).
+| Decisions on record
+| romanisations are included in the Hinglish packs with the dataset creators' permission, held privately by the owner and deliberately not reproduced anywhere in the repo | is a status note only).
+Hinglish pack licence metadata | | OR | (matches the owner's existing | choice; not independently assessed). Wikipedia data stays a separate CC | | optional pack, off by default.
+Corrections to earlier reports: English "unchanged" in the first | report held only with the English pack alone; the guard fixes most of the | loss (see |
+All | packages opened; see | Nothing else from the archive is pending integration.
+| Owner: apply | | run | on Windows and paste |
+| Owner: run the RETF | commands | paste the statistics.
+| Owner: give the Opus handoff package to the friend with the Claude Pro plan; bring the Opus report back; lead engineer executes the plan (Antigravity briefs for | work).
+| Then: update | key, live Windows tests, release packaging.
+| Publishing dictionary updates (maintainers)
+| | | keygen | | | | | | (never commit it).
+| Rebuild packs | | bump the revision.
+writes | | and the pack files. Publish | over HTTPS (GitHub |
+| Users run | | | | | | then | |
+What the app enforces: HTTPS only; | signature by a | key (none configured | refuses); size caps;
+| per pack; pack | must match the signed manifest; strict entry validation; additive merge (only
+| listed in the signed manifest can disappear); | licences require |
+new revision installed as a new file, state switched atomically, previous revision kept for rollback.
+| holds a | manifest that the Rust verifier is tested against (test key only).
+| WinAutoCorrect | QuickStart Guide
+| | Extract | Launch (Zero Installation)
+| Extract the | folder to any writable directory (e.g., |
+| | | All settings, user dictionaries, backups, and exports stay inside subfolders right next to |
+| On first launch, WinAutoCorrect asks whether you want it to start automatically when you sign in to Windows | uses standard HKCU | without admin rights or Windows services).
+| If you later move the portable folder, WinAutoCorrect detects the relocation and repairs the startup path automatically.
+| | Enable | Test Autocorrection
+| Autocorrection runs silently at word boundaries (Space, Tab, Enter, punctuation) with | off by |
+| Press | immediately after any automatic correction to restore the exact original word without triggering a | loop. | does the same a little later, if you have not typed since.
+| Other shortcuts: | turns autocorrect | | pauses it in the current program, | opens Settings (change them under |
+| English, the medical word list and Hinglish are all on. Switch any of them off under | (or | packs |
+| | Add a Custom Rule or Test in the Correction Laboratory
+| Open Settings | the system tray icon, or | it | | |
+| Type or paste sample text in the | | to inspect diffs, confidence scores, and why specific words were corrected or skipped.
+| Add custom words or rules, then click |
+| | Disable vs. Pause vs. Exit
+| | | Pauses input processing while keeping the tray icon available.
+| | in Current | Temporarily pauses correction for the active application only.
+| | Cleanly releases the keyboard hook, worker threads, queues, GUI, tray icon, and any active MCP listener with zero lingering background processes.
+| | correcting in VS Code, terminals, games, or password | Password managers and password fields are | excluded for security; IDEs, terminals, and fullscreen games are disabled by default (configurable under | | where you can also add your own programs).
+| | correcting in an Administrator | WinAutoCorrect runs without admin elevation by default and respects Windows UAC boundaries.
+| | is | Portable mode never silently writes to | move the folder to a writable location and run | |
+| WinAutoCorrect | | release report (what is verified, and where)
+Status words: | | executed on a GitHub Ubuntu runner; | | executed on a GitHub Windows runner
+| session); | | | never run on a real interactive Windows desktop.
+| | | fmt | | clippy | | | | | excluded: |
+| test | | (all crates), Python tests | secret scan | findings).
+| | | | | clippy | | (all crates incl. | | code), | test | (debug),
+| test | | | (full dictionary accuracy gates), release build of | portable zip packaging.
+| Real Wikipedia data: RETF (rev | | flat list (rev | fetched on a GitHub runner and compiled:
+| RETF rules read, | candidate pairs, | shipped | silent, | | see |
+| | defects found by | and fixed: | conversion broke the | signed fixture |
+the MCP loopback listener dropped clients because accepted sockets inherit | mode on Windows.
+| Other fixes: Hinglish auxiliary packs | | are now classified as auxiliary (not languages) in | status,
+with | cascade on unload; Hinglish pack licence metadata is MIT everywhere (packs rebuilt, deterministic); Wikipedia community rules
+can no longer rewrite words that a Hinglish pack lists as valid | real overlaps found, e.g. "dum"); rejected packs are reported in | as
+| even with diagnostics off.
+| Tests added: | | tests (malformed, truncated, | | missing, directory; previous packs stay
+usable; startup survives corrupt packs; repair and recovery), | | | guard test.
+| Not verified (needs a real interactive Windows session)
+| keyboard hook behaviour in real applications, | injection, | in real apps, | exclusion,
+| tray icon and settings window | autostart, | reaction to an unsigned hooking exe, | soak.
+Use | The executable is | (see |
+No update host (manual updates, | no signing key (unsigned); no security contact | exposed token treated as revoked,
+no token found in project files, archives or history; Hinglish packs stay MIT with Dakshina creators' permission (private, not included).
+| provenance of | spellings is not retained; the accuracy gate uses synthetic typos (no independent | corpus);
+the GUI was reviewed from code only (not rendered), see PR notes.
+| Research findings (retrieved this session) | evidence levels
+Legend: | | read at the primary source this session | | | only via a | citing the primary | | | not retrieved.
+| Data licences (decide what may ship in default packs)
+| | behaviour (Microsoft Learn)
+| | | hook runs in the installing thread (needs a message loop); must return within | (max | ms since | | | timeout the hook is silently removed | with no | docs recommend a dedicated hook thread that hands work to another thread and returns immediately. The callback runs | the key's async state updates, so | is unreliable for the key being processed. | | matches | design; the watchdog in | exists because of the silent removal. We query only | | modifiers.
+| | | | bit | | "keyboard state is not changed" | | | return | | | dead key; layouts may return several chars | surrogate pairs; a previously stored dead key can change the result. | | minimum supported OS is | | | | results become |
+| UI Automation | | "whether the element contains a disguised password"; Windows | | Whether | populate it in practice is | (hardware test D).
+| Not yet retrieved: | | text, | elevation semantics for | clipboard sequence numbers. Implementation exists but those doc claims are |
+| Alternative noted by the docs: Raw Input can monitor keyboard asynchronously without hook timeouts; not adopted (needs | provenance and | translation context).
+| OWASP Password Storage Cheat Sheet (primary): | minimum | MiB, | | | RFC | | "second recommended option" | MiB, | | | | (RFC text itself not fetched).
+| Project defaults: | MiB, | | | above the OWASP minimum, equal to RFC option | except p. | bounds (m | MiB, t | p | are enforced | | and covered by | No change made.
+| | now drawn with | (fails closed on error); test asserts no reuse across encryptions; all header fields are authenticated or validated (tested).
+| Still to research | do (not done this session)
+SCOWL upstream Copyright | RFC | primary text; | docs; | sources | vs thresholds | | | | | | | | lessons vs | Samanantar licence.
+| Code signing (not done for this release)
+No signing certificate or key was supplied, so | binary in this release is | and none should be described
+as signed. Everything else needed is ready.
+To sign later (you need a | certificate from a CA, or an Azure Trusted Signing account):
+| Build: | build | | | (output |
+| Sign with the Windows SDK: | sign | | | | | | | |
+(or | cert.pfx | | never commit the certificate or password).
+| | | | | | | | so | covers the signed exe.
+| signing | is separate and documented in |
+Until you sign, rely on | and build from source if in doubt.
+| Test report (release candidate |
+Environment: Ubuntu | sandbox, | | Python | Windows targets checked by | only.
+Nothing in this report was run on Windows.
+Tests by area (counts): engine | dictpack | | storage | | update | (signature,
+tamper, hash, | mismatch, additive merge, rollback, scheduling, URL policy, real HTTP, | manifest);
+MCP agent | (protocol revisions, | protected keys, | | | consent gate, | consistency);
+service | (governor, learning, live update, optional packs, | reload, hostile | inputs); CLI | (incl. stdio loop, |
+coverage); | | (key classification, | safety, worker); GUI | (tooltip coverage, | model).
+| Measured quality (shipped data, reproducible seeds)
+| | of | English words and | of the Hinglish words altered by | logic (both packs mounted).
+| Typos | | English | | corrected correctly, | wrong, | left alone.
+Hinglish (both packs): | right, | wrong of |
+| Aggressiveness | typos): conservative | | wrong; balanced | aggressive |
+| Full English dictionary decodes to | MB RAM | its | MB uncompressed size).
+| Not verified | limits
+| Everything | (see | No microbenchmark of | keystroke latency was possible.
+| Hinglish typo coverage is limited by a | lexicon until | ingestion; no | scoring.
+| The pack gate in plain debug | | samples every | word; the full sweep runs with | (and in verify scripts).
+| MCP | | field names follow the changelog summary, not the full schema.
+| Edge: the | data are not yet ingested; their scripts are tested on synthetic data only.
+| Updating WinAutoCorrect (no update server)
+There is no dedicated update host, and the app never checks for updates on its own unless you enable it.
+| Manual update (recommended)
+| Close AutoCorrect (tray icon | Exit).
+| Make a backup: Settings | Backups | Create backup (or copy the whole portable folder).
+| Download the new | check it: | | | | against |
+| Extract it to a NEW folder, then copy your | | and | folders from the old folder into it.
+(Settings and personal dictionaries are plain files; newer versions migrate older settings automatically.)
+| Start the new | Keep the old folder until you are satisfied.
+Rollback: close the app and start the old folder's exe.
+| Optional signed dictionary updates (only if you host your own manifest)
+Dictionary packs can be updated from any HTTPS location you control, e.g. GitHub Releases or Pages of your own repository:
+publish with | (see | then
+Without a configured URL and trusted key, the client refuses to update, by design.
+| WinAutoCorrect | User Guide
+WinAutoCorrect fixes typing mistakes in every Windows program, quietly and offline, for English and
+Romanized Hindi (Hinglish). This guide covers every feature; the short version is in |
+| | The program folder (portable)
+Nothing is installed. Everything lives next to | so you can move or copy the folder to another
+Windows | PC and keep your setup:
+| | all settings (written safely: new file first, then swapped in).
+| | the dictionary packs (section | | your own words and rules. | words kept exactly as typed.
+| | automatic backups taken before changes, plus the ones you make.
+| | files made by Export. | | diagnostic exports. | | | | licences.
+Nothing is written to AppData. The registry is touched only for the optional "start with Windows" entry.
+| | How it decides what to change
+| | words are never | without an explicit rule, and neither are your personal words, URLs, | addresses, file paths, numbers, code names, acronyms and names in the middle of a sentence.
+| Every possible fix gets a confidence: | | fixed silently at the end of the word; | | shown in the optional suggestions box (section | otherwise left alone; | or | | left alone.
+| English and Hinglish work together: a word that is real in either language is left alone, but a rare romanised spelling that is just a typing slip of a far more common word is fixed | | | | | | Unclear cases | yaar, yard or yarn?) are left as typed.
+| | | (on by default, Settings | Autocorrection, or | config set | | words typed without their vowels are written out when the full spelling is much more common: | | | | | | | | | | | | Right after a Hindi word, a few very common short forms are written out too: | | | | | | | | | | | | | | | | | | and | | | | k upr | | | ke upar | Elsewhere | forms and capitalised abbreviations are never changed. English chat words missing their only vowel become the common word | | | | | | stretched words | | are left alone. Turn it off if you write shorthand on purpose.
+| Optional small fixes, each with its own switch (Settings | Autocorrection): | | | | | | | | | | | | (with exceptions such as sign, align, benign), common accents | | | off by default) and double spaces (off by default).
+| | | (Settings | Autocorrection or | aggressiveness | | makes the fewest changes, | (default) only clear fixes, | also expands chat shorthand | | | and takes more risks.
+| Settings | Dictionary | Lab (or | lab "some | shows what would be changed and why, without changing anything.
+| | typing is | keys you type while a word is being fixed are held for a moment and then sent in the same order, so a fix is never skipped because you kept typing and your next letters never land in the middle of it. The wait is normally a few milliseconds and never more than | s. Only the changed letters are retyped | | | sends one Backspace pair fewer). Switch holding off with Settings | Advanced or | config set | | Enter and Tab are held the same way, so a word is fixed before Enter sends a chat message or Tab moves to the next field. With holding off (or with | | | a word that ends with Enter or Tab is left as typed, because the fix could otherwise land in the next line or field.
+| | Undo and keeping your own spellings
+| | right after a | puts back exactly what you typed, and that word is not corrected again.
+| | | (default | or tray menu | | last | does the same up to a minute later, as long as you have not typed since (and, from the tray, not clicked into the text). If anything changed, it does nothing rather than risk your text.
+| | | | dict | | or Settings | Learning | Personal Dictionary. | | shows your words and kept spellings, | | | | | remove them.
+| | (off by | | learning on | | keeps a spelling for good after you undo its correction twice. Only single words are stored, visible and removable. | | shows | counters |
+| | in one | tray menu | | in (program | (click again to resume; a check mark shows it is paused), or its shortcut (default |
+They work in every program while WinAutoCorrect runs (Settings | Shortcuts or | shortcuts |
+Write a shortcut as | | and so on; set it to | (or leave the box empty) to switch it off, e.g.
+| shortcuts set pause | Each needs Ctrl, Alt or Win. | or | alone is refused because it
+is AltGr on many keyboards (Polish, German, ...). Settings with the old undo default | are moved to
+| automatically. If another program already owns a shortcut, Windows keeps it there; the tray menu's
+| lists any shortcut that could not be taken.
+| | Suggestions box (optional, off by default)
+Turn on in Settings | Suggestions, from the tray menu | | or with | suggestions | When a word
+looks wrong but the fix is not certain, a small yellow box appears under the text cursor with up to three choices
+| think | thank | Press | to use one, or just keep typing to ignore it; it disappears
+after | seconds or as soon as you type or click. Backspace right after picking one restores what you typed. The box never
+takes the keyboard focus, and | are only taken while it is visible.
+The box is shown only where Windows reports the text cursor's position (Notepad, WordPad and most classic programs). Many
+browsers and modern apps do not report it; there the box stays hidden and the word is left as typed.
+| | Programs where autocorrect is off or limited
+| | off, cannot be | password boxes and password managers.
+| | mode by | code editors and IDEs, | included (VS Code, Visual Studio, JetBrains IDEs, Sublime Text and others). Only explicit rules and the most certain dictionary fixes (words of | letters, top confidence) are applied there. To switch them off completely: Settings | App Exclusions | | off completely in code editors | | or | config set | | Settings from older versions, where these programs were off, are moved to careful mode once.
+| | by | terminals, fullscreen games, Remote Desktop and | windows. Change these in Settings | App Exclusions or with | config set | | and | apps rdp |
+| | own | Settings | App Exclusions, or | apps exclude | | | include |
+| | | | apps set code.exe | (or | | careful mode: explicit rules and only the most certain dictionary fixes, or | | apps | shows everything.
+| Elevated (administrator) windows are skipped unless WinAutoCorrect itself runs as administrator.
+| | Running in the background (tray)
+Run | with no arguments to start. Its icon (a blue tile with a white "A" and a green tick) sits in the
+notification area at the right end of the taskbar for as long as the program runs, also after it was started with
+Windows and also while autocorrect is switched off. When it is off the icon turns grey with an amber pause mark, and
+hovering over it says "WinAutoCorrect: on" or "off (paused)". The icon only goes away when you choose |
+| from its menu (or with | | quit commands). New icons start in the hidden
+area (the | arrow); to keep it always visible, drag it onto the taskbar, or turn it on in Windows Settings |
+Personalisation | Taskbar | Other system tray icons.
+| the icon (or select it with the keyboard and press the menu key) for this menu; shortcuts are shown on the
+right and follow your settings:
+A single left click opens Settings; you can change that in Settings | General (toggle autocorrect, or open the Lab).
+| | (tray or shortcut) stops corrections but keeps the app running; | in | affects one program; | removes the tray icon and keyboard hooks and ends the program.
+| Settings open in a separate | window; closing it frees all its memory. Applied changes reach the running app within about a second.
+| Starting | again does not start a second copy; it opens Settings.
+| Dead keys, IME input (e.g. Hindi phonetic keyboards) and keys sent by other software make the current word | so it is never rewritten.
+| | Start with Windows
+Asked once on first start, never switched on silently. Change it in Settings | Startup | Portability, from the tray menu
+or with | config set | | It adds one entry for your user account only
+(no administrator rights, no Windows service). If you move the folder, the entry is repaired at the next start.
+| | Memory and performance (all off by default)
+| memory ram | keeps the whole dictionary in RAM (about | MB for English). | | | shrinks
+dictionary caches when system memory use passes the threshold (default | | threshold | and restores them
+when it drops; your words are never removed. | | (or Settings | Diagnostics) shows live RAM, CPU and
+handle use. In the Settings window these take effect when you press | CLI changes apply immediately.
+Changes are staged until you press | (Cancel throws them away, | | restores one page's defaults,
+| | all of them after a confirmation). Every option shows help when you hover over it (can be switched off in
+Settings | Appearance, which also has a | theme and a | slider). If the computer has no OpenGL |
+(some virtual machines and Remote Desktop sessions), the window automatically uses | (or Windows' software renderer).
+| | Import, export and backups
+| | settings and your words (Settings | Import | Export, or | export | | | | | bundle.json | Import always shows a preview first and takes a backup before applying.
+| Optional password encryption uses | | | The password is never stored and cannot be recovered. The CLI reads it only from standard input: | | | AutoCorrect export | bundle.json | (never as an argument, which would show up in process lists).
+| Backups are taken automatically before settings changes, imports, updates and every change an AI agent makes. | backup | | | | | | sets how many | backups are kept (default | Settings | Backups | Restore has | restore.
+| | Command line, dictionary updates, AI agents, AutoHotkey, diagnostics
+| | | | | lists every command grouped by task; every command has | output. Anything in the Settings window can also be done from the command line: dedicated commands | | | | | | | ...) or | config get | | | set | | for any setting (validated first, backup taken).
+| | updates (optional, the only network | | | | | | | public | then | | | | checks once a month while you are idle. Updates are signed, verified, additive, applied live and reversible | | | | | No update source is configured out of the box, so the app never goes online unless you set one up.
+| | | | mcp | prints the configuration for your AI client; see | Off by default; when used, it is limited to your dictionary and every change is backed up.
+| | (optional, off by | Settings | Advanced or | ahk | AutoHotkey | scripts can then toggle autocorrect, undo, pause the current app, open Settings or quit through a local pipe only your Windows account can use. See |
+| | (off by | | diagnostics | never records typed text, passwords or clipboard contents. | | | | and | are the first things to run when something seems wrong.
+| | no telemetry, no network use by default, nothing you type is stored.
+| | | turn off "Start with Windows", Exit from the tray, delete the folder.
+| | Languages and dictionary packs
+Every language is made of separate packs, and | pack is ON by | You can switch off a whole
+language, or any single pack inside it, without affecting anything else:
+| Settings | Languages: a bold checkbox per language, with a checkbox for each of its packs underneath. A pack's box is greyed out while its language is off. Click Apply.
+| Command line: | packs | | packs disable | | packs enable | | languages disable | switches a whole language off. | | shows how many packs are on and which are off.
+| Changes apply immediately (no restart) and are kept in | | | A language switch wins over its pack switches: turning a language back on restores the packs you had on before.
+| AI agents (MCP) cannot switch packs or languages.
+| | still works and is the same as | limited to |
+| Windows | verification checklist (manual | cannot be run in the Linux build sandbox)
+Everything below is | until you run | Tick each box and paste any failure (with the | back. Build with | build | (MSVC toolchain) and run | first; its | must be all PASS.
+Use a throwaway portable folder for testing (copy | | | to e.g. |
+| A. Lifecycle | tray
+| | | | | no console window stays open; a tray icon appears (green).
+| | | Run it again: no second tray icon; a Settings window opens.
+| | | | tray: all menu items present; "Autocorrect enabled" shows a check.
+| | | Toggle enabled off | icon turns grey, typing "teh " is NOT corrected; on again | corrected.
+| | | "Start with Windows" toggles; verify | move the folder, relaunch | entry repaired.
+| | | Restart Explorer | | | | then | tray icon reappears.
+| | | Exit from tray: icon disappears, process gone in Task Manager, typing no longer corrected, no hook left (typing latency normal).
+| | | Task Manager: idle RAM | MB, active | | MB; CPU | | | idle.
+| | | Launch from a PowerShell prompt: the prompt returns immediately and the app keeps running.
+| B. Core correction (Notepad, Word, WordPad, Outlook, Teams, Slack)
+| | | Immediate Backspace after a correction restores exactly the typed word | delimiter, and does NOT | (no loop).
+| | | Type fast | | | incl. | Backspace: no | characters.
+| | | Click with the mouse into the middle of a typed word, then press Space: nothing is rewritten.
+| | | Arrow keys | Home | End | | | | between words: no wrong deletions.
+| | | | | then back: nothing rewritten.
+| | | Valid words, | | | | | | | meeting | | | are untouched.
+| C. Layouts | composition (ToUnicodeEx | dead keys)
+| | | | layout: | then | | in a word | that word is NOT autocorrected; the next word is.
+| | | | | (InScript) layouts: normal words correct as expected; no stray characters.
+| | | AltGr characters (e.g. | | on German) do not break the buffer.
+| | | IME | phonetic): composition is never altered.
+| | | CapsLock | Shift combinations produce correct case.
+| D. Security | privacy exclusions
+| | | | password box (e.g. RunAs | Credential dialog): never corrected.
+| | | Chrome and Edge password | | never corrected (UI Automation | Also check with Chromium accessibility initially off (fresh browser start).
+| | | Firefox password field; an Electron app login field (e.g. VS Code | Slack): never corrected.
+| | | Password managers (Bitwarden, KeePass, | never corrected.
+| | | Elevated windows (Run Notepad as Administrator): skipped; no error dialogs.
+| | | Windows Terminal, cmd, PowerShell, VS Code terminal, IDE editors: | per defaults.
+| | | Remote Desktop | VM window and a | | skipped.
+| | | | (or | | | network connections from the app (except | while | | runs).
+| | | No file in the portable folder contains typed sentences (inspect | | diagnostics).
+| E. Clipboard | replacement safety
+| | | Copy an image, | text: clipboard still holds the image afterwards.
+| | | Copy files in Explorer, | still files. Copy rich text: still intact.
+| | | With clipboard fallback enabled only for apps that need it: correct text, clipboard restored.
+| | | Change window focus or type again within the | between decision and replacement: replacement is aborted, text not corrupted.
+| F. Hook resilience
+| | | Heavy CPU load (e.g. build) while typing: no | characters; if the hook is dropped by Windows, "Hook | in | | increments and typing still works.
+| | | | the PC, | switch user (fast user switching): works afterwards.
+| | | Mouse hook: typing latency unaffected while | rapidly.
+| | | Settings window opens from tray in | | s; closing it returns RAM to idle.
+| | | Change a setting | Apply: the background process obeys within | s without restart.
+| | | | panel: export (with and without password), Preview, Apply; wrong password fails cleanly; | guard works.
+| | | | Devanagari UI text renders (egui | fonts) | screenshot if not.
+| | | | mcp start | | blocks | s and exits | | aborts.
+| H. Portability | performance
+| | | Copy the folder to another drive | USB stick: runs, settings preserved, no registry writes unless "Start with Windows" is enabled.
+| | | | benchmark | | | decision latency | | ms; | lookup | | ms.
+| | | | h soak: memory flat, no | growth (Process Explorer).
+| | | Windows Firewall set to block | outbound: everything still works.
+| J. Shortcuts, suggestions box, program list (added in the final audit; CI covers them with simulated keys)
+| | | | turns autocorrect off and on (tray icon turns |
+| | | Type | | then | | | comes back. Type | | then the shortcut: nothing changes.
+| | | Tray menu | Undo last correction right after a correction: the word comes back in the window you typed in.
+| | | | suggestions | type | | in Notepad: a small box under the cursor offers think | thank; | writes | | In | the box may not appear (no caret position): the word must stay as typed.
+| | | A shortcut used by another program (e.g. set undo to one your other app uses): tray | Diagnostics status lists it; nothing crashes.
+| | | Settings | App Exclusions: add | Apply: no corrections in Notepad, still in WordPad.
+| | | Settings | Startup: tick "Start automatically", Apply: sign | the app starts. Untick, Apply: it no longer starts.
+| | | Settings | Appearance: Dark theme and text size | look right; Cancel reverts.

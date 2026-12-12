@@ -806,3 +806,52 @@ fn joined_words_are_split_and_misspelt_single_words_are_not() {
     let d = careful.evaluate_word("withthe", &ctx);
     assert_ne!(d.kind, DecisionKind::AutoCorrect, "{d:?}");
 }
+
+fn after(prev: &str) -> WordContext {
+    WordContext {
+        previous_word: Some(prev.into()),
+        ..WordContext::default()
+    }
+}
+
+#[test]
+fn possessives_of_known_words_are_kept() {
+    let eng = engine_with(&["en-US", "en-US-tech", "hi-Latn"]);
+    for typed in [
+        "user's",
+        "owners'",
+        "application's",
+        "creators'",
+        "repo's",
+        "user\u{2019}s",
+    ] {
+        let d = eng.evaluate_word(typed, &after("the"));
+        assert_eq!(d.replacement, None, "{typed}: {d:?}");
+    }
+}
+
+#[test]
+fn real_word_typos_are_fixed_only_where_the_previous_word_rules_them_out() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    // `number off` is no English phrase while `number of` is a very common one.
+    let d = eng.evaluate_word("off", &after("number"));
+    assert_eq!(d.replacement.as_deref(), Some("of"), "{d:?}");
+    assert_eq!(d.rule_id.as_deref(), Some("ctx:real_word"));
+    // Listed phrases, the commonest words, no English word before, and the careful level stay.
+    for (prev, typed) in [
+        ("turn", "off"),
+        ("one", "off"),
+        ("work", "no"),
+        ("abhi", "off"),
+    ] {
+        let d = eng.evaluate_word(typed, &after(prev));
+        assert_eq!(d.replacement, None, "{prev} {typed}: {d:?}");
+    }
+    let d = eng.evaluate_word("off", &WordContext::default());
+    assert_eq!(d.replacement, None, "{d:?}");
+    let d = eng.evaluate_word("off", &after("number."));
+    assert_eq!(d.replacement, None, "a full stop ends the context: {d:?}");
+    let careful = engine_with_level(&["en-US"], Aggressiveness::Conservative);
+    let d = careful.evaluate_word("off", &after("number"));
+    assert_eq!(d.replacement, None, "{d:?}");
+}

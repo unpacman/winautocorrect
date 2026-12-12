@@ -70,6 +70,12 @@ pub trait ExternalDictProvider: Send + Sync + std::fmt::Debug {
         None
     }
 
+    /// How often `next_lower` follows `prev_lower` in the English packs' bigram lists, if the
+    /// pair is listed there. Used only to choose between candidates the word alone leaves open.
+    fn english_bigram_frequency(&self, _prev_lower: &str, _next_lower: &str) -> Option<u32> {
+        None
+    }
+
     /// Like [`Self::fuzzy_vocab_candidates`], but only words of the romanised-Hindi packs, for
     /// writing out Hinglish shorthand (`kr` -> `kar`) without guessing English words.
     fn romanised_vocab_candidates(
