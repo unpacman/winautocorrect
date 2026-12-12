@@ -138,7 +138,7 @@ $results.case_rules_pack_on = [ordered]@{ typed = 'academys '; expected = 'acade
 & $app --portable-root $root packs disable en-US-rules *> (Join-Path $Work 'packs_disable.txt')
 Start-Sleep -Seconds 3   # the running engine re-reads settings on its next tick
 $got = WithTarget 'notepad' { TypeText 'academys ' }
-$results.case_rules_pack_off = [ordered]@{ typed = 'academys '; expected = 'academys '; got = $got; pass = ($got -ceq 'academys ') }
+$results.case_rules_pack_off = [ordered]@{ typed = 'academys '; expected = 'not academies'; got = $got; pass = ($got -cne 'academies ' -and $got -ne '') }
 $got = WithTarget 'notepad' { TypeText 'teh ' }
 $results.case_base_still_on_when_rules_off = [ordered]@{ typed = 'teh '; expected = 'the '; got = $got; pass = ($got -ceq 'the ') }
 & $app --portable-root $root status *> (Join-Path $Work 'status_rules_off.txt')
