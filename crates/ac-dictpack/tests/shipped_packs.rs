@@ -625,7 +625,11 @@ fn us_spellings_are_kept_and_protect_only_words_are_never_fix_targets() {
     let ctx = WordContext::default();
     let rules = curated_rule_sources();
     let words = ingest_words("en-US", "unigram_scowl_us60_supplement.txt");
-    assert!(words.len() > 15_000, "supplement too small: {}", words.len());
+    assert!(
+        words.len() > 15_000,
+        "supplement too small: {}",
+        words.len()
+    );
     let mut offenders = Vec::new();
     for w in words.iter().filter(|w| !w.starts_with('#')).step_by(STRIDE) {
         let d = eng.evaluate_word(w, &ctx);
@@ -635,9 +639,24 @@ fn us_spellings_are_kept_and_protect_only_words_are_never_fix_targets() {
     }
     assert!(offenders.len() <= 2, "US words changed: {offenders:?}");
     for w in [
-        "favorite", "labor", "theater", "neighbor", "neighborhood", "humor", "harbor",
-        "practicing", "canceled", "traveler", "aluminum", "analyze", "offense", "odor",
-        "plow", "afterward", "modeling", "counseling",
+        "favorite",
+        "labor",
+        "theater",
+        "neighbor",
+        "neighborhood",
+        "humor",
+        "harbor",
+        "practicing",
+        "canceled",
+        "traveler",
+        "aluminum",
+        "analyze",
+        "offense",
+        "odor",
+        "plow",
+        "afterward",
+        "modeling",
+        "counseling",
     ] {
         let d = eng.evaluate_word(w, &ctx);
         assert_ne!(d.kind, DecisionKind::AutoCorrect, "{w}: {d:?}");

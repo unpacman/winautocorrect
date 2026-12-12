@@ -51,8 +51,12 @@ pub type OsResult<T> = Result<T, OsError>;
 pub enum KeyEventKind {
     /// Printable Unicode character typed by the user.
     Char(char),
-    /// Word-boundary delimiter (Space, Tab, Enter, punctuation).
+    /// Word-boundary delimiter (Space, Tab, Enter, punctuation), already passed to the app.
     Delimiter(char),
+    /// Enter or Tab that the hook held back: the app receives it only after the word before it
+    /// has been handled. A fix then edits just the word, before the key can send a chat line or
+    /// move the caret to another field. Only Enter (`'\n'`) and Tab (`'\t'`) are held.
+    HeldDelimiter(char),
     /// Backspace key.
     Backspace,
     /// Caret navigation or selection key (arrows, Home, End, PgUp, PgDn, Esc, Delete, Ctrl+combos).

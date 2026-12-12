@@ -477,7 +477,14 @@ where
                 }
                 PipelineEventOutcome::Buffered
             }
-            KeyEventKind::Delimiter(delim) => {
+            KeyEventKind::Delimiter(delim) | KeyEventKind::HeldDelimiter(delim) => {
+                // Enter and Tab may send a chat line or move focus to another field. A fix is
+                // only safe while the key is still held back (it then reaches the app after the
+                // fix); once it has passed, the word is left alone.
+                let held = matches!(ev.kind, KeyEventKind::HeldDelimiter(_));
+                let moves_on = matches!(delim, '\n' | '\r' | '\t');
+                // The delimiter that is on screen after the word when a fix is sent.
+                let on_screen_delim = if held { None } else { Some(delim) };
                 self.pending_undo = None;
                 if self.word_buf_overflowed || self.word_tainted {
                     self.word_tainted = false;
@@ -537,7 +544,7 @@ where
                             .filter(|c| !c.is_empty() && *c != word)
                             .take(MAX_SUGGESTIONS)
                             .collect();
-                        if !candidates.is_empty() {
+                        if !candidates.is_empty() && !moves_on {
                             self.pending_suggestion = Some(PendingSuggestion {
                                 window_id: win.window_id,
                                 original_word: word.clone(),
@@ -555,6 +562,14 @@ where
                             self.previous_word = Some(word);
                             return PipelineEventOutcome::NoChange(decision);
                         };
+                        if moves_on && !held {
+                            self.previous_word = Some(word.clone());
+                            return PipelineEventOutcome::NoChange(CorrectionDecision::no_change(
+                                word,
+                                ac_core::IgnoreReason::LowConfidence,
+                                "Enter/Tab already reached the program (it may have sent the line or moved to another field); not fixing.",
+                            ));
+                        }
                         if compat_decision.mode == ac_storage::AppCompatMode::Conservative
                             && !careful_mode_allows(&decision, &word)
                         {
@@ -571,7 +586,7 @@ where
                             expected_window_id: win.window_id,
                             original_word: word.clone(),
                             replacement_word: replacement.clone(),
-                            trailing_delimiter: Some(delim),
+                            trailing_delimiter: on_screen_delim,
                             decision_age_ms: age_ms,
                         };
                         match self.coordinator.apply(&req, &cfg.replacement) {
@@ -584,12 +599,16 @@ where
                                     trailing_delimiter: Some(delim),
                                     applied_at_ms: now_ms,
                                 };
-                                self.manual_undo = Some(ManualUndo {
-                                    undo: undo.clone(),
-                                    seq_id: ev.seq_id,
-                                    mouse_presses: 0,
-                                });
-                                self.pending_undo = Some(undo);
+                                // After Enter/Tab the word may be in a sent line or another
+                                // field: neither Backspace nor the shortcut may undo it.
+                                if !moves_on {
+                                    self.manual_undo = Some(ManualUndo {
+                                        undo: undo.clone(),
+                                        seq_id: ev.seq_id,
+                                        mouse_presses: 0,
+                                    });
+                                    self.pending_undo = Some(undo);
+                                }
                                 PipelineEventOutcome::AutoCorrected {
                                     original: word,
                                     replacement,

@@ -156,6 +156,19 @@ impl InputHold {
         HoldVerdict::Hold
     }
 
+    /// Holds a key even though no wait is running yet: used for an Enter or Tab press that must
+    /// reach the app only after the word before it is handled. The caller then starts the wait.
+    /// False (key not held, let it through) when holding is off or the ring is full.
+    pub fn hold_now(&mut self, key: HeldKey) -> bool {
+        if !self.enabled || self.len == HOLD_CAPACITY {
+            return false;
+        }
+        let idx = (self.head + self.len) % HOLD_CAPACITY;
+        self.ring[idx] = key;
+        self.len += 1;
+        true
+    }
+
     /// Starts (or extends) a wait for the worker to finish event `seq`. Returns true when the
     /// host should arm its deadline timer.
     pub fn wait_for(&mut self, seq: u64, now_ms: u64) -> bool {
@@ -410,4 +423,29 @@ mod tests {
         assert!(h.cancel_wait());
         assert!(!h.is_active());
     }
+
+    #[test]
+    fn a_held_enter_goes_out_after_the_word_and_its_key_up_follows_it() {
+        let mut h = InputHold::new();
+        let enter = key(0x0D, false, true);
+        assert!(h.hold_now(enter));
+        assert!(h.wait_for(3, 0));
+        // Its key-up arrives while waiting: held behind it.
+        assert_eq!(h.on_live_key(key(0x0D, true, true)), HoldVerdict::Hold);
+        let mut out = Vec::new();
+        h.take_batch(&mut out);
+        assert!(out.is_empty(), "nothing before the worker is done");
+        assert!(h.on_processed(3));
+        h.take_batch(&mut out);
+        assert_eq!(out, vec![enter], "the press goes first, alone");
+        h.mark_sent(out.len(), 1);
+        assert_eq!(h.on_replayed(), AfterReplay::SendNext);
+        h.take_batch(&mut out);
+        assert_eq!(out, vec![key(0x0D, true, true)]);
+        // Holding off: never held.
+        let mut off = InputHold::new();
+        off.set_enabled(false);
+        assert!(!off.hold_now(enter));
+    }
+
 }

@@ -362,6 +362,46 @@ fn hold_begin_wait(seq: u64) {
     }
 }
 
+/// Holds an Enter or Tab press back (hook thread only). Only when holding is on and useful in
+/// this window, and Shift is up: Shift+Enter is often "new line" rather than "send", and a held
+/// key replayed after Shift was let go would become a plain Enter.
+fn hold_enter_tab(key: HeldKey) -> bool {
+    if HOLD_HWND.load(Ordering::Acquire) == 0
+        || !HOLD_USEFUL.load(Ordering::Acquire)
+        || key_is_down(VK_SHIFT)
+    {
+        return false;
+    }
+    HOLD.with(|h| h.try_borrow_mut().is_ok_and(|mut h| h.hold_now(key)))
+}
+
+/// Starts the wait for a held Enter/Tab (see [`hold_enter_tab`]). Unlike [`hold_begin_wait`]
+/// the key is already held, so whatever happens it must be released.
+fn hold_begin_wait_for_held_key(seq: u64) {
+    let hwnd = HOLD_HWND.load(Ordering::Acquire);
+    HOLD_WAIT_SEQ.store(seq, Ordering::SeqCst);
+    let started = hwnd != 0
+        && HOLD_DONE_SEQ.load(Ordering::SeqCst) < seq
+        && HOLD.with(|h| {
+            h.try_borrow_mut()
+                .map(|mut h| h.wait_for(seq, tick_ms()))
+                .unwrap_or(false)
+        });
+    if started {
+        // SAFETY: `hwnd` is the host window owned by this (hook) thread.
+        unsafe {
+            SetTimer(hwnd as HWND, HOLD_TIMER_ID, HOLD_TIMER_MS, None);
+        }
+        // The worker may have finished between the check above and the wait starting.
+        if HOLD_DONE_SEQ.load(Ordering::SeqCst) >= seq {
+            post_hold_release(seq as usize, 0);
+        }
+    } else {
+        let _ = HOLD_WAIT_SEQ.compare_exchange(seq, 0, Ordering::SeqCst, Ordering::SeqCst);
+        post_hold_release(0, HOLD_CONTINUE);
+    }
+}
+
 /// Handles [`WM_HOLD_RELEASE`] on the host window.
 pub fn hold_on_release_message(wparam: usize, lparam: isize) {
     let release = HOLD.with(|h| {
@@ -520,16 +560,16 @@ unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LP
                 } else {
                     injected && !ci_key
                 };
+                let held = HeldKey {
+                    vk: kb.vkCode as u16,
+                    scan: kb.scanCode as u16,
+                    extended: kb.flags & LLKHF_EXTENDED != 0,
+                    key_up,
+                    foreign_injected: foreign,
+                    delimiter_hint: key_down
+                        && delimiter_hint(kb.vkCode as u16, kb.scanCode as u16),
+                };
                 if !replayed {
-                    let held = HeldKey {
-                        vk: kb.vkCode as u16,
-                        scan: kb.scanCode as u16,
-                        extended: kb.flags & LLKHF_EXTENDED != 0,
-                        key_up,
-                        foreign_injected: foreign,
-                        delimiter_hint: key_down
-                            && delimiter_hint(kb.vkCode as u16, kb.scanCode as u16),
-                    };
                     let verdict = HOLD.with(|h| {
                         h.try_borrow_mut()
                             .map_or(HoldVerdict::Pass, |mut h| h.on_live_key(held))
@@ -543,8 +583,30 @@ unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LP
                     if !is_registered_shortcut(kb.vkCode) {
                         if let Some(producer) = HOOK_PRODUCER.get() {
                             if let Some(kind) = classify_hook_key(kb, foreign) {
-                                let ends_word = matches!(kind, KeyEventKind::Delimiter(_));
+                                // Enter and Tab are held back until the word before them is
+                                // handled, so a fix never lands in a sent line or another field.
+                                let kind = match kind {
+                                    KeyEventKind::Delimiter(c @ ('\n' | '\t'))
+                                        if !replayed && !foreign && hold_enter_tab(held) =>
+                                    {
+                                        KeyEventKind::HeldDelimiter(c)
+                                    }
+                                    k => k,
+                                };
+                                let held_delim = matches!(kind, KeyEventKind::HeldDelimiter(_));
+                                let ends_word = matches!(
+                                    kind,
+                                    KeyEventKind::Delimiter(_) | KeyEventKind::HeldDelimiter(_)
+                                );
                                 let seq = producer.push_from_hook(kind, tick_ms());
+                                if held_delim {
+                                    match seq {
+                                        Some(seq) => hold_begin_wait_for_held_key(seq),
+                                        // Queue full: the word is dropped; let the key go now.
+                                        None => post_hold_release(0, HOLD_CONTINUE),
+                                    }
+                                    return true;
+                                }
                                 if let (Some(seq), true) = (seq, ends_word) {
                                     hold_begin_wait(seq);
                                 }
