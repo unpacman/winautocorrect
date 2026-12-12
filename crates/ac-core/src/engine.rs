@@ -377,8 +377,13 @@ impl CorrectionEngine {
         }
         // A known spelling is only overridden by a single-edit neighbour, so short words may use
         // every kind of edit here (`upr` -> `upar`), not just letter swaps.
+        // English first: among English words a listed collision spelling is read as an English
+        // slip, so two-letter ones (`ou`, `fr`, `eh`) are looked at too.
+        let english_slip = collision == CollisionOverride::Slip;
         let mut policy = self.policy.clone();
-        policy.min_fuzzy_word_len = policy.min_fuzzy_word_len.min(3);
+        policy.min_fuzzy_word_len = policy
+            .min_fuzzy_word_len
+            .min(if english_slip { 2 } else { 3 });
         let candidates = find_fuzzy_candidates_with_packs(
             lower,
             &self.dictionary.built_in_vocab,
@@ -387,11 +392,24 @@ impl CorrectionEngine {
             10,
         );
         // Never "fix" a known spelling by dropping a letter (`upr` -> `up`, `rhe` -> `re`): the
-        // noise these lists hold is swapped or missing letters, not extra ones.
+        // noise these lists hold is swapped or missing letters, not extra ones. Among English
+        // words an extra key next to the right one is a slip too (`pof` -> of, `salle` -> sale).
         let typed_len = lower.chars().count();
+        let is_english = |w: &str| {
+            self.dictionary.is_valid_word(w)
+                || self
+                    .external_packs
+                    .as_ref()
+                    .is_some_and(|p| p.english_frequency(w).is_some())
+        };
         let candidates: Vec<Candidate> = candidates
             .into_iter()
-            .filter(|c| c.replacement.chars().count() >= typed_len)
+            .filter(|c| {
+                c.replacement.chars().count() >= typed_len
+                    || (english_slip
+                        && is_english(&c.replacement)
+                        && (is_typing_slip(c) || is_extra_key_slip(c)))
+            })
             .collect();
         let Some(top) = candidates.first() else {
             return self.shorthand_or(
@@ -409,7 +427,12 @@ impl CorrectionEngine {
         // `yarr` stays (yard and yarn are both plausible, and it is also Hinglish for yaar).
         let unambiguous = candidates.len() < 2
             // A listed spelling is only overridden on the strict test (`yarr` stays).
-            || dominates_all(&candidates, self.policy.frequency_dominance_ratio.max(1.0), true);
+            || dominates_all(
+                &candidates,
+                self.policy.frequency_dominance_ratio.max(1.0),
+                true,
+                false,
+            );
         let far_more_common = top.frequency as f32 >= ratio * own_frequency.max(1) as f32;
         // A spelling seen almost never is noise itself (`abih`, seen 11 times). Otherwise only a
         // spelling from the list of English collisions (`ovre`, `fxo`) may become an English word:
@@ -929,15 +952,18 @@ impl CorrectionEngine {
                 .external_packs
                 .as_ref()
                 .is_some_and(|p| p.english_frequency(&top.replacement).is_some());
+        let english_context = self.after_english(ctx) && !self.in_hinglish_context(ctx);
         let is_ambiguous = candidates.len() >= 2
             && margin < self.policy.ambiguity_margin
             // A close runner-up is no real doubt when the best match is a common typing slip
             // and far more common than every rival (`bronw` -> brown, not brow or bronx).
-            && !(is_typing_slip(top)
+            // After an English word, an extra neighbouring key counts as a slip too (`foer`).
+            && !((is_typing_slip(top) || (english_context && is_extra_key_slip(top)))
                 && dominates_all(
                     &candidates,
                     self.policy.frequency_dominance_ratio,
                     !english_top,
+                    english_context,
                 ))
             // Swapped letters win close calls (the owner's habit: `dotsi` is dosti, `logn` is
             // long): a best-ranked swap is only in doubt against another comparably common swap.
@@ -1436,7 +1462,12 @@ impl CorrectionEngine {
                 .as_ref()
                 .and_then(|p| p.english_frequency(&top.replacement))
                 .is_some_and(|f| f >= COMMON_ENGLISH)
-            && dominates_all(&candidates, self.policy.frequency_dominance_ratio, true)
+            && dominates_all(
+                &candidates,
+                self.policy.frequency_dominance_ratio,
+                true,
+                false,
+            )
     }
 }
 
@@ -1474,6 +1505,13 @@ fn is_typing_slip(c: &Candidate) -> bool {
             || c.rationale.starts_with("missing doubled letter")
             || c.rationale.starts_with("extra doubled letter")
             || c.rationale.starts_with("single character omission"))
+}
+
+/// A key next to the right one pressed as well (`viewq`, `thbe`, `foer`). Counted as a typing
+/// slip only among English words: in romanised Hindi an extra letter is as often part of the
+/// spelling (`bheta`, `rahnge` are Hindi, not `beta`, `range`).
+fn is_extra_key_slip(c: &Candidate) -> bool {
+    c.edit_distance == 1 && c.rationale.starts_with("extra neighbouring key")
 }
 
 /// The best candidate must be `ratio` times more common than EVERY other candidate with as few
@@ -1514,7 +1552,7 @@ fn keep_double_capital_abbreviation(decision: CorrectionDecision) -> CorrectionD
     )
 }
 
-fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool) -> bool {
+fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool, extra_key: bool) -> bool {
     let Some(top) = candidates.first() else {
         return false;
     };
@@ -1539,7 +1577,7 @@ fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool) -> bool {
     // Romanised Hindi has many valid spellings one extra letter apart (`aare` / `aarre`), so an
     // extra letter only counts as a slip for English targets.
     let is_typing_slip = |c: &Candidate| {
-        is_typing_slip(c)
+        (is_typing_slip(c) || (extra_key && !strict && is_extra_key_slip(c)))
             && !(strict
                 && (c.rationale.starts_with("extra doubled letter")
                     || c.rationale.starts_with("extra neighbouring key")))
