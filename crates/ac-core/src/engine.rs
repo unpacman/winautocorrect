@@ -665,8 +665,10 @@ impl CorrectionEngine {
             PackValidity::NotFound => {}
         }
 
-        // 6. Unknown proper noun mid-sentence -> leave untouched
-        if is_likely_proper_noun(token, ctx) {
+        // 6. Unknown proper noun mid-sentence -> leave untouched, unless it is plainly a capitalised
+        //    common English word with swapped letters (`Cotnact`, `Nwe`): real names are rarely
+        //    a letter swap of a common word that is far more common than every rival.
+        if is_likely_proper_noun(token, ctx) && !self.capitalised_swap_of_common_word(&lower) {
             return CorrectionDecision::no_change(
                 raw_token,
                 IgnoreReason::ProtectedProperNoun,
@@ -801,7 +803,10 @@ impl CorrectionEngine {
                     &candidates,
                     self.policy.frequency_dominance_ratio,
                     !english_top,
-                ));
+                ))
+            // Swapped letters win close calls (the owner's habit: `dotsi` is dosti, `logn` is
+            // long): a best-ranked swap is only in doubt against another comparably common swap.
+            && !swap_wins_close_call(&candidates, !english_top);
 
         // Tier 1: High confidence AND unambiguous
         if top_score >= self.policy.high_confidence_threshold && !is_ambiguous {
@@ -1078,11 +1083,66 @@ const COMMON_ENGLISH: u32 = 6_000_000;
 /// A romanised spelling the corpus saw at most this often is treated as likely typing noise.
 const NOISE_FREQUENCY: u32 = 20;
 
+impl CorrectionEngine {
+    fn capitalised_swap_of_common_word(&self, lower: &str) -> bool {
+        if !self.policy.enable_fuzzy_matching || lower.chars().count() < 3 {
+            return false;
+        }
+        let mut policy = self.policy.clone();
+        policy.min_fuzzy_word_len = policy.min_fuzzy_word_len.min(3);
+        let candidates = find_fuzzy_candidates_with_packs(
+            lower,
+            &self.dictionary.built_in_vocab,
+            self.external_packs.as_deref(),
+            &policy,
+            10,
+        );
+        let Some(top) = candidates.first() else {
+            return false;
+        };
+        top.edit_distance == 1
+            && top
+                .rationale
+                .starts_with("adjacent character transposition")
+            && self
+                .external_packs
+                .as_ref()
+                .and_then(|p| p.english_frequency(&top.replacement))
+                .is_some_and(|f| f >= COMMON_ENGLISH)
+            && dominates_all(&candidates, self.policy.frequency_dominance_ratio, true)
+    }
+}
+
+/// The best candidate undoes a swap of two neighbouring letters, it already ranks first, and no
+/// other swap at one edit is even a tenth as common.
+/// `strict` (a romanised-Hindi target, where many variants sit one letter apart): the swap must
+/// also be at least as common as every other one-edit rival.
+fn swap_wins_close_call(candidates: &[Candidate], strict: bool) -> bool {
+    let Some(top) = candidates.first() else {
+        return false;
+    };
+    let is_swap = |c: &Candidate| {
+        c.edit_distance == 1 && c.rationale.starts_with("adjacent character transposition")
+    };
+    is_swap(top)
+        && candidates[1..]
+            .iter()
+            .filter(|c| is_swap(c))
+            .all(|c| top.frequency as f32 >= 10.0 * c.frequency.max(1) as f32)
+        && (!strict
+            || candidates[1..]
+                .iter()
+                .filter(|c| c.edit_distance == 1)
+                .all(|c| top.frequency >= c.frequency))
+}
+
 fn is_typing_slip(c: &Candidate) -> bool {
     c.edit_distance == 1
         && (c.rationale.starts_with("adjacent character transposition")
             || c.rationale.starts_with("keyboard-adjacent substitution")
             || c.rationale.starts_with("missing doubled letter")
+            || c.rationale.starts_with("extra doubled letter")
+            || c.rationale.starts_with("extra neighbouring key")
             || c.rationale.starts_with("single character omission"))
 }
 
