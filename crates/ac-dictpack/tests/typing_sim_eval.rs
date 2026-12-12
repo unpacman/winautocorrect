@@ -51,7 +51,10 @@ fn typing_sim_real_runs() {
     let mut by: BTreeMap<String, [usize; 3]> = BTreeMap::new();
     let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
     let (mut ok_words, mut false_changes) = (0usize, 0usize);
-    for line in data.lines().filter(|l| !l.starts_with('#')) {
+    // Debug builds (the Windows debug CI step has a 25-minute budget) check every 8th word for
+    // gross regressions only; release runs and gates the full set.
+    let step = if cfg!(debug_assertions) { 8 } else { 1 };
+    for line in data.lines().filter(|l| !l.starts_with('#')).step_by(step) {
         let c: Vec<&str> = line.split('\t').collect();
         if c.len() != 5 {
             continue;
@@ -126,6 +129,11 @@ fn typing_sim_real_runs() {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(0.24);
+    let (floor_en, floor_hi) = if cfg!(debug_assertions) {
+        (floor_en - 0.08, floor_hi - 0.08)
+    } else {
+        (floor_en, floor_hi)
+    };
     assert!(rate("en/ALL") >= floor_en, "English fix rate below floor");
     assert!(rate("hi/ALL") >= floor_hi, "Hinglish fix rate below floor");
     assert!(fp <= 1.0, "false-change rate above 1%");
