@@ -661,6 +661,9 @@ impl MultiPackManager {
         let len = typed_lower.chars().count();
         // Typos rarely change the first letter; the hint limits cold loads to a few sub-shards.
         let first = typed_lower.chars().next();
+        // The first two letters swapped (`fofice` -> office) is a common slip too, so the
+        // sub-shards of the second letter are read as well.
+        let second = typed_lower.chars().nth(1).filter(|c| Some(*c) != first);
         let guard = self.packs.read();
         let mut langs: Vec<&String> = guard.keys().collect();
         langs.sort();
@@ -679,6 +682,29 @@ impl MultiPackManager {
                 if let DecodedShard::Vocab(words) = &*shard {
                     let room = MAX_EXTRA_FUZZY_CANDIDATES.saturating_sub(out.len());
                     out.extend(words.iter().take(room).cloned());
+                }
+            }
+            // From the second letter's shards only words that start with the two letters swapped
+            // (and have the same length) are taken, so the candidate list stays as small as before.
+            let (Some(a), Some(b)) = (first, second) else {
+                continue;
+            };
+            let Ok(more) = guard[lang].vocab_shards_for_fuzzy(len, 0, second) else {
+                continue;
+            };
+            for shard in more {
+                if let DecodedShard::Vocab(words) = &*shard {
+                    out.extend(
+                        words
+                            .iter()
+                            .filter(|(w, _)| {
+                                let mut c = w.chars();
+                                c.next() == Some(b) && c.next() == Some(a)
+                            })
+                            .take(MAX_EXTRA_FUZZY_CANDIDATES.saturating_sub(out.len()))
+                            .cloned()
+                            .collect::<Vec<_>>(),
+                    );
                 }
             }
         }
