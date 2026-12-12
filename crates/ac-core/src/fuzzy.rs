@@ -145,6 +145,26 @@ fn single_edit_bonus(typed: &str, candidate: &str) -> (f32, &'static str) {
         }
         return (0.04, "single character omission");
     } else if a.len() == b.len() + 1 {
+        // Which typed letter is the extra one? A letter typed twice (`witth`, `thhe`) or a
+        // neighbouring key hit along with the right one (`viewq`, `ahnd`) is a typing slip.
+        for i in 0..a.len() {
+            let mut c = a.clone();
+            let extra = c.remove(i);
+            if c != b {
+                continue;
+            }
+            let neighbours = [i.checked_sub(1).map(|j| a[j]), a.get(i + 1).copied()];
+            if neighbours.iter().flatten().any(|&n| n == extra) {
+                return (0.05, "extra doubled letter");
+            }
+            if neighbours
+                .iter()
+                .flatten()
+                .any(|&n| is_keyboard_adjacent(n, extra))
+            {
+                return (0.05, "extra neighbouring key");
+            }
+        }
         return (0.05, "single extra/duplicated character");
     }
     (0.0, "edit-distance match")
@@ -228,8 +248,17 @@ pub fn find_fuzzy_candidates_with_packs(
         let freq_bonus = 0.14 * freq_norm;
 
         // First-letter preservation bonus (typos rarely hit the first character)
+        // A swap of the first two letters (`fofice`, `ersult`) is as common as any other swap.
+        let first_two_swapped = {
+            let mut t = typed_lower.chars();
+            let mut w = word.chars();
+            let (t0, t1, w0, w1) = (t.next(), t.next(), w.next(), w.next());
+            t0.is_some() && t0 == w1 && t1 == w0 && t.eq(w)
+        };
         let first_bonus = if word.chars().next() == typed_first {
             0.03
+        } else if first_two_swapped {
+            0.0
         } else {
             -0.05
         };

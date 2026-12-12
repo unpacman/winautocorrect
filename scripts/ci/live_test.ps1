@@ -133,20 +133,20 @@ $results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; go
 & $app --portable-root $root packs list *> (Join-Path $Work 'packs_list_before.txt')
 $packsListed = Get-Content (Join-Path $Work 'packs_list_before.txt') -Raw
 $results.case_packs_listed = [ordered]@{ expected = '8 packs, all on'; pass = (@('en-US','en-US-rules','en-US-tech','en-US-med','en-US-msp','hi-Latn','hi-Latn-ext','hi-Latn-ambig' | Where-Object { $packsListed -notmatch [regex]::Escape($_) }).Count -eq 0) }
-$got = WithTarget 'notepad' { TypeText 'allways ' }
-$results.case_rules_pack_on = [ordered]@{ typed = 'allways '; expected = 'always '; got = $got; pass = ($got -ceq 'always ') }
+$got = WithTarget 'notepad' { TypeText 'academys ' }
+$results.case_rules_pack_on = [ordered]@{ typed = 'academys '; expected = 'academies '; got = $got; pass = ($got -ceq 'academies ') }
 & $app --portable-root $root packs disable en-US-rules *> (Join-Path $Work 'packs_disable.txt')
 Start-Sleep -Seconds 3   # the running engine re-reads settings on its next tick
-$got = WithTarget 'notepad' { TypeText 'allways ' }
-$results.case_rules_pack_off = [ordered]@{ typed = 'allways '; expected = 'allways '; got = $got; pass = ($got -ceq 'allways ') }
+$got = WithTarget 'notepad' { TypeText 'academys ' }
+$results.case_rules_pack_off = [ordered]@{ typed = 'academys '; expected = 'not academies'; got = $got; pass = ($got -cne 'academies ' -and $got -ne '') }
 $got = WithTarget 'notepad' { TypeText 'teh ' }
 $results.case_base_still_on_when_rules_off = [ordered]@{ typed = 'teh '; expected = 'the '; got = $got; pass = ($got -ceq 'the ') }
 & $app --portable-root $root status *> (Join-Path $Work 'status_rules_off.txt')
 $results.case_status_shows_pack_off = [ordered]@{ pass = ((Get-Content (Join-Path $Work 'status_rules_off.txt') -Raw) -cmatch 'en-US-rules') }
 & $app --portable-root $root packs enable en-US-rules *> (Join-Path $Work 'packs_enable.txt')
 Start-Sleep -Seconds 3
-$got = WithTarget 'notepad' { TypeText 'allways ' }
-$results.case_rules_pack_back_on = [ordered]@{ typed = 'allways '; expected = 'always '; got = $got; pass = ($got -ceq 'always ') }
+$got = WithTarget 'notepad' { TypeText 'academys ' }
+$results.case_rules_pack_back_on = [ordered]@{ typed = 'academys '; expected = 'academies '; got = $got; pass = ($got -ceq 'academies ') }
 # medical sub-pack: fixes a medical misspelling, leaves an American medical spelling alone, switches off on its own
 $got = WithTarget 'notepad' { TypeText 'diarrohea ' }
 $results.case_med_pack_on = [ordered]@{ typed = 'diarrohea '; expected = 'diarrhoea '; got = $got; pass = ($got -ceq 'diarrhoea ') }

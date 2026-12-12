@@ -37,7 +37,9 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: tests (debug, real Win32 code paths compiled)
         timeout-minutes: 25
-        run: cargo test --workspace --no-fail-fast -- --nocapture --test-threads=2
+        # ac-dictpack (dictionary/accuracy evals, slow in debug) runs in full in the release
+        # pack gate below, so the debug step skips it to stay inside its 25-minute budget.
+        run: cargo test --workspace --exclude ac-dictpack --no-fail-fast -- --nocapture --test-threads=2
       - name: pack gate (release)
         timeout-minutes: 15
         run: cargo test -p ac-dictpack --release
