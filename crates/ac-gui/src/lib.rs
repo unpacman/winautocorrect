@@ -767,7 +767,7 @@ impl eframe::App for AutoCorrectGuiApp {
                 }
                 SettingsSection::AppExclusions => {
                     ui.label("Password managers and secure password controls are ALWAYS excluded and cannot be overridden.");
-                    ui.checkbox(&mut self.model.draft.compatibility.disable_in_ides, "Disable in code editors & IDEs (recommended)").on_hover_text("Recommended: autocorrect inside IDEs/code editors can corrupt code.");
+                    ui.checkbox(&mut self.model.draft.compatibility.disable_in_ides, "Switch off completely in code editors & IDEs (Notepad++ included)").on_hover_text("Unticked (default): careful mode there - only explicit rules and the most certain dictionary fixes, so code is rarely touched. Ticked: no autocorrect at all in those programs.");
                     ui.checkbox(&mut self.model.draft.compatibility.disable_in_terminals, "Disable in terminals & shells (recommended)").on_hover_text("Recommended: shells and terminals treat typed text as commands.");
                     ui.checkbox(&mut self.model.draft.compatibility.disable_in_fullscreen_games, "Disable in fullscreen games (recommended)").on_hover_text("Recommended: avoids interfering with games and anti-cheat.");
                     ui.horizontal(|ui| {
@@ -949,6 +949,7 @@ impl eframe::App for AutoCorrectGuiApp {
                     ui.separator();
                     ui.checkbox(&mut self.model.draft.replacement.prefer_unicode_send_input, "Prefer non-clipboard Unicode SendInput replacement").on_hover_text("Type replacements directly instead of using the clipboard. Safer; keep on.");
                     ui.checkbox(&mut self.model.draft.replacement.allow_clipboard_fallback, "Allow guarded clipboard fallback").on_hover_text("Only for apps that reject direct typing. Your clipboard is saved and restored afterwards.");
+                    ui.checkbox(&mut self.model.draft.replacement.hold_keys_during_fix, "Hold keys typed while a word is being fixed (on by default)").on_hover_text("Keys you type during a fix wait a few milliseconds (never more than 0.15 s) and are then sent in order, so fast typing never skips a fix or mixes letters into it. Turn off only if an app or game reacts badly.");
                     ui.checkbox(&mut self.model.draft.backups.auto_backup_before_changes, "Create automatic backup before config/import changes").on_hover_text("Backs up settings and dictionaries before imports, updates and settings changes.");
                     ui.separator();
                     ui.heading("AutoHotkey integration (optional)");

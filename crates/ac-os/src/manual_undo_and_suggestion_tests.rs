@@ -281,3 +281,94 @@ fn no_suggestion_is_offered_when_suggestions_are_off() {
         assert!(pipe.pending_suggestion().is_none());
     }
 }
+
+#[test]
+fn undo_shortcut_waits_until_its_modifier_keys_are_released() {
+    let (prod, mut pipe, _f, field) = harness(false);
+    type_word(&prod, &field, "teh", 10);
+    pipe.drain_pending(20);
+    assert_eq!(field.contents(), "the ");
+    // Ctrl+Alt+Shift still down for a few checks: undo must wait, not send Ctrl+Backspace.
+    field.hold_modifiers_for(5);
+    let out = pipe.trigger_manual_undo(ManualUndoSource::Shortcut, 1_000);
+    assert!(undone(&out), "{out:?}");
+    assert_eq!(field.contents(), "teh ");
+}
+
+#[test]
+fn undo_shortcut_gives_up_if_modifiers_stay_held() {
+    let (prod, mut pipe, _f, field) = harness(false);
+    type_word(&prod, &field, "teh", 10);
+    pipe.drain_pending(20);
+    field.hold_modifiers_for(usize::MAX);
+    let out = pipe.trigger_manual_undo(ManualUndoSource::Shortcut, 1_000);
+    assert!(
+        matches!(out, Some(PipelineEventOutcome::ReplacementAborted(_))),
+        "{out:?}"
+    );
+    assert_eq!(field.contents(), "the ", "text untouched");
+}
+
+/// Enter/Tab held back by the hook: the fix edits only the word (the key is not on screen yet)
+/// and nothing can undo it afterwards, because the key may have sent the line or moved focus.
+#[test]
+fn held_enter_or_tab_fixes_only_the_word_and_leaves_no_undo() {
+    for key in ['\n', '\t'] {
+        let (prod, mut pipe, _f, field) = harness(false);
+        for ch in "teh".chars() {
+            field.type_char(ch);
+            prod.push_from_hook(KeyEventKind::Char(ch), 10);
+        }
+        // Held: the app has not received the key yet.
+        prod.push_from_hook(KeyEventKind::HeldDelimiter(key), 10);
+        let out = pipe.drain_pending(20);
+        assert!(
+            out.iter().any(|o| matches!(o, PipelineEventOutcome::AutoCorrected { replacement, .. } if replacement == "the")),
+            "{out:?}"
+        );
+        assert_eq!(field.contents(), "the", "only the word is retyped");
+        // The hook now replays the key; it reaches the pipeline as an ordinary delimiter.
+        field.type_char(key);
+        prod.push_from_hook(KeyEventKind::Delimiter(key), 30);
+        pipe.drain_pending(40);
+        assert_eq!(field.contents(), format!("the{key}"));
+        assert!(pipe
+            .trigger_manual_undo(ManualUndoSource::Shortcut, 100)
+            .is_none());
+        field.press_backspace();
+        prod.push_from_hook(KeyEventKind::Backspace, 120);
+        let out = pipe.drain_pending(130);
+        assert!(
+            !out.iter()
+                .any(|o| matches!(o, PipelineEventOutcome::Undone { .. })),
+            "{out:?}"
+        );
+    }
+}
+
+/// Enter/Tab that already reached the app (holding off, or Shift held): no fix, because the
+/// Backspaces would hit a new line or another field.
+#[test]
+fn enter_or_tab_that_already_passed_never_triggers_a_fix() {
+    for key in ['\n', '\t'] {
+        let (prod, mut pipe, _f, field) = harness(false);
+        for ch in "teh".chars() {
+            field.type_char(ch);
+            prod.push_from_hook(KeyEventKind::Char(ch), 10);
+        }
+        field.type_char(key);
+        prod.push_from_hook(KeyEventKind::Delimiter(key), 10);
+        let out = pipe.drain_pending(20);
+        assert!(
+            !out.iter()
+                .any(|o| matches!(o, PipelineEventOutcome::AutoCorrected { .. })),
+            "{out:?}"
+        );
+        assert_eq!(field.contents(), format!("teh{key}"));
+    }
+    // Space still fixes as before.
+    let (prod, mut pipe, _f, field) = harness(false);
+    type_word(&prod, &field, "teh", 10);
+    pipe.drain_pending(20);
+    assert_eq!(field.contents(), "the ");
+}

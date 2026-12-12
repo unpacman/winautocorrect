@@ -15,6 +15,14 @@ pub const SYNTHETIC_EVENT_TAG: usize = 0xAC00_7E57;
 /// Only honoured when built with the `ci-inject` feature (CI live tests).
 pub const CI_INJECT_TAG: usize = 0xC1_1E57;
 
+/// Tag on keys the hook held while a word was being fixed and then sent again (see
+/// [`crate::input_hold`]). The hook treats them as the user's own typing.
+pub const REPLAY_EVENT_TAG: usize = 0xAC00_7E58;
+
+/// Like [`REPLAY_EVENT_TAG`], for held keys that other software had injected: they stay
+/// untrackable when they come back.
+pub const REPLAY_FOREIGN_EVENT_TAG: usize = 0xAC00_7E59;
+
 #[derive(Debug, Error)]
 pub enum OsError {
     #[error("Keyboard hook initialization failed: {0}")]
@@ -43,8 +51,12 @@ pub type OsResult<T> = Result<T, OsError>;
 pub enum KeyEventKind {
     /// Printable Unicode character typed by the user.
     Char(char),
-    /// Word-boundary delimiter (Space, Tab, Enter, punctuation).
+    /// Word-boundary delimiter (Space, Tab, Enter, punctuation), already passed to the app.
     Delimiter(char),
+    /// Enter or Tab that the hook held back: the app receives it only after the word before it
+    /// has been handled. A fix then edits just the word, before the key can send a chat line or
+    /// move the caret to another field. Only Enter (`'\n'`) and Tab (`'\t'`) are held.
+    HeldDelimiter(char),
     /// Backspace key.
     Backspace,
     /// Caret navigation or selection key (arrows, Home, End, PgUp, PgDn, Esc, Delete, Ctrl+combos).

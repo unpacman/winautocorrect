@@ -148,7 +148,7 @@ import re as _re
 # Rule categories whose curated rules are explicit decisions that deliberately override a
 # vocabulary entry (the vocabulary word is removed). Every other curated rule whose source is
 # already a valid word is DROPPED and reported (never shadow valid words).
-OVERRIDE_VOCAB_CATEGORIES = {"apostrophe_contractions"}
+OVERRIDE_VOCAB_CATEGORIES = {"apostrophe_contractions", "common_word_slips"}
 LANG_WORD_RE = {
     "en-US": _re.compile(r"^[a-z]+(?:'[a-z]+)?$"),
     "hi-Latn": _re.compile(r"^[a-z]+(?:'[a-z]+)?$"),
@@ -245,7 +245,9 @@ def load_ingest(lang: str, lang_dir: Path, seed_vocab: dict):
             if len(w) == 1 and w not in ("a", "i") and lang == "en-US":
                 report["dropped_words"].append(w)
                 continue
-            vocab[w] = max(vocab.get(w, 0), scale_freq(int(parts[1])))
+            # Count 0 = protect-only word: valid (never changed) but never offered as a fix.
+            c = int(parts[1])
+            vocab[w] = max(vocab.get(w, 0), scale_freq(c) if c else 0)
             n += 1
         report["vocab_files"][f.name] = n
     # optional variant files: "canonical<TAB>variant,variant,..." (all spellings are VALID words)
@@ -351,8 +353,13 @@ def build_acpack(source_json: Path, out_path: Path, flags: int = 0) -> dict:
         ing_report["dropped_rules"].extend(variant_dropped)
         seed_rule_sources = {r["source"].strip().lower() for r in rules}
         rules = list(rules) + [r for r in ing_rules if r["source"] not in seed_rule_sources]
+        # A pair in both keeps the larger count: the few seed pairs carry small placeholder
+        # counts (`of the` 48,000) on another scale than the ingested corpus counts.
+        ing_bg = {(a, b): f for a, b, f in ing_bigrams}
         seen_bg = {(a.lower(), b.lower()) for a, b, _ in bigrams}
-        bigrams = list(bigrams) + [b for b in ing_bigrams if (b[0], b[1]) not in seen_bg]
+        bigrams = [
+            (a, b, max(int(f), ing_bg.get((a.lower(), b.lower()), 0))) for a, b, f in bigrams
+        ] + [b for b in ing_bigrams if (b[0], b[1]) not in seen_bg]
         (source_json.parent / "ingest" / "BUILD_REPORT.json").write_text(
             json.dumps({k: (v if k == "vocab_files" else sorted(set(v))[:2000])
                         for k, v in ing_report.items()}, indent=1, ensure_ascii=False) + "\n",

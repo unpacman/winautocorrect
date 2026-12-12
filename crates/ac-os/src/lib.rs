@@ -2,6 +2,7 @@
 //! immediate Backspace undo, startup integration, and cross-platform mock harness.
 
 pub mod compat;
+pub mod input_hold;
 pub mod keymap;
 pub mod mock;
 pub mod pipeline;
@@ -19,7 +20,8 @@ pub mod windows_runtime;
 pub use compat::{AppCategory, CompatDecision, CompatManager};
 pub use pipeline::{
     InputPipeline, InputQueueProducer, ManualUndoSource, PendingSuggestion, PendingUndo,
-    PipelineEventOutcome, DEFAULT_QUEUE_CAPACITY, MAX_SUGGESTIONS, SUGGESTION_LIFETIME_MS,
+    PipelineEventOutcome, ProcessedNotifier, DEFAULT_QUEUE_CAPACITY, MAX_SUGGESTIONS,
+    SUGGESTION_LIFETIME_MS,
 };
 pub use replacement::{ReplacementCoordinator, ReplacementOutcome, ReplacementRequest};
 pub use traits::{
@@ -213,15 +215,20 @@ mod tests {
         let _ = pipe.drain_pending(25);
         assert_eq!(field.contents(), "teh ");
 
-        // IDE (VS Code) disabled by default
+        // IDE (VS Code): careful mode by default (owner's decision 2026-12-12), fully off
+        // when `disable_in_ides` is set.
         let field2 = Arc::new(SimulatedTextField::new());
-        let cfg = AppConfig::default();
+        let mut cfg = AppConfig::default();
         let compat = CompatManager::new();
         let ide_win = ActiveWindowInfo {
             window_id: 100,
             process_name: "Code.exe".into(),
             ..Default::default()
         };
+        let d = compat.evaluate(&ide_win, &cfg.compatibility);
+        assert!(d.allows_autocorrect());
+        assert_eq!(d.mode, ac_storage::AppCompatMode::Conservative);
+        cfg.compatibility.disable_in_ides = true;
         assert!(!compat
             .evaluate(&ide_win, &cfg.compatibility)
             .allows_autocorrect());

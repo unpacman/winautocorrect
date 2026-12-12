@@ -1,0 +1,20 @@
+# Typing slips of very common English words - original work, MIT OR Apache-2.0.
+# Found by replaying the owner's real typing-test runs (tests/typing_sim/pairs.tsv) and comparing
+# with what classic AutoHotkey autocorrect lists catch. Each pair was chosen by frequency, not
+# copied from those lists: the typo is one slip (swap, missing, doubled or neighbouring key) of a
+# top-200 word and is far rarer than it.
+# Format as rules_curated.txt: "## <category>" headers, then  typo>correction  pairs.
+#
+# Non-words in English (some were weak, noisy romanised Hinglish spellings that collide with English;
+# the build then drops them from Hinglish because an English typo rule names them).
+## common_slips
+hsa>has hda>had mre>more thw>the iin>in otu>out oen>one
+#
+# Rare valid English words that are almost always a slip for a far more common word. The build
+# removes these few spellings from the vocabulary (category listed in OVERRIDE_VOCAB_CATEGORIES)
+# so they are corrected. Frequency ratio target:typo (Google Books counts): about/abut 6,575, but/btu 674, not/ont 617, just/juts 8,051. Each can be undone
+# with Backspace or kept for good with a personal-dictionary entry.
+# Left out on purpose: fro (the owner typed it for both "for" and "from"), rae (also typed for
+# Hinglish "rahe"), wit (a real word), th/te/iss/od/hav (common Hinglish spellings).
+## common_word_slips
+btu>but abut>about ont>not juts>just

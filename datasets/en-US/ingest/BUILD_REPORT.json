@@ -1,10 +1,15 @@
 {
  "dropped_words": [
+  "abut (overridden by explicit rule)",
+  "btu (overridden by explicit rule)",
   "heres (overridden by explicit rule)",
   "hows (overridden by explicit rule)",
+  "juts (overridden by explicit rule)",
+  "ont (overridden by explicit rule)",
   "whats (overridden by explicit rule)",
   "whens (overridden by explicit rule)",
-  "wheres (overridden by explicit rule)"
+  "wheres (overridden by explicit rule)",
+  "whiskys (is a typo-rule source in another language)"
  ],
  "dropped_rules": [
   "calender>calendar (source is a valid word)",
@@ -14,9 +19,7 @@
   "fro>for (source is a valid word)",
   "fulfil>fulfill (source is a valid word)",
   "judgement>judgment (source is a valid word)",
-  "juts>just (source is a valid word)",
   "lightening>lightning (source is a valid word)",
-  "ont>not (source is a valid word)",
   "prefect>perfect (source is a valid word)",
   "realise>realize (source is a valid word)",
   "recognise>recognize (source is a valid word)",
@@ -30,21 +33,16 @@
   "wether>whether (source is a valid word)"
  ],
  "added_targets": [
-  "diarrhea",
-  "exhilarate",
   "how's",
-  "jewelry",
-  "maneuver",
   "must've",
-  "neighbor",
   "that'd",
   "that'll",
   "when's",
-  "willful",
   "would've",
   "you've"
  ],
  "vocab_files": {
+  "unigram_scowl_us60_supplement.txt": 18098,
   "unigram_symspell_en_82k.txt": 82834
  }
 }

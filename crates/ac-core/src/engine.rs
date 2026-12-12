@@ -181,6 +181,329 @@ impl CorrectionEngine {
 
     /// Whether the previous word is English (or there is none and the rest of the sentence is
     /// unknown): `ovre` after `jumped` is a slip of `over`.
+    /// `THe` -> `The` for a known word. A three-letter word is fixed only when it is a common
+    /// English word (`THe`, `ARe`, `BUt`): rarer short ones are often written that way on purpose
+    /// (`MSc`, `BSc`, `IDs`, `MHz`).
+    fn double_capital_fix(
+        &self,
+        raw_token: &str,
+        lead: &str,
+        token: &str,
+        trail: &str,
+        lower: &str,
+    ) -> Option<CorrectionDecision> {
+        if !self.policy.improvements.double_capitalization
+            || crate::case_preserve::detect_case_pattern(token)
+                != crate::types::CasePattern::DoubleCap
+        {
+            return None;
+        }
+        let letters = token.chars().filter(|c| c.is_alphabetic()).count();
+        let known = match &self.external_packs {
+            Some(p) if letters <= 3 => p
+                .english_frequency(lower)
+                .is_some_and(|f| f >= COMMON_ENGLISH),
+            // Rare English words and tech terms are often cased on purpose (`BTech`, `MTech`);
+            // romanised Hindi words have no such forms (`BHai`).
+            Some(p) => match p.english_frequency(lower) {
+                Some(f) => f >= DOUBLE_CAP_MIN_ENGLISH,
+                None => matches!(
+                    p.validity(lower),
+                    PackValidity::Strong | PackValidity::Weak { noisy: false, .. }
+                ),
+            },
+            None => false,
+        } || (letters > 3 && self.dictionary.is_valid_word(lower));
+        if !known {
+            return None;
+        }
+        let mut chars = token.chars();
+        let first = chars.next()?;
+        let fixed: String = std::iter::once(first)
+            .chain(chars.flat_map(char::to_lowercase))
+            .collect();
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            format!("{lead}{fixed}{trail}"),
+            0.96,
+            MatchSource::LanguageImprovement,
+            Some("imp:double_cap".to_string()),
+            "Fixed accidental double capitalization on a known word.",
+            Vec::new(),
+        ))
+    }
+
+    /// `hTe` -> `The`: a lowercase letter then a capital then only lowercase letters, where
+    /// swapping the first two letters gives a known word. Two-letter words only for a short list
+    /// of common words, so units and symbols (`mA`, `kB`, `pH`, `nA`, `dB`) are never touched.
+    fn swapped_capital_fix(
+        &self,
+        raw_token: &str,
+        lead: &str,
+        token: &str,
+        trail: &str,
+    ) -> Option<CorrectionDecision> {
+        const TWO_LETTER: [&str; 32] = [
+            "it", "of", "or", "by", "is", "in", "on", "at", "as", "to", "so", "no", "do", "go",
+            "he", "we", "me", "my", "up", "us", "if", "be", "ok", "ek", "ke", "ki", "se", "ne",
+            "hi", "ho", "ya", "ab",
+        ];
+        if !self.policy.improvements.double_capitalization {
+            return None;
+        }
+        let chars: Vec<char> = token.chars().collect();
+        if chars.len() < 2
+            || !chars[0].is_lowercase()
+            || !chars[1].is_uppercase()
+            || !chars[2..].iter().all(|c| c.is_lowercase())
+        {
+            return None;
+        }
+        let swapped: String = [chars[1], chars[0]]
+            .iter()
+            .chain(chars[2..].iter())
+            .collect();
+        let lower = swapped.to_lowercase();
+        let known = if chars.len() == 2 {
+            TWO_LETTER.contains(&lower.as_str())
+        } else {
+            self.dictionary.is_valid_word(&lower)
+                || self.external_packs.as_ref().is_some_and(|p| {
+                    matches!(
+                        p.validity(&lower),
+                        PackValidity::Strong | PackValidity::Weak { noisy: false, .. }
+                    )
+                })
+        };
+        if !known {
+            return None;
+        }
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            format!("{lead}{swapped}{trail}"),
+            0.96,
+            MatchSource::LanguageImprovement,
+            Some("imp:swapped_capital".to_string()),
+            "The first two letters were swapped together with the capital.",
+            Vec::new(),
+        ))
+    }
+
+    /// The previous word, lower-cased, when it gives context to this one: an English word in
+    /// the same clause (no full stop, comma or other mark after it).
+    fn context_word(&self, ctx: &WordContext) -> Option<String> {
+        let prev = ctx.previous_word.as_deref()?;
+        let (_, bare, trail) = strip_outer_punctuation(prev);
+        if !trail.is_empty() || bare.is_empty() || !self.after_english(ctx) {
+            return None;
+        }
+        Some(bare.to_lowercase())
+    }
+
+    /// Bigram tie-break between candidates the word alone leaves open (`the staet` -> state,
+    /// `to staet` -> start): the pick must follow the previous word far more often than every
+    /// other one-edit candidate does. Unlisted pairs count as just under the list's cut-off.
+    fn context_pick(&self, ctx: &WordContext, candidates: &[Candidate]) -> Option<usize> {
+        let prev = self.context_word(ctx)?;
+        let packs = self.external_packs.as_ref()?;
+        let mut scored: Vec<(usize, u32)> = candidates
+            .iter()
+            .enumerate()
+            .take(CONTEXT_CANDIDATES)
+            .filter(|(_, c)| c.edit_distance == 1)
+            .map(|(i, c)| {
+                let f = packs
+                    .english_bigram_frequency(&prev, &c.replacement.to_lowercase())
+                    .unwrap_or(0);
+                (i, f)
+            })
+            .collect();
+        scored.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        let &(best, b1) = scored.first()?;
+        let b2 = scored
+            .get(1)
+            .map(|x| x.1)
+            .unwrap_or(0)
+            .max(BIGRAM_LIST_FLOOR);
+        let c = &candidates[best];
+        let slip_like = is_typing_slip(c)
+            || is_extra_key_slip(c)
+            || c.score >= self.policy.high_confidence_threshold;
+        (slip_like
+            && c.score >= self.policy.moderate_confidence_threshold
+            && b1 as u64 >= CONTEXT_LEAD * b2 as u64)
+            .then_some(best)
+    }
+
+    /// A real word typed for another one a slip away (`turn of` -> turn off, `one fo` is no
+    /// word): only when the previous word is English, the typed pair is not a listed phrase, and
+    /// exactly one slip of the word follows the previous word very often. Never at the
+    /// Conservative level, never in careful mode (a dictionary guess, not a rule).
+    fn real_word_fix(
+        &self,
+        raw_token: &str,
+        token: &str,
+        lower: &str,
+        lead: &str,
+        trail: &str,
+        ctx: &WordContext,
+    ) -> Option<CorrectionDecision> {
+        if !self.policy.enable_fuzzy_matching
+            || REAL_WORD_SCORE < self.policy.high_confidence_threshold
+            || self.in_hinglish_context(ctx)
+            || !lower.chars().all(|c| c.is_ascii_lowercase())
+            || token.chars().skip(1).any(|c| c.is_uppercase())
+        {
+            return None;
+        }
+        let prev = self.context_word(ctx)?;
+        let packs = self.external_packs.as_ref()?;
+        // Only English words are second-guessed, never the commonest ones (`no`, `in`, `is`
+        // are meant far more often than slipped into), and never a pair English uses.
+        if packs.english_frequency(lower)? >= JOINED_FUNCTION_WORD {
+            return None;
+        }
+        if packs.english_bigram_frequency(&prev, lower).is_some() {
+            return None;
+        }
+        let mut policy = self.policy.clone();
+        policy.min_fuzzy_word_len = 2;
+        let candidates = find_fuzzy_candidates_with_packs(
+            lower,
+            &self.dictionary.built_in_vocab,
+            self.external_packs.as_deref(),
+            &policy,
+            10,
+        );
+        let mut scored: Vec<(&Candidate, u32)> = candidates
+            .iter()
+            .filter(|c| {
+                c.replacement != lower
+                    && (is_typing_slip(c) || is_extra_key_slip(c))
+                    && packs.english_frequency(&c.replacement).is_some()
+            })
+            .map(|c| {
+                let f = packs
+                    .english_bigram_frequency(&prev, &c.replacement)
+                    .unwrap_or(0);
+                (c, f)
+            })
+            .collect();
+        scored.sort_by_key(|b| std::cmp::Reverse(b.1));
+        let &(best, b1) = scored.first()?;
+        let b2 = scored
+            .get(1)
+            .map(|x| x.1)
+            .unwrap_or(0)
+            .max(BIGRAM_LIST_FLOOR);
+        if (b1 as u64) < REAL_WORD_LEAD * BIGRAM_LIST_FLOOR as u64
+            || (b1 as u64) < CONTEXT_LEAD * b2 as u64
+        {
+            return None;
+        }
+        let cased = apply_case_and_style(
+            token,
+            &best.replacement,
+            crate::types::CaseMode::CasePreserving,
+        );
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            format!("{lead}{cased}{trail}"),
+            REAL_WORD_SCORE,
+            MatchSource::FuzzyDictionary,
+            Some("ctx:real_word".to_string()),
+            format!(
+                "'{} {}' is no common phrase, while '{} {}' is very common: {}.",
+                prev, lower, prev, best.replacement, best.rationale
+            ),
+            Vec::new(),
+        ))
+    }
+
+    /// Step 7b: a two- or three-letter word, unknown everywhere, typed right after an English
+    /// word, that is one key slip from exactly one of the commonest English words (or the word
+    /// before picks it out). Short Hindi shorthand (`hm`, `kr`, `tm`) is not touched: it is a
+    /// listed spelling, so it never reaches this step, and a Hindi word before it switches this off.
+    fn short_word_slip(
+        &self,
+        raw_token: &str,
+        token: &str,
+        lower: &str,
+        lead: &str,
+        trail: &str,
+        ctx: &WordContext,
+    ) -> Option<CorrectionDecision> {
+        let len = lower.chars().count();
+        if !(2..=3).contains(&len)
+            || SHORT_SLIP_SCORE < self.policy.high_confidence_threshold
+            || !self.policy.enable_fuzzy_matching
+            || !lower.chars().all(|c| c.is_ascii_lowercase())
+            || token.chars().skip(1).any(|c| c.is_uppercase())
+            || self.in_hinglish_context(ctx)
+            || !self.after_english(ctx)
+        {
+            return None;
+        }
+        let packs = self.external_packs.as_ref()?;
+        let min = if len == 2 {
+            SHORT_SLIP_MIN_2
+        } else {
+            SHORT_SLIP_MIN_3
+        };
+        let mut policy = self.policy.clone();
+        policy.min_fuzzy_word_len = 2;
+        let candidates: Vec<Candidate> = find_fuzzy_candidates_with_packs(
+            lower,
+            &self.dictionary.built_in_vocab,
+            self.external_packs.as_deref(),
+            &policy,
+            10,
+        )
+        .into_iter()
+        .filter(|c| {
+            (is_typing_slip(c) || is_extra_key_slip(c))
+                && packs
+                    .english_frequency(&c.replacement)
+                    .is_some_and(|f| f >= min)
+        })
+        .collect();
+        let pick = match candidates.len() {
+            0 => return None,
+            1 => 0,
+            _ => {
+                let mut by_freq: Vec<(usize, u32)> = candidates
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| (i, packs.english_frequency(&c.replacement).unwrap_or(0)))
+                    .collect();
+                by_freq.sort_by_key(|x| std::cmp::Reverse(x.1));
+                if by_freq[0].1 as u64 >= SHORT_SLIP_LEAD * by_freq[1].1 as u64 {
+                    by_freq[0].0
+                } else {
+                    self.context_pick(ctx, &candidates)?
+                }
+            }
+        };
+        let c = &candidates[pick];
+        let cased = apply_case_and_style(
+            token,
+            &c.replacement,
+            crate::types::CaseMode::CasePreserving,
+        );
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            format!("{lead}{cased}{trail}"),
+            SHORT_SLIP_SCORE,
+            MatchSource::FuzzyDictionary,
+            Some("imp:short_word_slip".to_string()),
+            format!(
+                "'{}' is one key slip from the very common word '{}': {}.",
+                token, c.replacement, c.rationale
+            ),
+            Vec::new(),
+        ))
+    }
+
     fn after_english(&self, ctx: &WordContext) -> bool {
         let Some(prev) = ctx.previous_word.as_deref() else {
             return false;
@@ -269,8 +592,13 @@ impl CorrectionEngine {
         }
         // A known spelling is only overridden by a single-edit neighbour, so short words may use
         // every kind of edit here (`upr` -> `upar`), not just letter swaps.
+        // English first: among English words a listed collision spelling is read as an English
+        // slip, so two-letter ones (`ou`, `fr`, `eh`) are looked at too.
+        let english_slip = collision == CollisionOverride::Slip;
         let mut policy = self.policy.clone();
-        policy.min_fuzzy_word_len = policy.min_fuzzy_word_len.min(3);
+        policy.min_fuzzy_word_len = policy
+            .min_fuzzy_word_len
+            .min(if english_slip { 2 } else { 3 });
         let candidates = find_fuzzy_candidates_with_packs(
             lower,
             &self.dictionary.built_in_vocab,
@@ -279,11 +607,24 @@ impl CorrectionEngine {
             10,
         );
         // Never "fix" a known spelling by dropping a letter (`upr` -> `up`, `rhe` -> `re`): the
-        // noise these lists hold is swapped or missing letters, not extra ones.
+        // noise these lists hold is swapped or missing letters, not extra ones. Among English
+        // words an extra key next to the right one is a slip too (`pof` -> of, `salle` -> sale).
         let typed_len = lower.chars().count();
+        let is_english = |w: &str| {
+            self.dictionary.is_valid_word(w)
+                || self
+                    .external_packs
+                    .as_ref()
+                    .is_some_and(|p| p.english_frequency(w).is_some())
+        };
         let candidates: Vec<Candidate> = candidates
             .into_iter()
-            .filter(|c| c.replacement.chars().count() >= typed_len)
+            .filter(|c| {
+                c.replacement.chars().count() >= typed_len
+                    || (english_slip
+                        && is_english(&c.replacement)
+                        && (is_typing_slip(c) || is_extra_key_slip(c)))
+            })
             .collect();
         let Some(top) = candidates.first() else {
             return self.shorthand_or(
@@ -301,7 +642,12 @@ impl CorrectionEngine {
         // `yarr` stays (yard and yarn are both plausible, and it is also Hinglish for yaar).
         let unambiguous = candidates.len() < 2
             // A listed spelling is only overridden on the strict test (`yarr` stays).
-            || dominates_all(&candidates, self.policy.frequency_dominance_ratio.max(1.0), true);
+            || dominates_all(
+                &candidates,
+                self.policy.frequency_dominance_ratio.max(1.0),
+                true,
+                false,
+            );
         let far_more_common = top.frequency as f32 >= ratio * own_frequency.max(1) as f32;
         // A spelling seen almost never is noise itself (`abih`, seen 11 times). Otherwise only a
         // spelling from the list of English collisions (`ovre`, `fxo`) may become an English word:
@@ -400,12 +746,12 @@ impl CorrectionEngine {
         // `original` always stays the raw typed text so that actuation deletes exactly
         // the characters the user typed.
         if is_nfc_quick(raw_token.chars()) == IsNormalized::Yes {
-            return self.evaluate_word_normalized(raw_token, ctx);
+            return keep_double_capital_abbreviation(self.evaluate_word_normalized(raw_token, ctx));
         }
         let nfc: String = raw_token.nfc().collect();
         let mut decision = self.evaluate_word_normalized(&nfc, ctx);
         decision.original = raw_token.to_string();
-        decision
+        keep_double_capital_abbreviation(decision)
     }
 
     fn evaluate_word_normalized(&self, raw_token: &str, ctx: &WordContext) -> CorrectionDecision {
@@ -464,6 +810,15 @@ impl CorrectionEngine {
             return d;
         }
 
+        // 1d. The first two letters swapped, capital included (`hTe`, `uOr`, `tI`). Mixed case
+        // would otherwise read as a code identifier, but this exact shape plus a known word once
+        // the two letters are swapped back is a typing slip.
+        if !self.dictionary.is_user_accepted(&lower) {
+            if let Some(decision) = self.swapped_capital_fix(raw_token, lead, token, trail) {
+                return decision;
+            }
+        }
+
         // 2. Protected tokens (URLs, emails, paths, numbers, code identifiers, acronyms)
         if let Some(reason) = classify_protected(token, ctx) {
             return CorrectionDecision::no_change(
@@ -503,6 +858,11 @@ impl CorrectionEngine {
                 IgnoreReason::UserAcceptedWord,
                 format!("'{}' is in your accepted user vocabulary.", token),
             );
+        }
+        // Shift held a moment too long (`THe`, `STart`): only the case changes, so this is safe for
+        // every known word, including ones only a language pack knows and homographs (`the`).
+        if let Some(decision) = self.double_capital_fix(raw_token, lead, token, trail, &lower) {
+            return decision;
         }
         // Cross-lingual homograph guards in mounted language packs block built-in/pack/fuzzy rewrites
         if let Some(packs) = &self.external_packs {
@@ -612,6 +972,9 @@ impl CorrectionEngine {
         };
         match pack_validity {
             PackValidity::Strong => {
+                if let Some(fix) = self.real_word_fix(raw_token, token, &lower, lead, trail, ctx) {
+                    return fix;
+                }
                 return CorrectionDecision::no_change(
                     raw_token,
                     IgnoreReason::ValidDictionaryWord,
@@ -663,6 +1026,28 @@ impl CorrectionEngine {
                 );
             }
             PackValidity::NotFound => {}
+        }
+
+        // 5b. The possessive of a known word (`the user's`, `the creators'`) is right as typed:
+        //     dropping the apostrophe (`users`) only looks like a fix.
+        if let Some(stem) = possessive_stem(&lower) {
+            // An everyday word or a listed term of four letters or more (`repo's`), not a short
+            // abbreviation (`lst's` is a slip of let's).
+            let known = self.dictionary.is_valid_word(stem)
+                || self.external_packs.as_ref().is_some_and(|p| {
+                    p.english_frequency(stem)
+                        .is_some_and(|f| f >= JOINED_PART_MIN)
+                        || matches!(p.validity(stem), PackValidity::Weak { noisy: false, .. })
+                        || (stem.chars().count() >= 4
+                            && matches!(p.validity(stem), PackValidity::Strong))
+                });
+            if known {
+                return CorrectionDecision::no_change(
+                    raw_token,
+                    IgnoreReason::ValidDictionaryWord,
+                    format!("'{}' is the possessive of a known word.", token),
+                );
+            }
         }
 
         // 6. Unknown proper noun mid-sentence -> leave untouched, unless it is plainly a capitalised
@@ -724,6 +1109,24 @@ impl CorrectionEngine {
             &self.policy,
             10,
         );
+        // 7a. Two words typed without the space between them (`withthe`, `basedon`, `phirse`):
+        //     split them when both halves are everyday words and no single word fits better.
+        if let Some(split) = self.joined_words_fix(
+            raw_token,
+            token,
+            &lower,
+            lead,
+            trail,
+            candidates.first(),
+            self.in_hinglish_context(ctx),
+        ) {
+            return split;
+        }
+        // 7b. A two- or three-letter slip of one of the commonest English words, after an
+        //     English word (`the fhe` -> the, `number oc` -> of, `it wzs` -> was).
+        if let Some(fix) = self.short_word_slip(raw_token, token, &lower, lead, trail, ctx) {
+            return fix;
+        }
         // Three letters with at most one vowel (`yha`, `hlo`, `bkl`): a letter swap to a rare
         // English word (`yah`, `hol`, `blk`) is a worse guess than Hinglish or chat shorthand
         // (`yaha`), so shorthand goes first unless the swap gives a common word (`adn` -> and).
@@ -794,15 +1197,18 @@ impl CorrectionEngine {
                 .external_packs
                 .as_ref()
                 .is_some_and(|p| p.english_frequency(&top.replacement).is_some());
+        let english_context = self.after_english(ctx) && !self.in_hinglish_context(ctx);
         let is_ambiguous = candidates.len() >= 2
             && margin < self.policy.ambiguity_margin
             // A close runner-up is no real doubt when the best match is a common typing slip
             // and far more common than every rival (`bronw` -> brown, not brow or bronx).
-            && !(is_typing_slip(top)
+            // After an English word, an extra neighbouring key counts as a slip too (`foer`).
+            && !((is_typing_slip(top) || (english_context && is_extra_key_slip(top)))
                 && dominates_all(
                     &candidates,
                     self.policy.frequency_dominance_ratio,
                     !english_top,
+                    english_context,
                 ))
             // Swapped letters win close calls (the owner's habit: `dotsi` is dosti, `logn` is
             // long): a best-ranked swap is only in doubt against another comparably common swap.
@@ -823,6 +1229,27 @@ impl CorrectionEngine {
                 ),
                 formatted_candidates,
             );
+        }
+
+        // Tier 1b: close candidates the previous word tells apart (`the staet` -> state).
+        if is_ambiguous && top_score >= self.policy.moderate_confidence_threshold {
+            if let Some(i) = self.context_pick(ctx, &candidates) {
+                let c = &candidates[i];
+                return CorrectionDecision::auto_correct(
+                    raw_token,
+                    formatted_candidates[i].replacement.clone(),
+                    c.score,
+                    MatchSource::FuzzyDictionary,
+                    Some("ctx:bigram".to_string()),
+                    format!(
+                        "Close candidates; '{}' follows '{}' far more often: {}.",
+                        c.replacement,
+                        ctx.previous_word.as_deref().unwrap_or_default(),
+                        c.rationale
+                    ),
+                    formatted_candidates,
+                );
+            }
         }
 
         // Tier 2: Moderate confidence (or high score but ambiguous) -> suggest ONLY if suggestions enabled
@@ -1036,6 +1463,21 @@ fn is_community_category(category: Option<&str>) -> bool {
 }
 
 /// True when `full` is `short` with only vowels (a, e, i, o, u) added: `upr` -> `upar`.
+/// Bigram context: candidates looked at, the lead the pick needs over the runner-up, and the
+/// count an unlisted pair is taken to have (the 120k-pair list ends near 220,000 after scaling).
+const CONTEXT_CANDIDATES: usize = 6;
+const CONTEXT_LEAD: u64 = 10;
+const BIGRAM_LIST_FLOOR: u32 = 220_000;
+/// A real word is replaced only when the slip-free pair is this many times the list's cut-off.
+const REAL_WORD_LEAD: u64 = 50;
+const REAL_WORD_SCORE: f32 = 0.86;
+/// Short-word slips: target must be among the commonest English words (two letters typed:
+/// `of`, `to`, `in` level; three: `was`, `how`, `the` level), and lead every other such target.
+const SHORT_SLIP_MIN_2: u32 = 100_000_000;
+const SHORT_SLIP_MIN_3: u32 = 30_000_000;
+const SHORT_SLIP_LEAD: u64 = 10;
+const SHORT_SLIP_SCORE: f32 = 0.86;
+
 /// When a spelling from the English-collision list may become an English word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CollisionOverride {
@@ -1079,11 +1521,209 @@ fn is_vowel_expansion(short: &str, full: &str) -> bool {
 /// About the 2,000th most common English word, on the packs' frequency scale (`girl` 11.6M,
 /// `then` 46M pass; `beta` 3.8M, `dent` 0.4M do not).
 const COMMON_ENGLISH: u32 = 6_000_000;
+/// Least English frequency for a case-only fix of a 4+ letter word (pack scale: above the tech
+/// terms' 37,500, below every everyday word).
+const DOUBLE_CAP_MIN_ENGLISH: u32 = 50_000;
 
 /// A romanised spelling the corpus saw at most this often is treated as likely typing noise.
 const NOISE_FREQUENCY: u32 = 20;
 
+/// Least frequency of each half of a split joined word (pack scale; Hinglish `hansi` 95k and
+/// `chalao` 150k pass).
+const JOINED_PART_MIN: u32 = 50_000;
+/// Least frequency of an English half (`browse` 16.8M, `yet` 15.3M pass; stems such as `mar`,
+/// `vas`, `rec` and rare words such as `insula` do not).
+const JOINED_ENGLISH_MIN: u32 = 1_000_000;
+/// Short words that also start longer words (`inbalance`, `forhead`, `asign`, `myraid`,
+/// `nowere`): with an English content word after them the token is far more often a misspelt
+/// single word than two words.
+const JOINED_PREFIX_LIKE_EXTRA: &[&str] = &[
+    "auto", "back", "self", "multi", "semi", "non", "anti", "micro", "macro", "super", "hyper",
+    "post", "mid", "down", "cross", "counter", "co", "de", "ex", "head", "hand", "home", "work",
+    "life", "under", "up",
+];
+const JOINED_PREFIX_LIKE: &[&str] = &[
+    "in", "for", "by", "as", "my", "no", "is", "be", "can", "un", "re", "an", "at", "on", "to",
+    "up", "out", "over", "under", "inter", "new", "trans", "con", "pro", "pre", "dis", "mis",
+    "sub", "fore", "with", "per", "par",
+];
+/// Short words that also end longer words (`rentor`, `minian`, `presidental`, `represention`,
+/// `believeable`): after an English content word they are a misspelt ending, not a word.
+const JOINED_SUFFIX_LIKE: &[&str] = &[
+    "or", "an", "al", "our", "ion", "ions", "ate", "ated", "ant", "able", "ably", "ability",
+    "ible", "full", "fully", "ring", "rings", "less", "ness", "ship", "ment", "ties", "ended",
+    "ending", "ends", "ing", "at", "as", "us", "is", "it", "ward", "wards", "ally", "ive", "rated",
+    "rates", "rating", "arise", "arising", "ism", "ist", "ists", "ity", "her", "hers", "age",
+    "ages", "ice", "led", "ling", "son", "sons", "one", "ones", "end", "men", "man", "time",
+    "times", "here", "hood", "hip",
+];
+/// A word this frequent is a function word (`the`, `of`, `on`, `my`, Hinglish `ke`, `se`).
+/// A short joined token is split only when one half is such a word, so names and brands made
+/// of two content words (`hotmail`) stay whole.
+const JOINED_FUNCTION_WORD: u32 = 100_000_000;
+/// From this many letters, two everyday content words may be split too (`justbrowse`).
+const JOINED_LONG_TOKEN: usize = 10;
+/// Least frequency of each half of a long split without a function word.
+const JOINED_CONTENT_MIN: u32 = 1_000_000;
+/// The best split (and the split against a one-word fix) must win by this factor.
+const JOINED_MARGIN: u32 = 4;
+/// Below the Conservative level and careful mode (0.92), so neither splits words.
+const JOINED_SCORE: f32 = 0.88;
+
 impl CorrectionEngine {
+    /// How common `part` is as a word of its own (0 when it is no everyday word).
+    fn joined_part_frequency(&self, part: &str) -> u32 {
+        // One letter is too often a prefix or a stray key (`aclaim`, `ilogical`, `similari`).
+        if part.chars().count() < 2 {
+            return 0;
+        }
+        let Some(packs) = self.external_packs.as_ref() else {
+            return 0;
+        };
+        if let Some(f) = packs.english_frequency(part) {
+            // English halves must be everyday words, not stems (`mar`, `vas`, `rec`, `hor`).
+            return if f >= JOINED_ENGLISH_MIN { f } else { 0 };
+        }
+        match packs.validity(part) {
+            PackValidity::Weak {
+                frequency,
+                noisy: false,
+                ..
+            } => frequency,
+            _ => 0,
+        }
+    }
+
+    /// Step 7a: `withthe` -> `with the`. The token is unknown everywhere; it splits into two
+    /// everyday words in exactly one clearly best way, and no one-word fix is anywhere near as
+    /// common as the halves.
+    #[allow(clippy::too_many_arguments)]
+    fn joined_words_fix(
+        &self,
+        raw_token: &str,
+        token: &str,
+        lower: &str,
+        lead: &str,
+        trail: &str,
+        best_fuzzy: Option<&Candidate>,
+        hinglish_context: bool,
+    ) -> Option<CorrectionDecision> {
+        if JOINED_SCORE < self.policy.high_confidence_threshold {
+            return None;
+        }
+        let chars: Vec<char> = lower.chars().collect();
+        // Plain words only; the first letter may be a capital (sentence start).
+        if chars.len() < 4
+            || !chars.iter().all(|c| c.is_ascii_lowercase() || *c == '\'')
+            || token.chars().skip(1).any(|c| c.is_uppercase())
+            || chars[0] == '\''
+        {
+            return None;
+        }
+        let mut best: Option<(usize, u32)> = None;
+        let mut runner_up = 0u32;
+        for i in 1..chars.len() {
+            let left: String = chars[..i].iter().collect();
+            let right: String = chars[i..].iter().collect();
+            if left.contains('\'') || right.starts_with('\'') {
+                continue;
+            }
+            let (fl, fr) = (
+                self.joined_part_frequency(&left),
+                self.joined_part_frequency(&right),
+            );
+            let weakest = fl.min(fr);
+            if weakest < JOINED_PART_MIN {
+                continue;
+            }
+            let english = |w: &str| {
+                self.external_packs
+                    .as_ref()
+                    .and_then(|p| p.english_frequency(w))
+                    .is_some()
+            };
+            if (JOINED_PREFIX_LIKE.contains(&left.as_str())
+                || JOINED_PREFIX_LIKE_EXTRA.contains(&left.as_str()))
+                && fr < JOINED_FUNCTION_WORD
+                && english(&right)
+            {
+                continue;
+            }
+            if JOINED_SUFFIX_LIKE.contains(&right.as_str())
+                && fr < JOINED_FUNCTION_WORD
+                && (fl < JOINED_FUNCTION_WORD || right.chars().count() <= 3)
+                && english(&left)
+            {
+                continue;
+            }
+
+            // After a Hindi word an English content half is unlikely (`abhi dowar` is a slip
+            // of `diwar`, not `do war`); only Hindi words and the commonest English ones.
+            if hinglish_context
+                && ((english(&left) && fl < JOINED_FUNCTION_WORD)
+                    || (english(&right) && fr < JOINED_FUNCTION_WORD))
+            {
+                continue;
+            }
+            let has_function_word = fl.max(fr) >= JOINED_FUNCTION_WORD;
+            let long_content = chars.len() >= JOINED_LONG_TOKEN && weakest >= JOINED_CONTENT_MIN;
+            if !has_function_word && !long_content {
+                continue;
+            }
+            match best {
+                Some((_, b)) if b >= weakest => runner_up = runner_up.max(weakest),
+                Some((_, b)) => {
+                    runner_up = runner_up.max(b);
+                    best = Some((i, weakest));
+                }
+                None => best = Some((i, weakest)),
+            }
+        }
+        let (at, weakest) = best?;
+        // `nothe`: `not he` and `no the` are both plausible, so neither is applied.
+        if runner_up.saturating_mul(JOINED_MARGIN) > weakest {
+            return None;
+        }
+        // A one-word fix about as common as the halves is the likelier reading (`toof` stays
+        // with the fuzzy matcher when it finds a common word).
+        let token_chars: Vec<char> = token.chars().collect();
+        let left: String = token_chars[..at].iter().collect();
+        let right: String = token_chars[at..].iter().collect();
+        if let Some(c) = best_fuzzy.filter(|c| {
+            // Only a one-word fix the matcher is sure of competes; a half of the split
+            // itself (`basedon` -> based) is no rival.
+            c.score >= self.policy.high_confidence_threshold
+                && !c.replacement.eq_ignore_ascii_case(&left)
+                && !c.replacement.eq_ignore_ascii_case(&right)
+        }) {
+            // A sure typing slip of one word (`menat` -> meant, `expectand` -> expectant), or
+            // a sure one-letter fix to a word in everyday use (`todar` -> toda, `laein` -> lain,
+            // not `to dar`, `lae in`), beats a split; any other sure fix only when it is about as
+            // common as the halves.
+            if is_typing_slip(c) || (c.edit_distance == 1 && c.frequency >= JOINED_PART_MIN) {
+                return None;
+            }
+            let f = self.joined_part_frequency(&c.replacement);
+            if f.saturating_mul(JOINED_MARGIN) > weakest {
+                return None;
+            }
+        }
+        let replacement = format!("{lead}{left} {right}{trail}");
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            replacement,
+            JOINED_SCORE,
+            // A dictionary guess, not a rule: careful mode (code editors) leaves it alone.
+            MatchSource::FuzzyDictionary,
+            Some("imp:joined_words".to_string()),
+            format!(
+                "'{}' is two everyday words typed without the space between them.",
+                token
+            ),
+            Vec::new(),
+        ))
+    }
+
     fn capitalised_swap_of_common_word(&self, lower: &str) -> bool {
         if !self.policy.enable_fuzzy_matching || lower.chars().count() < 3 {
             return false;
@@ -1100,16 +1740,25 @@ impl CorrectionEngine {
         let Some(top) = candidates.first() else {
             return false;
         };
+        // A swap of three letters or more (`Nwe`), or from four letters any one-key slip
+        // (`Sudy`, `Titls`): names one slip from a very common word are rare.
+        let slip = top
+            .rationale
+            .starts_with("adjacent character transposition")
+            || (lower.chars().count() >= 4 && (is_typing_slip(top) || is_extra_key_slip(top)));
         top.edit_distance == 1
-            && top
-                .rationale
-                .starts_with("adjacent character transposition")
+            && slip
             && self
                 .external_packs
                 .as_ref()
                 .and_then(|p| p.english_frequency(&top.replacement))
                 .is_some_and(|f| f >= COMMON_ENGLISH)
-            && dominates_all(&candidates, self.policy.frequency_dominance_ratio, true)
+            && dominates_all(
+                &candidates,
+                self.policy.frequency_dominance_ratio,
+                true,
+                false,
+            )
     }
 }
 
@@ -1149,10 +1798,67 @@ fn is_typing_slip(c: &Candidate) -> bool {
             || c.rationale.starts_with("single character omission"))
 }
 
+/// `user's` -> `user`, `creators'` -> `creators` (straight or curly apostrophe).
+fn possessive_stem(lower: &str) -> Option<&str> {
+    for suffix in ["'s", "\u{2019}s"] {
+        if let Some(stem) = lower.strip_suffix(suffix) {
+            return (!stem.is_empty()).then_some(stem);
+        }
+    }
+    for mark in ['\'', '\u{2019}'] {
+        if let Some(stem) = lower.strip_suffix(mark) {
+            return (stem.len() > 1 && stem.ends_with('s')).then_some(stem);
+        }
+    }
+    None
+}
+
+/// A key next to the right one pressed as well (`viewq`, `thbe`, `foer`). Counted as a typing
+/// slip only among English words: in romanised Hindi an extra letter is as often part of the
+/// spelling (`bheta`, `rahnge` are Hindi, not `beta`, `range`).
+fn is_extra_key_slip(c: &Candidate) -> bool {
+    c.edit_distance == 1 && c.rationale.starts_with("extra neighbouring key")
+}
+
 /// The best candidate must be `ratio` times more common than EVERY other candidate with as few
 /// edits, or be the only typing slip among comparably common ones (`fxo` -> `fox`, not `foo`).
 /// `strict`: every rival must be clearly rarer, with no allowance for rivals that are no slip.
-fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool) -> bool {
+/// An unknown word that starts with two capitals (`DPhil`, `MRes`) is usually an abbreviation
+/// written that way on purpose. A dictionary guess may keep both letters (`THsi` -> `This`) but
+/// never drop or change one of them (`DPhil` -> `Dhil`).
+fn keep_double_capital_abbreviation(decision: CorrectionDecision) -> CorrectionDecision {
+    if decision.kind != crate::types::DecisionKind::AutoCorrect
+        || decision.source != Some(MatchSource::FuzzyDictionary)
+    {
+        return decision;
+    }
+    let (_, token, _) = strip_outer_punctuation(&decision.original);
+    if crate::case_preserve::detect_case_pattern(token) != crate::types::CasePattern::DoubleCap {
+        return decision;
+    }
+    let head: String = token.chars().take(2).flat_map(char::to_lowercase).collect();
+    // The same capital twice (`HHave`, `SSochti`) is a key bounce, not an abbreviation.
+    if head.chars().next() == head.chars().nth(1) {
+        return decision;
+    }
+    let keeps_head = decision.replacement.as_deref().is_some_and(|r| {
+        let (_, r, _) = strip_outer_punctuation(r);
+        r.to_lowercase().starts_with(&head)
+    });
+    if keeps_head {
+        return decision;
+    }
+    CorrectionDecision::no_change(
+        &decision.original,
+        IgnoreReason::ProtectedAcronym,
+        format!(
+            "'{}' starts with two capitals and looks like an abbreviation; left as typed.",
+            token
+        ),
+    )
+}
+
+fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool, extra_key: bool) -> bool {
     let Some(top) = candidates.first() else {
         return false;
     };
@@ -1177,7 +1883,7 @@ fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool) -> bool {
     // Romanised Hindi has many valid spellings one extra letter apart (`aare` / `aarre`), so an
     // extra letter only counts as a slip for English targets.
     let is_typing_slip = |c: &Candidate| {
-        is_typing_slip(c)
+        (is_typing_slip(c) || (extra_key && !strict && is_extra_key_slip(c)))
             && !(strict
                 && (c.rationale.starts_with("extra doubled letter")
                     || c.rationale.starts_with("extra neighbouring key")))

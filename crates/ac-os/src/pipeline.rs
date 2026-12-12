@@ -180,7 +180,16 @@ where
     /// One-shot suppression to guarantee Backspace undo never triggers a re-correction loop.
     suppressed_word_once: Option<String>,
     last_processed_seq: u64,
+    /// Whether the last event reached the correction logic (autocorrect on, window allowed) and
+    /// holding keys during a fix is switched on: only then is holding keys worth it.
+    hold_useful: bool,
+    /// Told after each event is fully processed (see [`InputPipeline::notify_processed`]).
+    processed_notifier: Option<ProcessedNotifier>,
 }
+
+/// Callback run on the worker thread after an event is fully handled: `(seq_id, hold_useful)`.
+/// The Windows host uses it to release keys held while the word was being fixed.
+pub type ProcessedNotifier = Box<dyn Fn(u64, bool) + Send>;
 
 impl<F, I, C> InputPipeline<F, I, C>
 where
@@ -236,6 +245,8 @@ where
             pending_suggestion: None,
             suppressed_word_once: None,
             last_processed_seq: 0,
+            hold_useful: false,
+            processed_notifier: None,
         };
 
         (producer, pipeline)
@@ -243,6 +254,24 @@ where
 
     pub fn receiver(&self) -> &Receiver<SequencedKeyEvent> {
         &self.rx
+    }
+
+    /// Installs the callback run after each event is fully processed.
+    pub fn set_processed_notifier(&mut self, notifier: ProcessedNotifier) {
+        self.processed_notifier = Some(notifier);
+    }
+
+    /// Whether holding keys during a fix is useful for the last processed event.
+    pub fn hold_useful(&self) -> bool {
+        self.hold_useful
+    }
+
+    /// Reports that event `seq_id` is done, including any replacement it sent. The worker calls
+    /// this after [`InputPipeline::process_event`].
+    pub fn notify_processed(&self, seq_id: u64) {
+        if let Some(n) = &self.processed_notifier {
+            n(seq_id, self.hold_useful);
+        }
     }
 
     pub fn pending_undo(&self) -> Option<&PendingUndo> {
@@ -355,6 +384,7 @@ where
             self.reset_transient_state();
         }
         self.last_processed_seq = ev.seq_id;
+        self.hold_useful = false;
         // Any input ends a shown suggestion; typing ends manual undo, a mouse press is counted.
         self.pending_suggestion = None;
         if matches!(ev.kind, KeyEventKind::FocusOrMouseReset) {
@@ -390,6 +420,7 @@ where
             self.reset_transient_state();
             return PipelineEventOutcome::SkippedDisabledOrCompat(compat_decision.reason);
         }
+        self.hold_useful = cfg.replacement.hold_keys_during_fix;
 
         match ev.kind {
             KeyEventKind::FocusOrMouseReset | KeyEventKind::NavigationOrReset => {
@@ -446,7 +477,14 @@ where
                 }
                 PipelineEventOutcome::Buffered
             }
-            KeyEventKind::Delimiter(delim) => {
+            KeyEventKind::Delimiter(delim) | KeyEventKind::HeldDelimiter(delim) => {
+                // Enter and Tab may send a chat line or move focus to another field. A fix is
+                // only safe while the key is still held back (it then reaches the app after the
+                // fix); once it has passed, the word is left alone.
+                let held = matches!(ev.kind, KeyEventKind::HeldDelimiter(_));
+                let moves_on = matches!(delim, '\n' | '\r' | '\t');
+                // The delimiter that is on screen after the word when a fix is sent.
+                let on_screen_delim = if held { None } else { Some(delim) };
                 self.pending_undo = None;
                 if self.word_buf_overflowed || self.word_tainted {
                     self.word_tainted = false;
@@ -506,7 +544,7 @@ where
                             .filter(|c| !c.is_empty() && *c != word)
                             .take(MAX_SUGGESTIONS)
                             .collect();
-                        if !candidates.is_empty() {
+                        if !candidates.is_empty() && !moves_on {
                             self.pending_suggestion = Some(PendingSuggestion {
                                 window_id: win.window_id,
                                 original_word: word.clone(),
@@ -524,13 +562,31 @@ where
                             self.previous_word = Some(word);
                             return PipelineEventOutcome::NoChange(decision);
                         };
+                        if moves_on && !held {
+                            self.previous_word = Some(word.clone());
+                            return PipelineEventOutcome::NoChange(CorrectionDecision::no_change(
+                                word,
+                                ac_core::IgnoreReason::LowConfidence,
+                                "Enter/Tab already reached the program (it may have sent the line or moved to another field); not fixing.",
+                            ));
+                        }
+                        if compat_decision.mode == ac_storage::AppCompatMode::Conservative
+                            && !careful_mode_allows(&decision, &word)
+                        {
+                            self.previous_word = Some(word.clone());
+                            return PipelineEventOutcome::NoChange(CorrectionDecision::no_change(
+                                word,
+                                ac_core::IgnoreReason::LowConfidence,
+                                "Careful mode in this program: only explicit rules and the most certain dictionary fixes are applied.",
+                            ));
+                        }
                         let age_ms = now_ms.saturating_sub(ev.timestamp_ms);
                         let req = ReplacementRequest {
                             expected_seq_id: ev.seq_id,
                             expected_window_id: win.window_id,
                             original_word: word.clone(),
                             replacement_word: replacement.clone(),
-                            trailing_delimiter: Some(delim),
+                            trailing_delimiter: on_screen_delim,
                             decision_age_ms: age_ms,
                         };
                         match self.coordinator.apply(&req, &cfg.replacement) {
@@ -543,12 +599,16 @@ where
                                     trailing_delimiter: Some(delim),
                                     applied_at_ms: now_ms,
                                 };
-                                self.manual_undo = Some(ManualUndo {
-                                    undo: undo.clone(),
-                                    seq_id: ev.seq_id,
-                                    mouse_presses: 0,
-                                });
-                                self.pending_undo = Some(undo);
+                                // After Enter/Tab the word may be in a sent line or another
+                                // field: neither Backspace nor the shortcut may undo it.
+                                if !moves_on {
+                                    self.manual_undo = Some(ManualUndo {
+                                        undo: undo.clone(),
+                                        seq_id: ev.seq_id,
+                                        mouse_presses: 0,
+                                    });
+                                    self.pending_undo = Some(undo);
+                                }
                                 PipelineEventOutcome::AutoCorrected {
                                     original: word,
                                     replacement,
@@ -585,5 +645,65 @@ where
         self.word_tainted = false;
         self.pending_undo = None;
         self.suppressed_word_once = None;
+    }
+}
+
+/// Careful ("conservative") program mode, the default in code editors: explicit rules
+/// (built-in, user, per-program, language rules) always apply; a dictionary (fuzzy) fix only
+/// when it is long enough to be unambiguous and scored at least as high as the Conservative
+/// aggressiveness preset demands (0.92, words of 5+ letters).
+pub fn careful_mode_allows(decision: &CorrectionDecision, word: &str) -> bool {
+    use ac_core::MatchSource as S;
+    match decision.source {
+        Some(S::UserRule | S::BuiltInRule | S::AppSpecificRule | S::LanguageImprovement) => true,
+        Some(S::PrefixSuffixRule | S::FuzzyDictionary) | None => {
+            decision.confidence_score >= CAREFUL_MIN_SCORE
+                && word.chars().count() >= CAREFUL_MIN_WORD_CHARS
+        }
+    }
+}
+
+/// Fuzzy-fix floor in careful mode (same as the Conservative aggressiveness preset).
+pub const CAREFUL_MIN_SCORE: f32 = 0.92;
+/// Shortest word that careful mode lets the dictionary fix (Conservative preset).
+pub const CAREFUL_MIN_WORD_CHARS: usize = 5;
+
+#[cfg(test)]
+mod careful_mode_tests {
+    use super::*;
+    use ac_core::{ConfidenceTier, MatchSource};
+
+    fn fix(source: MatchSource, score: f32, word: &str) -> CorrectionDecision {
+        let mut d = CorrectionDecision::no_change(word, ac_core::IgnoreReason::LowConfidence, "");
+        d.kind = DecisionKind::AutoCorrect;
+        d.replacement = Some("x".into());
+        d.confidence = ConfidenceTier::High;
+        d.confidence_score = score;
+        d.source = Some(source);
+        d
+    }
+
+    #[test]
+    fn careful_mode_keeps_rules_and_only_the_surest_dictionary_fixes() {
+        assert!(careful_mode_allows(
+            &fix(MatchSource::BuiltInRule, 0.5, "teh"),
+            "teh"
+        ));
+        assert!(careful_mode_allows(
+            &fix(MatchSource::UserRule, 0.5, "ot"),
+            "ot"
+        ));
+        assert!(careful_mode_allows(
+            &fix(MatchSource::FuzzyDictionary, 0.95, "freind"),
+            "freind"
+        ));
+        assert!(!careful_mode_allows(
+            &fix(MatchSource::FuzzyDictionary, 0.90, "freind"),
+            "freind"
+        ));
+        assert!(!careful_mode_allows(
+            &fix(MatchSource::FuzzyDictionary, 0.99, "fnuc"),
+            "fnuc"
+        ));
     }
 }

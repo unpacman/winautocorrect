@@ -614,3 +614,244 @@ fn optional_ambiguous_pack_ships_protect_only_and_is_disjoint_from_the_core_pack
     }
     assert!(checked > 500, "{checked}");
 }
+
+/// SCOWL en_US supplement (scripts/ingest_scowl_us.py): American spellings and inflections the
+/// 82k list lacked used to be "corrected" (favorite -> favourite, labor -> labour). Every
+/// supplement word must now be left alone, and protect-only rows (count 0) must never be
+/// offered as a fix: a typo of a common word must not land on a rare one.
+#[test]
+fn us_spellings_are_kept_and_protect_only_words_are_never_fix_targets() {
+    let eng = engine_with(&["en-US"]);
+    let ctx = WordContext::default();
+    let rules = curated_rule_sources();
+    let words = ingest_words("en-US", "unigram_scowl_us60_supplement.txt");
+    assert!(
+        words.len() > 15_000,
+        "supplement too small: {}",
+        words.len()
+    );
+    let mut offenders = Vec::new();
+    for w in words.iter().filter(|w| !w.starts_with('#')).step_by(STRIDE) {
+        let d = eng.evaluate_word(w, &ctx);
+        if d.kind == DecisionKind::AutoCorrect && !rules.contains(w) && d.rule_id.is_none() {
+            offenders.push(format!("{w}->{:?}", d.replacement));
+        }
+    }
+    assert!(offenders.len() <= 2, "US words changed: {offenders:?}");
+    for w in [
+        "favorite",
+        "labor",
+        "theater",
+        "neighbor",
+        "neighborhood",
+        "humor",
+        "harbor",
+        "practicing",
+        "canceled",
+        "traveler",
+        "aluminum",
+        "analyze",
+        "offense",
+        "odor",
+        "plow",
+        "afterward",
+        "modeling",
+        "counseling",
+    ] {
+        let d = eng.evaluate_word(w, &ctx);
+        assert_ne!(d.kind, DecisionKind::AutoCorrect, "{w}: {d:?}");
+    }
+    // Rare protect-only words never capture a typo of another word.
+    for (typo, rare) in [
+        ("assisnations", "assignations"),
+        ("guvenor", "guvnor"),
+        ("repremend", "reprehend"),
+        ("intelegance", "inelegance"),
+        ("musicly", "muscly"),
+    ] {
+        let d = eng.evaluate_word(typo, &ctx);
+        assert_ne!(d.replacement.as_deref(), Some(rare), "{typo}: {d:?}");
+    }
+    // US spellings with a borrowed count are real fix targets.
+    for (typo, want) in [("favorit", "favorite"), ("neighbr", "neighbor")] {
+        let d = eng.evaluate_word(typo, &ctx);
+        assert_eq!(d.replacement.as_deref(), Some(want), "{typo}: {d:?}");
+    }
+}
+
+/// Shift held a moment too long: `THe`, `STart`, `BHai` get one capital, even when only a pack
+/// knows the word or a Hinglish homograph guard protects it; short forms written that way on
+/// purpose (`MSc`, `IDs`, `MHz`) stay.
+#[test]
+fn double_capitals_are_fixed_for_known_words_and_short_forms_are_kept() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    let ctx = WordContext {
+        previous_word: Some("and".into()),
+        ..WordContext::default()
+    };
+    for (typed, want) in [
+        ("THe", "The"),
+        ("ARe", "Are"),
+        ("STart", "Start"),
+        ("CAse", "Case"),
+        ("THanks", "Thanks"),
+        ("BHai", "Bhai"),
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_eq!(d.replacement.as_deref(), Some(want), "{typed}: {d:?}");
+    }
+    for typed in ["MSc", "BSc", "IDs", "PCs", "MHz", "GHz", "MEd", "USb"] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_ne!(d.kind, DecisionKind::AutoCorrect, "{typed}: {d:?}");
+    }
+}
+
+/// The first two letters swapped together with the capital (`hTe`, `uOr`, `tI`, `oDsti`), but
+/// never units, brand names or identifiers written that way on purpose.
+#[test]
+fn swapped_capitals_are_fixed_and_units_and_brands_are_kept() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    let ctx = WordContext {
+        previous_word: Some("and".into()),
+        ..WordContext::default()
+    };
+    for (typed, want) in [
+        ("hTe", "The"),
+        ("uOr", "Our"),
+        ("tI", "It"),
+        ("fO", "Of"),
+        ("yB", "By"),
+        ("oDsti", "Dosti"),
+        ("kE", "Ek"),
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_eq!(d.replacement.as_deref(), Some(want), "{typed}: {d:?}");
+    }
+    for typed in [
+        "mA", "kB", "pH", "dB", "nA", "mL", "kW", "mV", "oK", "iPhone", "iPad", "eBay", "eBook",
+        "kHz", "xMin", "jQuery",
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_ne!(
+            d.rule_id.as_deref(),
+            Some("imp:swapped_capital"),
+            "{typed}: {d:?}"
+        );
+    }
+}
+
+/// Unknown words that start with two capitals are abbreviations (`DPhil`, `MRes`): a guess may
+/// keep both capitals (`THsi` -> `This`) but never drop one (`DPhil` -> `Dhil`).
+#[test]
+fn double_capital_abbreviations_are_not_guessed_away() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    let ctx = WordContext {
+        previous_word: Some("a".into()),
+        ..WordContext::default()
+    };
+    for typed in ["DPhil", "MRes", "MPhil", "BTech", "MTech", "PGDip"] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_ne!(d.kind, DecisionKind::AutoCorrect, "{typed}: {d:?}");
+    }
+    let d = eng.evaluate_word("THsi", &ctx);
+    assert_eq!(d.replacement.as_deref(), Some("This"), "{d:?}");
+}
+
+#[test]
+fn joined_words_are_split_and_misspelt_single_words_are_not() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    let ctx = WordContext {
+        previous_word: Some("a".into()),
+        ..WordContext::default()
+    };
+    for (typed, want) in [
+        ("withthe", "with the"),
+        ("basedon", "based on"),
+        ("ofthat", "of that"),
+        ("notyet", "not yet"),
+        ("becauseof", "because of"),
+        ("eachother", "each other"),
+        ("justbrowse", "just browse"),
+        ("kechalao", "ke chalao"),
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_eq!(d.replacement.as_deref(), Some(want), "{typed}: {d:?}");
+    }
+    // Brands and names made of two words, misspelt single words that start or end with a
+    // short word, and stems are never split.
+    for typed in [
+        "hotmail",
+        "gmail",
+        "airbnb",
+        "inbalance",
+        "forhead",
+        "asign",
+        "rentor",
+        "minian",
+        "presidental",
+        "believeable",
+        "aclaim",
+        "similari",
+        "nothe",
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_ne!(
+            d.rule_id.as_deref(),
+            Some("imp:joined_words"),
+            "{typed}: {d:?}"
+        );
+    }
+    // Careful levels leave joined words alone.
+    let careful = engine_with_level(&["en-US"], Aggressiveness::Conservative);
+    let d = careful.evaluate_word("withthe", &ctx);
+    assert_ne!(d.kind, DecisionKind::AutoCorrect, "{d:?}");
+}
+
+fn after(prev: &str) -> WordContext {
+    WordContext {
+        previous_word: Some(prev.into()),
+        ..WordContext::default()
+    }
+}
+
+#[test]
+fn possessives_of_known_words_are_kept() {
+    let eng = engine_with(&["en-US", "en-US-tech", "hi-Latn"]);
+    for typed in [
+        "user's",
+        "owners'",
+        "application's",
+        "creators'",
+        "repo's",
+        "user\u{2019}s",
+    ] {
+        let d = eng.evaluate_word(typed, &after("the"));
+        assert_eq!(d.replacement, None, "{typed}: {d:?}");
+    }
+}
+
+#[test]
+fn real_word_typos_are_fixed_only_where_the_previous_word_rules_them_out() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    // `number off` is no English phrase while `number of` is a very common one.
+    let d = eng.evaluate_word("off", &after("number"));
+    assert_eq!(d.replacement.as_deref(), Some("of"), "{d:?}");
+    assert_eq!(d.rule_id.as_deref(), Some("ctx:real_word"));
+    // Listed phrases, the commonest words, no English word before, and the careful level stay.
+    for (prev, typed) in [
+        ("turn", "off"),
+        ("one", "off"),
+        ("work", "no"),
+        ("abhi", "off"),
+    ] {
+        let d = eng.evaluate_word(typed, &after(prev));
+        assert_eq!(d.replacement, None, "{prev} {typed}: {d:?}");
+    }
+    let d = eng.evaluate_word("off", &WordContext::default());
+    assert_eq!(d.replacement, None, "{d:?}");
+    let d = eng.evaluate_word("off", &after("number."));
+    assert_eq!(d.replacement, None, "a full stop ends the context: {d:?}");
+    let careful = engine_with_level(&["en-US"], Aggressiveness::Conservative);
+    let d = careful.evaluate_word("off", &after("number"));
+    assert_eq!(d.replacement, None, "{d:?}");
+}

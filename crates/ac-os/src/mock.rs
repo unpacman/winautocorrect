@@ -45,6 +45,8 @@ impl WindowFocusProvider for MockWindowFocus {
 pub struct SimulatedTextField {
     buffer: Mutex<String>,
     clipboard_ref: Mutex<Option<String>>,
+    /// Ctrl/Alt/Win reads as held for this many more checks (simulates a shortcut being let go).
+    modifier_held_checks: Mutex<usize>,
 }
 
 impl SimulatedTextField {
@@ -67,6 +69,11 @@ impl SimulatedTextField {
     pub fn set_paste_source(&self, text: Option<String>) {
         *self.clipboard_ref.lock() = text;
     }
+
+    /// Makes Ctrl/Alt/Win read as held for the next `checks` checks.
+    pub fn hold_modifiers_for(&self, checks: usize) {
+        *self.modifier_held_checks.lock() = checks;
+    }
 }
 
 impl TextInjector for SimulatedTextField {
@@ -81,6 +88,16 @@ impl TextInjector for SimulatedTextField {
     fn send_unicode_text(&self, text: &str) -> OsResult<()> {
         self.buffer.lock().push_str(text);
         Ok(())
+    }
+
+    fn command_modifier_held(&self) -> bool {
+        let mut left = self.modifier_held_checks.lock();
+        if *left > 0 {
+            *left -= 1;
+            true
+        } else {
+            false
+        }
     }
 
     fn send_paste_shortcut(&self) -> OsResult<()> {

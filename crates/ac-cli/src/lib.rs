@@ -1834,6 +1834,7 @@ fn run_apps(
                 "excluded": c.excluded_exes,
                 "per_program": overrides.iter().map(|(k, v)| serde_json::json!({"exe": k, "mode": v})).collect::<Vec<_>>(),
                 "off_in_code_editors": c.disable_in_ides,
+                "code_editors": if c.disable_in_ides { "off" } else { "careful" },
                 "off_in_terminals": c.disable_in_terminals,
                 "off_in_fullscreen_games": c.disable_in_fullscreen_games,
                 "remote_desktop_and_vms": compat_mode_word(c.rdp_vm_mode),
@@ -1844,12 +1845,12 @@ fn run_apps(
                     "Always off: {}\nPer-program: {}\nCode editors: {} | terminals: {} | fullscreen games: {} | Remote Desktop/VMs: {}\nPassword fields and password managers: always off",
                     if c.excluded_exes.is_empty() { "none".into() } else { c.excluded_exes.join(", ") },
                     if overrides.is_empty() { "none".into() } else { overrides.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join(", ") },
-                    if c.disable_in_ides { "off" } else { "on" },
+                    if c.disable_in_ides { "off" } else { "careful" },
                     if c.disable_in_terminals { "off" } else { "on" },
                     if c.disable_in_fullscreen_games { "off" } else { "on" },
                     compat_mode_word(c.rdp_vm_mode),
                 );
-                t.push_str("\nChange the category defaults with `config set compatibility.disable_in_ides false` etc.");
+                t.push_str("\nChange the category defaults with `config set compatibility.disable_in_ides true` (code editors fully off) etc.");
                 t
             });
             return Ok(0);

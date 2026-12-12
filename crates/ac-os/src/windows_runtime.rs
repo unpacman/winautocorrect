@@ -54,8 +54,9 @@ use crate::pipeline::InputQueueProducer;
 use crate::traits::WindowFocusProvider;
 use crate::traits::{OsError, OsResult, TrayMenuAction};
 use crate::windows_impl::{
-    install_hooks, ms_since_last_hook_event, ms_since_last_user_input, reinstall_hooks,
-    to_wide_null, uninstall_hooks,
+    hold_flush_all, hold_on_release_message, hold_on_timer, install_hooks,
+    ms_since_last_hook_event, ms_since_last_user_input, reinstall_hooks, set_hold_window,
+    to_wide_null, uninstall_hooks, HOLD_TIMER_ID, WM_HOLD_RELEASE,
 };
 
 const WM_TRAY: u32 = WM_APP + 1;
@@ -315,6 +316,7 @@ fn host_thread_main(producer: InputQueueProducer, ready: mpsc::Sender<Result<usi
         return;
     }
     HOST_HWND.store(hwnd as u64, Ordering::Release);
+    set_hold_window(hwnd as isize);
     ensure_tray(hwnd);
     // SAFETY: out-of-context WinEvent hook; the callback runs on this thread's message loop.
     let fg_hook = unsafe {
@@ -1189,6 +1191,14 @@ unsafe extern "system" fn host_wnd_proc(
             hide_popup_now(hwnd);
             0
         }
+        WM_HOLD_RELEASE => {
+            hold_on_release_message(wparam, lparam);
+            0
+        }
+        WM_TIMER if wparam == HOLD_TIMER_ID => {
+            hold_on_timer(hwnd as isize);
+            0
+        }
         WM_TIMER if wparam == SUGGEST_TIMER_ID => {
             hide_popup_now(hwnd);
             0
@@ -1204,8 +1214,12 @@ unsafe extern "system" fn host_wnd_proc(
             0
         }
         WM_HOST_STOP | WM_CLOSE => {
+            // Never lose keys the user typed: send anything still held, then stop holding.
+            hold_flush_all();
+            set_hold_window(0);
             // SAFETY: `hwnd` is this thread's window.
             unsafe {
+                KillTimer(hwnd, HOLD_TIMER_ID);
                 KillTimer(hwnd, WATCHDOG_TIMER_ID);
                 KillTimer(hwnd, TRAY_RETRY_TIMER_ID);
                 let fg_hook = FOREGROUND_HOOK.swap(0, Ordering::AcqRel) as HWINEVENTHOOK;

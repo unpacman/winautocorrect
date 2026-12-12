@@ -740,10 +740,17 @@ impl AppService {
         Ok(m)
     }
 
-    /// Called by the pipeline when a correction was applied (optional number-only statistics).
-    pub fn record_correction_applied(&self) {
-        let stats = self.config.read().learning.usage_statistics;
-        self.learning.lock().record_correction(stats);
+    /// Called by the pipeline when a correction of `original` was applied (optional
+    /// number-only statistics; while learning is on, an in-memory count per word so that a fix
+    /// the user mostly keeps is never learned away by an occasional undo).
+    pub fn record_correction_applied(&self, original: &str) {
+        let (stats, learn) = {
+            let c = self.config.read();
+            (c.learning.usage_statistics, c.learning.learn_from_undo)
+        };
+        let mut l = self.learning.lock();
+        l.record_correction(stats);
+        l.record_applied_word(original, learn);
     }
 
     /// Called when the user undid a correction and kept their original spelling. If learning is

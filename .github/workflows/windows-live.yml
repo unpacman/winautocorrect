@@ -82,3 +82,35 @@ jobs:
             ${{ runner.temp }}/work/ahk/*.json
             ${{ runner.temp }}/work/ahk/*.txt
             ${{ runner.temp }}/work/ahk/*.err
+  # The owner's real typing (tests/typing_sim/pairs.tsv) typed again live, compared word by word
+  # with the offline engine. Separate job so it runs in parallel and stays well under 25 minutes.
+  replay:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: checkout (sha256 object format)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.extraheader=AUTHORIZATION: basic $AUTH" fetch --depth=1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build (ci-inject test seam; never shipped)
+        run: cargo build --release -p ac-app --features ci-inject
+      - name: Replay the owner's typed words live and compare with the offline engine
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\work" | Out-Null
+          ./scripts/ci/replay_typing.ps1 -Exe target/release/AutoCorrect.exe -Dicts Dictionaries -Work "$env:RUNNER_TEMP\work"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-typing-evidence
+          path: |
+            ${{ runner.temp }}/work/replay_typing.json
+            ${{ runner.temp }}/work/replay_typing_diffs.tsv
