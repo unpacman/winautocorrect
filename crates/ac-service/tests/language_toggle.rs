@@ -128,17 +128,17 @@ fn every_single_pack_switches_off_alone_and_comes_back() {
 fn extra_rules_pack_controls_its_own_corrections() {
     let d = tempfile::tempdir().unwrap();
     let svc = open_with_shipped_packs(d.path());
-    // "allways" is a typo only the English extra-rules pack knows how to fix.
+    // "academys" (-> academies) is a typo only the English extra-rules pack knows how to fix: without it the nearest word is academy.
     assert_eq!(
-        svc.analyze_lab_text("allways", None).corrected_text,
-        "always"
+        svc.analyze_lab_text("academys", None).corrected_text,
+        "academies"
     );
     let mut cfg = svc.config.read().clone();
     cfg.disabled_packs = vec!["en-US-rules".into()];
     svc.apply_config(cfg).unwrap();
     assert_ne!(
-        svc.analyze_lab_text("allways", None).corrected_text,
-        "always",
+        svc.analyze_lab_text("academys", None).corrected_text,
+        "academies",
         "rule disappears with its pack"
     );
     // The base English pack keeps working.
@@ -147,8 +147,8 @@ fn extra_rules_pack_controls_its_own_corrections() {
     cfg.disabled_packs.clear();
     svc.apply_config(cfg).unwrap();
     assert_eq!(
-        svc.analyze_lab_text("allways", None).corrected_text,
-        "always"
+        svc.analyze_lab_text("academys", None).corrected_text,
+        "academies"
     );
 }
 

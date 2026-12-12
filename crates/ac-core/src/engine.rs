@@ -1121,6 +1121,11 @@ fn swap_wins_close_call(candidates: &[Candidate], strict: bool) -> bool {
     let Some(top) = candidates.first() else {
         return false;
     };
+    // Only for a common English word (`long`, `state`): a swap that lands on a rare word or a
+    // name (`hamsa` -> hamas, `wilst` -> wilts) is as often a dropped letter of something else.
+    if strict || top.frequency < COMMON_ENGLISH {
+        return false;
+    }
     let is_swap = |c: &Candidate| {
         c.edit_distance == 1 && c.rationale.starts_with("adjacent character transposition")
     };
@@ -1129,11 +1134,10 @@ fn swap_wins_close_call(candidates: &[Candidate], strict: bool) -> bool {
             .iter()
             .filter(|c| is_swap(c))
             .all(|c| top.frequency as f32 >= 10.0 * c.frequency.max(1) as f32)
-        && (!strict
-            || candidates[1..]
-                .iter()
-                .filter(|c| c.edit_distance == 1)
-                .all(|c| top.frequency >= c.frequency))
+        && candidates[1..]
+            .iter()
+            .filter(|c| c.edit_distance == 1)
+            .all(|c| top.frequency >= c.frequency)
 }
 
 fn is_typing_slip(c: &Candidate) -> bool {
@@ -1142,7 +1146,6 @@ fn is_typing_slip(c: &Candidate) -> bool {
             || c.rationale.starts_with("keyboard-adjacent substitution")
             || c.rationale.starts_with("missing doubled letter")
             || c.rationale.starts_with("extra doubled letter")
-            || c.rationale.starts_with("extra neighbouring key")
             || c.rationale.starts_with("single character omission"))
 }
 
@@ -1171,6 +1174,14 @@ fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool) -> bool {
     const SLIP_RIVAL_LEAD: f32 = 10.0;
     const NON_SLIP_RIVAL_ALLOWANCE: f32 = 4.0;
     const MAX_TOLERATED_NON_SLIP_RIVALS: usize = 3;
+    // Romanised Hindi has many valid spellings one extra letter apart (`aare` / `aarre`), so an
+    // extra letter only counts as a slip for English targets.
+    let is_typing_slip = |c: &Candidate| {
+        is_typing_slip(c)
+            && !(strict
+                && (c.rationale.starts_with("extra doubled letter")
+                    || c.rationale.starts_with("extra neighbouring key")))
+    };
     if !is_typing_slip(top) {
         return false;
     }

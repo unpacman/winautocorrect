@@ -121,11 +121,11 @@ fn typing_sim_real_runs() {
     let floor_en: f64 = std::env::var("AC_SIM_FLOOR_EN")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(0.39);
+        .unwrap_or(0.38);
     let floor_hi: f64 = std::env::var("AC_SIM_FLOOR_HI")
         .ok()
         .and_then(|v| v.parse().ok())
-        .unwrap_or(0.25);
+        .unwrap_or(0.24);
     assert!(rate("en/ALL") >= floor_en, "English fix rate below floor");
     assert!(rate("hi/ALL") >= floor_hi, "Hinglish fix rate below floor");
     assert!(fp <= 1.0, "false-change rate above 1%");

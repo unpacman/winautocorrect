@@ -155,7 +155,7 @@ fn single_edit_bonus(typed: &str, candidate: &str) -> (f32, &'static str) {
             }
             let neighbours = [i.checked_sub(1).map(|j| a[j]), a.get(i + 1).copied()];
             if neighbours.iter().flatten().any(|&n| n == extra) {
-                return (0.07, "extra doubled letter");
+                return (0.05, "extra doubled letter");
             }
             if neighbours
                 .iter()
@@ -165,7 +165,7 @@ fn single_edit_bonus(typed: &str, candidate: &str) -> (f32, &'static str) {
                 return (0.05, "extra neighbouring key");
             }
         }
-        return (0.03, "single extra/duplicated character");
+        return (0.05, "single extra/duplicated character");
     }
     (0.0, "edit-distance match")
 }
