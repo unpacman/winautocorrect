@@ -30,6 +30,8 @@ function TypeText([string]$s) {
     elseif ($ch -cmatch '[A-Z]') { Press ([int][char]$ch) $true }
     elseif ($ch -eq '.') { Press 0xBE }
     elseif ($ch -eq ',') { Press 0xBC }
+    elseif ($ch -eq "`n") { Press 0x0D }
+    elseif ($ch -eq "`t") { Press 0x09 }
     else { throw "unsupported char $ch" }
   }
 }
@@ -68,6 +70,7 @@ function WithTarget([string]$kind, [scriptblock]$body) {
   if (-not (Test-Path $host_exe)) { Copy-Item "$PSHOME\powershell.exe" $host_exe -ErrorAction SilentlyContinue; if (-not (Test-Path $host_exe)) { Copy-Item (Get-Command powershell.exe).Source $host_exe } }
   $args = @('-NoProfile','-STA','-File',(Join-Path $PSScriptRoot 'target_form.ps1'),'-Out',$out,'-DoneFlag',$done,'-ReadyFlag',$ready)
   if ($kind -eq 'password') { $args += '-Password' }
+  if ($kind -eq 'chat') { $args += '-Chat' }
   $p = Start-Process $host_exe -ArgumentList $args -PassThru
   for ($i=0; $i -lt 80 -and -not (Test-Path $ready); $i++) { Start-Sleep -Milliseconds 250 }
   if (-not (Test-Path $ready)) { throw 'target window never became ready' }
@@ -125,6 +128,18 @@ $script:ShiftGapMs = 20
 # the same typo in a plain custom window (not notepad) and a blocked terminal-class exe
 $got = WithTarget 'form' { TypeText 'teh ' }
 $results.case_plain_form_window = [ordered]@{ typed = 'teh '; expected = 'the '; got = $got; pass = ($got -ceq 'the ') }
+# Enter and Tab end a word too, but they may send a chat line or move to the next field before
+# the fix arrives. The fix must land in the word itself, never in the next line or field.
+$got = WithTarget 'notepad' { TypeText "teh`nok " }
+$results.case_enter_in_editor = [ordered]@{ typed = 'teh<Enter>ok '; expected = "the`r`nok "; got = $got; pass = ($got -ceq "the`r`nok ") }
+$got = WithTarget 'chat' { TypeText "teh`n" }
+$results.case_enter_sends_chat_line = [ordered]@{ typed = 'teh<Enter>'; expected = 'SENT[the] BOX[] NEXT[keep]'; got = $got; pass = ($got -ceq 'SENT[the] BOX[] NEXT[keep]') }
+$got = WithTarget 'chat' { TypeText "hi teh`n" }
+$results.case_enter_sends_chat_line_2 = [ordered]@{ typed = 'hi teh<Enter>'; expected = 'SENT[hi the] BOX[] NEXT[keep]'; got = $got; pass = ($got -ceq 'SENT[hi the] BOX[] NEXT[keep]') }
+$got = WithTarget 'chat' { TypeText "teh`t" }
+$results.case_tab_moves_to_next_field = [ordered]@{ typed = 'teh<Tab>'; expected = 'SENT[] BOX[the] NEXT[keep]'; got = $got; pass = ($got -ceq 'SENT[] BOX[the] NEXT[keep]') }
+$got = WithTarget 'chat' { TypeText "teh`tok" }
+$results.case_tab_then_type_next_field = [ordered]@{ typed = 'teh<Tab>ok'; expected = 'SENT[] BOX[the] NEXT[ok]'; got = $got; pass = ($got -ceq 'SENT[] BOX[the] NEXT[ok]') }
 # password field must never be rewritten
 $got = WithTarget 'password' { TypeText 'teh ' }
 $results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; got = $got; pass = ($got -ceq 'teh ') }
