@@ -203,10 +203,15 @@ impl CorrectionEngine {
             Some(p) if letters <= 3 => p
                 .english_frequency(lower)
                 .is_some_and(|f| f >= COMMON_ENGLISH),
-            Some(p) => matches!(
-                p.validity(lower),
-                PackValidity::Strong | PackValidity::Weak { noisy: false, .. }
-            ),
+            // Rare English words and tech terms are often cased on purpose (`BTech`, `MTech`);
+            // romanised Hindi words have no such forms (`BHai`).
+            Some(p) => match p.english_frequency(lower) {
+                Some(f) => f >= DOUBLE_CAP_MIN_ENGLISH,
+                None => matches!(
+                    p.validity(lower),
+                    PackValidity::Strong | PackValidity::Weak { noisy: false, .. }
+                ),
+            },
             None => false,
         } || (letters > 3 && self.dictionary.is_valid_word(lower));
         if !known {
@@ -503,12 +508,12 @@ impl CorrectionEngine {
         // `original` always stays the raw typed text so that actuation deletes exactly
         // the characters the user typed.
         if is_nfc_quick(raw_token.chars()) == IsNormalized::Yes {
-            return self.evaluate_word_normalized(raw_token, ctx);
+            return keep_double_capital_abbreviation(self.evaluate_word_normalized(raw_token, ctx));
         }
         let nfc: String = raw_token.nfc().collect();
         let mut decision = self.evaluate_word_normalized(&nfc, ctx);
         decision.original = raw_token.to_string();
-        decision
+        keep_double_capital_abbreviation(decision)
     }
 
     fn evaluate_word_normalized(&self, raw_token: &str, ctx: &WordContext) -> CorrectionDecision {
@@ -1196,6 +1201,9 @@ fn is_vowel_expansion(short: &str, full: &str) -> bool {
 /// About the 2,000th most common English word, on the packs' frequency scale (`girl` 11.6M,
 /// `then` 46M pass; `beta` 3.8M, `dent` 0.4M do not).
 const COMMON_ENGLISH: u32 = 6_000_000;
+/// Least English frequency for a case-only fix of a 4+ letter word (pack scale: above the tech
+/// terms' 37,500, below every everyday word).
+const DOUBLE_CAP_MIN_ENGLISH: u32 = 50_000;
 
 /// A romanised spelling the corpus saw at most this often is treated as likely typing noise.
 const NOISE_FREQUENCY: u32 = 20;
@@ -1269,6 +1277,41 @@ fn is_typing_slip(c: &Candidate) -> bool {
 /// The best candidate must be `ratio` times more common than EVERY other candidate with as few
 /// edits, or be the only typing slip among comparably common ones (`fxo` -> `fox`, not `foo`).
 /// `strict`: every rival must be clearly rarer, with no allowance for rivals that are no slip.
+/// An unknown word that starts with two capitals (`DPhil`, `MRes`) is usually an abbreviation
+/// written that way on purpose. A dictionary guess may keep both letters (`THsi` -> `This`) but
+/// never drop or change one of them (`DPhil` -> `Dhil`).
+fn keep_double_capital_abbreviation(decision: CorrectionDecision) -> CorrectionDecision {
+    if decision.kind != crate::types::DecisionKind::AutoCorrect
+        || decision.source != Some(MatchSource::FuzzyDictionary)
+    {
+        return decision;
+    }
+    let (_, token, _) = strip_outer_punctuation(&decision.original);
+    if crate::case_preserve::detect_case_pattern(token) != crate::types::CasePattern::DoubleCap {
+        return decision;
+    }
+    let head: String = token.chars().take(2).flat_map(char::to_lowercase).collect();
+    // The same capital twice (`HHave`, `SSochti`) is a key bounce, not an abbreviation.
+    if head.chars().next() == head.chars().nth(1) {
+        return decision;
+    }
+    let keeps_head = decision.replacement.as_deref().is_some_and(|r| {
+        let (_, r, _) = strip_outer_punctuation(r);
+        r.to_lowercase().starts_with(&head)
+    });
+    if keeps_head {
+        return decision;
+    }
+    CorrectionDecision::no_change(
+        &decision.original,
+        IgnoreReason::ProtectedAcronym,
+        format!(
+            "'{}' starts with two capitals and looks like an abbreviation; left as typed.",
+            token
+        ),
+    )
+}
+
 fn dominates_all(candidates: &[Candidate], ratio: f32, strict: bool) -> bool {
     let Some(top) = candidates.first() else {
         return false;

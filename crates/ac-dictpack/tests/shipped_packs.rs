@@ -739,3 +739,20 @@ fn swapped_capitals_are_fixed_and_units_and_brands_are_kept() {
         );
     }
 }
+
+/// Unknown words that start with two capitals are abbreviations (`DPhil`, `MRes`): a guess may
+/// keep both capitals (`THsi` -> `This`) but never drop one (`DPhil` -> `Dhil`).
+#[test]
+fn double_capital_abbreviations_are_not_guessed_away() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    let ctx = WordContext {
+        previous_word: Some("a".into()),
+        ..WordContext::default()
+    };
+    for typed in ["DPhil", "MRes", "MPhil", "BTech", "MTech", "PGDip"] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_ne!(d.kind, DecisionKind::AutoCorrect, "{typed}: {d:?}");
+    }
+    let d = eng.evaluate_word("THsi", &ctx);
+    assert_eq!(d.replacement.as_deref(), Some("This"), "{d:?}");
+}
