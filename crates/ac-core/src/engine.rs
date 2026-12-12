@@ -420,6 +420,90 @@ impl CorrectionEngine {
         ))
     }
 
+    /// Step 7b: a two- or three-letter word, unknown everywhere, typed right after an English
+    /// word, that is one key slip from exactly one of the commonest English words (or the word
+    /// before picks it out). Short Hindi shorthand (`hm`, `kr`, `tm`) is not touched: it is a
+    /// listed spelling, so it never reaches this step, and a Hindi word before it switches this off.
+    fn short_word_slip(
+        &self,
+        raw_token: &str,
+        token: &str,
+        lower: &str,
+        lead: &str,
+        trail: &str,
+        ctx: &WordContext,
+    ) -> Option<CorrectionDecision> {
+        let len = lower.chars().count();
+        if !(2..=3).contains(&len)
+            || SHORT_SLIP_SCORE < self.policy.high_confidence_threshold
+            || !self.policy.enable_fuzzy_matching
+            || !lower.chars().all(|c| c.is_ascii_lowercase())
+            || token.chars().skip(1).any(|c| c.is_uppercase())
+            || self.in_hinglish_context(ctx)
+            || !self.after_english(ctx)
+        {
+            return None;
+        }
+        let packs = self.external_packs.as_ref()?;
+        let min = if len == 2 {
+            SHORT_SLIP_MIN_2
+        } else {
+            SHORT_SLIP_MIN_3
+        };
+        let mut policy = self.policy.clone();
+        policy.min_fuzzy_word_len = 2;
+        let candidates: Vec<Candidate> = find_fuzzy_candidates_with_packs(
+            lower,
+            &self.dictionary.built_in_vocab,
+            self.external_packs.as_deref(),
+            &policy,
+            10,
+        )
+        .into_iter()
+        .filter(|c| {
+            (is_typing_slip(c) || is_extra_key_slip(c))
+                && packs
+                    .english_frequency(&c.replacement)
+                    .is_some_and(|f| f >= min)
+        })
+        .collect();
+        let pick = match candidates.len() {
+            0 => return None,
+            1 => 0,
+            _ => {
+                let mut by_freq: Vec<(usize, u32)> = candidates
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| (i, packs.english_frequency(&c.replacement).unwrap_or(0)))
+                    .collect();
+                by_freq.sort_by_key(|x| std::cmp::Reverse(x.1));
+                if by_freq[0].1 as u64 >= SHORT_SLIP_LEAD * by_freq[1].1 as u64 {
+                    by_freq[0].0
+                } else {
+                    self.context_pick(ctx, &candidates)?
+                }
+            }
+        };
+        let c = &candidates[pick];
+        let cased = apply_case_and_style(
+            token,
+            &c.replacement,
+            crate::types::CaseMode::CasePreserving,
+        );
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            format!("{lead}{cased}{trail}"),
+            SHORT_SLIP_SCORE,
+            MatchSource::FuzzyDictionary,
+            Some("imp:short_word_slip".to_string()),
+            format!(
+                "'{}' is one key slip from the very common word '{}': {}.",
+                token, c.replacement, c.rationale
+            ),
+            Vec::new(),
+        ))
+    }
+
     fn after_english(&self, ctx: &WordContext) -> bool {
         let Some(prev) = ctx.previous_word.as_deref() else {
             return false;
@@ -1038,6 +1122,11 @@ impl CorrectionEngine {
         ) {
             return split;
         }
+        // 7b. A two- or three-letter slip of one of the commonest English words, after an
+        //     English word (`the fhe` -> the, `number oc` -> of, `it wzs` -> was).
+        if let Some(fix) = self.short_word_slip(raw_token, token, &lower, lead, trail, ctx) {
+            return fix;
+        }
         // Three letters with at most one vowel (`yha`, `hlo`, `bkl`): a letter swap to a rare
         // English word (`yah`, `hol`, `blk`) is a worse guess than Hinglish or chat shorthand
         // (`yaha`), so shorthand goes first unless the swap gives a common word (`adn` -> and).
@@ -1382,6 +1471,12 @@ const BIGRAM_LIST_FLOOR: u32 = 220_000;
 /// A real word is replaced only when the slip-free pair is this many times the list's cut-off.
 const REAL_WORD_LEAD: u64 = 50;
 const REAL_WORD_SCORE: f32 = 0.86;
+/// Short-word slips: target must be among the commonest English words (two letters typed:
+/// `of`, `to`, `in` level; three: `was`, `how`, `the` level), and lead every other such target.
+const SHORT_SLIP_MIN_2: u32 = 100_000_000;
+const SHORT_SLIP_MIN_3: u32 = 30_000_000;
+const SHORT_SLIP_LEAD: u64 = 10;
+const SHORT_SLIP_SCORE: f32 = 0.86;
 
 /// When a spelling from the English-collision list may become an English word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1645,10 +1740,14 @@ impl CorrectionEngine {
         let Some(top) = candidates.first() else {
             return false;
         };
+        // A swap of three letters or more (`Nwe`), or from four letters any one-key slip
+        // (`Sudy`, `Titls`): names one slip from a very common word are rare.
+        let slip = top
+            .rationale
+            .starts_with("adjacent character transposition")
+            || (lower.chars().count() >= 4 && (is_typing_slip(top) || is_extra_key_slip(top)));
         top.edit_distance == 1
-            && top
-                .rationale
-                .starts_with("adjacent character transposition")
+            && slip
             && self
                 .external_packs
                 .as_ref()
