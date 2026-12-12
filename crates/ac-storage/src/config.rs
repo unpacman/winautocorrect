@@ -255,6 +255,15 @@ pub struct ReplacementConfig {
     pub max_clipboard_backup_bytes: usize,
     /// Max staleness window (ms) between trigger keystroke and replacement commit.
     pub max_decision_age_ms: u64,
+    /// Hold back keys typed while a word is being checked and fixed, then replay them in order
+    /// (AutoCorrect2's InputBuffer idea). Fast typists then never lose a fix, and keys are never
+    /// mixed into a correction. Waits at most a fraction of a second.
+    #[serde(default = "default_hold_keys")]
+    pub hold_keys_during_fix: bool,
+}
+
+fn default_hold_keys() -> bool {
+    true
 }
 
 impl Default for AppConfig {
@@ -320,6 +329,7 @@ impl Default for AppConfig {
                 allow_clipboard_fallback: false,
                 max_clipboard_backup_bytes: 1024 * 1024,
                 max_decision_age_ms: 250,
+                hold_keys_during_fix: true,
             },
         }
     }

@@ -9,12 +9,13 @@
 
 #![cfg(windows)]
 
+use std::cell::RefCell;
 use std::ffi::{c_void, OsStr};
 use std::os::windows::ffi::OsStrExt;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 use std::ptr;
-use std::sync::atomic::{AtomicIsize, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, Ordering};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -45,22 +46,26 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetKeyState, GetKeyboardLayout, GetLastInputInfo, SendInput, ToUnicodeEx,
-    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, LASTINPUTINFO,
-    VK_BACK, VK_CAPITAL, VK_CONTROL, VK_LWIN, VK_MENU, VK_RWIN, VK_SHIFT, VK_V,
+    INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP,
+    KEYEVENTF_UNICODE, LASTINPUTINFO, VK_BACK, VK_CAPITAL, VK_CONTROL, VK_LWIN, VK_MENU, VK_PACKET,
+    VK_RETURN, VK_RWIN, VK_SHIFT, VK_SPACE, VK_TAB, VK_V,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GetClassNameW, GetForegroundWindow, GetGUIThreadInfo, GetSystemMetrics,
-    GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, SetWindowsHookExW,
-    UnhookWindowsHookEx, GUITHREADINFO, GWL_STYLE, HC_ACTION, HHOOK, KBDLLHOOKSTRUCT,
-    LLKHF_INJECTED, LLKHF_LOWER_IL_INJECTED, SM_CXSCREEN, SM_CYSCREEN, WH_KEYBOARD_LL, WH_MOUSE_LL,
-    WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_XBUTTONDOWN,
+    GetWindowLongW, GetWindowRect, GetWindowThreadProcessId, KillTimer, PostMessageW, SetTimer,
+    SetWindowsHookExW, UnhookWindowsHookEx, GUITHREADINFO, GWL_STYLE, HC_ACTION, HHOOK,
+    KBDLLHOOKSTRUCT, LLKHF_EXTENDED, LLKHF_INJECTED, LLKHF_LOWER_IL_INJECTED, SM_CXSCREEN,
+    SM_CYSCREEN, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_APP, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN,
+    WM_MBUTTONDOWN, WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN,
 };
 
+use crate::input_hold::{AfterReplay, HeldKey, HoldVerdict, InputHold};
 use crate::keymap::{classify_key, KeyFacts, Translation};
 use crate::pipeline::InputQueueProducer;
 use crate::traits::{
     ActiveWindowInfo, ClipboardGuard, ClipboardSnapshot, KeyEventKind, OsError, OsResult,
-    StartupRegistrar, StartupStatus, TextInjector, WindowFocusProvider, SYNTHETIC_EVENT_TAG,
+    StartupRegistrar, StartupStatus, TextInjector, WindowFocusProvider, REPLAY_EVENT_TAG,
+    REPLAY_FOREIGN_EVENT_TAG, SYNTHETIC_EVENT_TAG,
 };
 
 const CF_UNICODETEXT: u32 = 13;
@@ -274,33 +279,293 @@ fn is_registered_shortcut(vk: u32) -> bool {
         .any(|s| s.load(Ordering::Acquire) == packed)
 }
 
+/// Message posted to the host window to send held keys: `wparam` = sequence number the worker
+/// finished (0 with `lparam` = [`HOLD_CONTINUE`] to send the next batch).
+pub const WM_HOLD_RELEASE: u32 = WM_APP + 6;
+/// `lparam` of [`WM_HOLD_RELEASE`]: a replay batch is done, send the next one.
+pub const HOLD_CONTINUE: isize = 1;
+/// Host timer that enforces the hold deadline.
+pub const HOLD_TIMER_ID: usize = 0xAC07;
+const HOLD_TIMER_MS: u32 = 25;
+
+thread_local! {
+    /// Keys held while a word is being fixed. Only the hook thread touches it (the keyboard and
+    /// mouse hook callbacks and the host window procedure all run there).
+    static HOLD: RefCell<InputHold> = const { RefCell::new(InputHold::new()) };
+}
+/// Host window that receives [`WM_HOLD_RELEASE`] and owns the hold timer (0 = holding off).
+static HOLD_HWND: AtomicIsize = AtomicIsize::new(0);
+/// Sequence number the hook waits for (0 = none); read by the worker's notifier.
+static HOLD_WAIT_SEQ: AtomicU64 = AtomicU64::new(0);
+/// Highest sequence number the worker has fully processed.
+static HOLD_DONE_SEQ: AtomicU64 = AtomicU64::new(0);
+/// Whether the last processed event says holding is worth it (autocorrect active in an allowed
+/// window, setting on). Off until the first event is processed.
+static HOLD_USEFUL: AtomicBool = AtomicBool::new(false);
+
+/// Connects holding to the host window (call on the hook thread; `0` switches holding off).
+pub fn set_hold_window(hwnd: isize) {
+    HOLD_HWND.store(hwnd, Ordering::Release);
+}
+
+/// Callback for [`crate::pipeline::InputPipeline::set_processed_notifier`]: runs on the worker
+/// after each event and asks the hook thread to release held keys once the word is done.
+pub fn hold_processed_notifier() -> crate::pipeline::ProcessedNotifier {
+    Box::new(|seq, useful| {
+        HOLD_USEFUL.store(useful, Ordering::Release);
+        HOLD_DONE_SEQ.fetch_max(seq, Ordering::SeqCst);
+        let wait = HOLD_WAIT_SEQ.load(Ordering::SeqCst);
+        if wait != 0
+            && seq >= wait
+            && HOLD_WAIT_SEQ
+                .compare_exchange(wait, 0, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok()
+        {
+            post_hold_release(seq as usize, 0);
+        }
+    })
+}
+
+fn post_hold_release(wparam: usize, lparam: isize) {
+    let hwnd = HOLD_HWND.load(Ordering::Acquire);
+    if hwnd != 0 {
+        // SAFETY: posting to a window handle is safe even if it was destroyed meanwhile (the call
+        // then fails harmlessly).
+        unsafe {
+            PostMessageW(hwnd as HWND, WM_HOLD_RELEASE, wparam, lparam);
+        }
+    }
+}
+
+/// Starts holding keys until the worker has finished event `seq` (hook thread only).
+fn hold_begin_wait(seq: u64) {
+    let hwnd = HOLD_HWND.load(Ordering::Acquire);
+    if hwnd == 0 || !HOLD_USEFUL.load(Ordering::Acquire) {
+        return;
+    }
+    HOLD_WAIT_SEQ.store(seq, Ordering::SeqCst);
+    if HOLD_DONE_SEQ.load(Ordering::SeqCst) >= seq {
+        // The worker already finished it (it is fast); nothing to wait for.
+        let _ = HOLD_WAIT_SEQ.compare_exchange(seq, 0, Ordering::SeqCst, Ordering::SeqCst);
+        return;
+    }
+    let started = HOLD.with(|h| {
+        h.try_borrow_mut()
+            .map(|mut h| h.wait_for(seq, tick_ms()))
+            .unwrap_or(false)
+    });
+    if started {
+        // SAFETY: `hwnd` is the host window owned by this (hook) thread.
+        unsafe {
+            SetTimer(hwnd as HWND, HOLD_TIMER_ID, HOLD_TIMER_MS, None);
+        }
+    }
+}
+
+/// Handles [`WM_HOLD_RELEASE`] on the host window.
+pub fn hold_on_release_message(wparam: usize, lparam: isize) {
+    let release = HOLD.with(|h| {
+        h.try_borrow_mut().is_ok_and(|mut h| {
+            if lparam == HOLD_CONTINUE {
+                h.waiting_for().is_none()
+            } else {
+                h.on_processed(wparam as u64)
+            }
+        })
+    });
+    if release {
+        hold_send_next_batch();
+    }
+}
+
+/// Handles the hold timer: enforces the deadline and stops the timer once idle.
+pub fn hold_on_timer(hwnd: isize) {
+    let (expired, active) = HOLD.with(|h| {
+        h.try_borrow_mut()
+            .map(|mut h| (h.on_tick(tick_ms()), h.is_active()))
+            .unwrap_or((false, true))
+    });
+    if expired {
+        HOLD_WAIT_SEQ.store(0, Ordering::SeqCst);
+        hold_send_next_batch();
+    } else if !active {
+        // SAFETY: `hwnd` is the host window owned by this thread.
+        unsafe {
+            KillTimer(hwnd as HWND, HOLD_TIMER_ID);
+        }
+    }
+}
+
+/// Sends every held key now, in order (shutting down or holding switched off).
+pub fn hold_flush_all() {
+    HOLD_WAIT_SEQ.store(0, Ordering::SeqCst);
+    for _ in 0..crate::input_hold::HOLD_CAPACITY {
+        let more = HOLD.with(|h| {
+            h.try_borrow_mut().is_ok_and(|mut h| {
+                h.cancel_wait();
+                h.mark_sent(0, 0);
+                h.held() > 0
+            })
+        });
+        if !more {
+            break;
+        }
+        hold_send_next_batch();
+    }
+    HOLD.with(|h| {
+        if let Ok(mut h) = h.try_borrow_mut() {
+            h.mark_sent(0, 0);
+            h.set_enabled(false);
+        }
+    });
+}
+
+fn hold_send_next_batch() {
+    let mut batch = Vec::new();
+    HOLD.with(|h| {
+        if let Ok(mut h) = h.try_borrow_mut() {
+            h.take_batch(&mut batch);
+            h.mark_sent(batch.len(), tick_ms());
+        }
+    });
+    if batch.is_empty() {
+        return;
+    }
+    let inputs: Vec<INPUT> = batch.iter().map(replay_input).collect();
+    // SAFETY: `inputs` is a valid slice of INPUT structs of the declared size.
+    let sent = unsafe {
+        SendInput(
+            inputs.len() as u32,
+            inputs.as_ptr(),
+            std::mem::size_of::<INPUT>() as i32,
+        )
+    } as usize;
+    if sent < inputs.len() {
+        // The rest never reaches the hook; do not wait for it.
+        HOLD.with(|h| {
+            if let Ok(mut h) = h.try_borrow_mut() {
+                h.mark_sent(sent, tick_ms());
+            }
+        });
+    }
+}
+
+fn replay_input(k: &HeldKey) -> INPUT {
+    let mut flags = if k.key_up { KEYEVENTF_KEYUP } else { 0 };
+    let (vk, scan) = if k.vk == VK_PACKET {
+        flags |= KEYEVENTF_UNICODE;
+        (0, k.scan)
+    } else {
+        if k.extended {
+            flags |= KEYEVENTF_EXTENDEDKEY;
+        }
+        (k.vk, k.scan)
+    };
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: vk,
+                wScan: scan,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: if k.foreign_injected {
+                    REPLAY_FOREIGN_EVENT_TAG
+                } else {
+                    REPLAY_EVENT_TAG
+                },
+            },
+        },
+    }
+}
+
+/// Keys that usually end a word; only decides where a replay batch stops.
+fn delimiter_hint(vk: u16, scan: u16) -> bool {
+    if vk == VK_PACKET {
+        return char::from_u32(u32::from(scan))
+            .is_some_and(|c| c.is_whitespace() || c.is_ascii_punctuation());
+    }
+    matches!(vk, VK_SPACE | VK_RETURN | VK_TAB | 0xBA..=0xC0 | 0xDB..=0xDF | 0xE2)
+}
+
 /// Strictly non-blocking `WH_KEYBOARD_LL` callback: no dictionary lookups, no disk I/O,
 /// no allocation, no GUI calls, no logging. Panics are caught so they can never unwind
 /// across the FFI boundary.
+///
+/// While a word is being fixed, keys are held and replayed afterwards (see
+/// [`crate::input_hold`]); those are the only events it swallows.
 unsafe extern "system" fn ll_keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 && lparam != 0 {
         let msg = wparam as u32;
-        if msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN {
-            let _ = catch_unwind(AssertUnwindSafe(|| {
+        let key_down = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+        let key_up = msg == WM_KEYUP || msg == WM_SYSKEYUP;
+        if key_down || key_up {
+            let swallow = catch_unwind(AssertUnwindSafe(|| -> bool {
                 // SAFETY: for `code == HC_ACTION` Windows passes a valid `KBDLLHOOKSTRUCT` in `lparam`.
                 let kb = unsafe { &*(lparam as *const KBDLLHOOKSTRUCT) };
-                LAST_HOOK_TICK.store(tick_ms(), Ordering::Relaxed);
                 let injected = kb.flags & (LLKHF_INJECTED | LLKHF_LOWER_IL_INJECTED) != 0;
                 // Our own SendInput keystrokes are dropped; everything else is processed.
                 if injected && kb.dwExtraInfo == SYNTHETIC_EVENT_TAG {
-                    return;
+                    return false;
                 }
-                if is_registered_shortcut(kb.vkCode) {
-                    return;
-                }
-                if let Some(producer) = HOOK_PRODUCER.get() {
-                    #[cfg(feature = "ci-inject")]
-                    let injected = injected && kb.dwExtraInfo != crate::traits::CI_INJECT_TAG;
-                    if let Some(kind) = classify_hook_key(kb, injected) {
-                        let _ = producer.push_from_hook(kind, tick_ms());
+                let replayed = injected
+                    && (kb.dwExtraInfo == REPLAY_EVENT_TAG
+                        || kb.dwExtraInfo == REPLAY_FOREIGN_EVENT_TAG);
+                #[cfg(feature = "ci-inject")]
+                let ci_key = injected && kb.dwExtraInfo == crate::traits::CI_INJECT_TAG;
+                #[cfg(not(feature = "ci-inject"))]
+                let ci_key = false;
+                let foreign = if replayed {
+                    kb.dwExtraInfo == REPLAY_FOREIGN_EVENT_TAG
+                } else {
+                    injected && !ci_key
+                };
+                if !replayed {
+                    let held = HeldKey {
+                        vk: kb.vkCode as u16,
+                        scan: kb.scanCode as u16,
+                        extended: kb.flags & LLKHF_EXTENDED != 0,
+                        key_up,
+                        foreign_injected: foreign,
+                        delimiter_hint: key_down
+                            && delimiter_hint(kb.vkCode as u16, kb.scanCode as u16),
+                    };
+                    let verdict = HOLD.with(|h| {
+                        h.try_borrow_mut()
+                            .map_or(HoldVerdict::Pass, |mut h| h.on_live_key(held))
+                    });
+                    if verdict == HoldVerdict::Hold {
+                        return true;
                     }
                 }
+                if key_down {
+                    LAST_HOOK_TICK.store(tick_ms(), Ordering::Relaxed);
+                    if !is_registered_shortcut(kb.vkCode) {
+                        if let Some(producer) = HOOK_PRODUCER.get() {
+                            if let Some(kind) = classify_hook_key(kb, foreign) {
+                                let ends_word = matches!(kind, KeyEventKind::Delimiter(_));
+                                let seq = producer.push_from_hook(kind, tick_ms());
+                                if let (Some(seq), true) = (seq, ends_word) {
+                                    hold_begin_wait(seq);
+                                }
+                            }
+                        }
+                    }
+                }
+                if replayed {
+                    let next = HOLD.with(|h| {
+                        h.try_borrow_mut()
+                            .map_or(AfterReplay::Nothing, |mut h| h.on_replayed())
+                    });
+                    if next == AfterReplay::SendNext {
+                        post_hold_release(0, HOLD_CONTINUE);
+                    }
+                }
+                false
             }));
+            if swallow.unwrap_or(false) {
+                return 1;
+            }
         }
     }
     // SAFETY: always chain to the next hook in the OS hook chain.
@@ -320,6 +585,13 @@ unsafe extern "system" fn ll_mouse_proc(code: i32, wparam: WPARAM, lparam: LPARA
                 LAST_HOOK_TICK.store(tick_ms(), Ordering::Relaxed);
                 if let Some(producer) = HOOK_PRODUCER.get() {
                     let _ = producer.push_from_hook(KeyEventKind::FocusOrMouseReset, tick_ms());
+                }
+                // The caret may move: send held keys now rather than after the click.
+                let cancelled =
+                    HOLD.with(|h| h.try_borrow_mut().is_ok_and(|mut h| h.cancel_wait()));
+                if cancelled {
+                    HOLD_WAIT_SEQ.store(0, Ordering::SeqCst);
+                    post_hold_release(0, HOLD_CONTINUE);
                 }
             }));
         }

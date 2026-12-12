@@ -22,6 +22,7 @@ Nothing is written to AppData. The registry is touched only for the optional "st
 - Optional small fixes, each with its own switch (Settings > Autocorrection): `THis` -> `This`, `dont` -> `don't`, `hellooo` -> `hello`, `-ign` -> `-ing` (with exceptions such as sign, align, benign), common accents (`cafe` -> `café`, off by default) and double spaces (off by default).
 - **How aggressive** (Settings > Autocorrection or `AutoCorrect aggressiveness conservative|balanced|aggressive`): *Conservative* makes the fewest changes, *Balanced* (default) only clear fixes, *Aggressive* also expands chat shorthand (`thx` -> `thanks`) and takes more risks.
 - Settings > Dictionary & Lab (or `AutoCorrect lab "some text"`) shows what would be changed and why, without changing anything.
+- **Fast typing is safe**: keys you type while a word is being fixed are held for a moment and then sent in the same order, so a fix is never skipped because you kept typing and your next letters never land in the middle of it. The wait is normally a few milliseconds and never more than 0.15 s. Only the changed letters are retyped (`Teh` -> `The` sends one Backspace pair fewer). Switch holding off with Settings > Advanced or `AutoCorrect config set replacement.hold_keys_during_fix false`.
 
 ## 3. Undo and keeping your own spellings
 - **Backspace right after a correction** puts back exactly what you typed, and that word is not corrected again.

@@ -2,6 +2,7 @@
 //! immediate Backspace undo, startup integration, and cross-platform mock harness.
 
 pub mod compat;
+pub mod input_hold;
 pub mod keymap;
 pub mod mock;
 pub mod pipeline;
@@ -19,7 +20,8 @@ pub mod windows_runtime;
 pub use compat::{AppCategory, CompatDecision, CompatManager};
 pub use pipeline::{
     InputPipeline, InputQueueProducer, ManualUndoSource, PendingSuggestion, PendingUndo,
-    PipelineEventOutcome, DEFAULT_QUEUE_CAPACITY, MAX_SUGGESTIONS, SUGGESTION_LIFETIME_MS,
+    PipelineEventOutcome, ProcessedNotifier, DEFAULT_QUEUE_CAPACITY, MAX_SUGGESTIONS,
+    SUGGESTION_LIFETIME_MS,
 };
 pub use replacement::{ReplacementCoordinator, ReplacementOutcome, ReplacementRequest};
 pub use traits::{

@@ -108,6 +108,11 @@ $speeds = [ordered]@{
   normal_rollover    = @(110, 130)
   fast_rollover      = @(70, 120)
   very_fast_rollover = @(45, 110)
+  # Bursts far faster than anyone types: keys arrive while the previous word is still being
+  # fixed. Keys typed during a fix are held and replayed afterwards (replacement.hold_keys_during_fix),
+  # so these must come out exactly right too.
+  burst_rollover     = @(15, 40)
+  machine_gun        = @(4, 12)
 }
 $cases = [ordered]@{
   the_only     = @('teh ', 'the ')
@@ -120,13 +125,29 @@ foreach ($s in $speeds.Keys) {
   foreach ($c in $cases.Keys) {
     $typed = $cases[$c][0]; $want = $cases[$c][1]
     $gap = $speeds[$s][0]; $hold = $speeds[$s][1]
-    $got = InNotepad { [Human]::Type($typed, $gap, $hold, 40) }
+    $lead = [Math]::Min(40, $gap)
+    $got = InNotepad { [Human]::Type($typed, $gap, $hold, $lead) }
     $pass = $got -ceq $want
     if (-not $pass) { $failed++ }
     $results["${s}__$c"] = [ordered]@{ typed = $typed; expected = $want; got = $got; gap_ms = $gap; hold_ms = $hold; pass = $pass }
     "{0,-22} {1,-13} pass={2}  got=[{3}]" -f $s, $c, $pass, $got
   }
 }
+# Before/after evidence for key holding: the burst speeds again with holding switched off.
+# Recorded only (not counted as failures): without holding, fixes may be skipped at these speeds.
+& $app --portable-root $root config set replacement.hold_keys_during_fix false *> $null
+Start-Sleep -Seconds 3
+foreach ($s in @('burst_rollover', 'machine_gun')) {
+  foreach ($c in $cases.Keys) {
+    $typed = $cases[$c][0]; $want = $cases[$c][1]
+    $got = InNotepad { [Human]::Type($typed, $speeds[$s][0], $speeds[$s][1], 10) }
+    $results["hold_off__${s}__$c"] = [ordered]@{ typed = $typed; expected = $want; got = $got; pass = ($got -ceq $want); counted = $false }
+    "hold_off {0,-20} {1,-13} pass={2}  got=[{3}]  (not counted)" -f $s, $c, ($got -ceq $want), $got
+  }
+}
+& $app --portable-root $root config set replacement.hold_keys_during_fix true *> $null
+Start-Sleep -Seconds 3
+
 # The owner runs small AutoHotkey scripts all day (Ctrl+Shift+T: new text file in Explorer;
 # Ctrl+Space: toggle always-on-top). Run look-alikes, with and without AutoHotkey's own keyboard
 # hook, and type the same sentences again.
@@ -140,10 +161,10 @@ if ($Ahk -and (Test-Path $Ahk)) {
     Set-Content -Path $ahkFile -Value $variants[$v] -Encoding UTF8
     $ap = Start-Process $Ahk -ArgumentList @('/ErrorStdOut', $ahkFile) -PassThru
     Start-Sleep -Seconds 2
-    foreach ($s in @('normal_rollover', 'very_fast_rollover')) {
+    foreach ($s in @('normal_rollover', 'very_fast_rollover', 'burst_rollover')) {
       foreach ($c in @('the_only', 'owner_report')) {
         $typed = $cases[$c][0]; $want = $cases[$c][1]
-        $got = InNotepad { [Human]::Type($typed, $speeds[$s][0], $speeds[$s][1], 40) }
+        $got = InNotepad { [Human]::Type($typed, $speeds[$s][0], $speeds[$s][1], [Math]::Min(40, $speeds[$s][0])) }
         $pass = $got -ceq $want
         if (-not $pass) { $failed++ }
         $results["${v}__${s}__$c"] = [ordered]@{ typed = $typed; expected = $want; got = $got; pass = $pass }

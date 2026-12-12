@@ -180,7 +180,16 @@ where
     /// One-shot suppression to guarantee Backspace undo never triggers a re-correction loop.
     suppressed_word_once: Option<String>,
     last_processed_seq: u64,
+    /// Whether the last event reached the correction logic (autocorrect on, window allowed) and
+    /// holding keys during a fix is switched on: only then is holding keys worth it.
+    hold_useful: bool,
+    /// Told after each event is fully processed (see [`InputPipeline::notify_processed`]).
+    processed_notifier: Option<ProcessedNotifier>,
 }
+
+/// Callback run on the worker thread after an event is fully handled: `(seq_id, hold_useful)`.
+/// The Windows host uses it to release keys held while the word was being fixed.
+pub type ProcessedNotifier = Box<dyn Fn(u64, bool) + Send>;
 
 impl<F, I, C> InputPipeline<F, I, C>
 where
@@ -236,6 +245,8 @@ where
             pending_suggestion: None,
             suppressed_word_once: None,
             last_processed_seq: 0,
+            hold_useful: false,
+            processed_notifier: None,
         };
 
         (producer, pipeline)
@@ -243,6 +254,24 @@ where
 
     pub fn receiver(&self) -> &Receiver<SequencedKeyEvent> {
         &self.rx
+    }
+
+    /// Installs the callback run after each event is fully processed.
+    pub fn set_processed_notifier(&mut self, notifier: ProcessedNotifier) {
+        self.processed_notifier = Some(notifier);
+    }
+
+    /// Whether holding keys during a fix is useful for the last processed event.
+    pub fn hold_useful(&self) -> bool {
+        self.hold_useful
+    }
+
+    /// Reports that event `seq_id` is done, including any replacement it sent. The worker calls
+    /// this after [`InputPipeline::process_event`].
+    pub fn notify_processed(&self, seq_id: u64) {
+        if let Some(n) = &self.processed_notifier {
+            n(seq_id, self.hold_useful);
+        }
     }
 
     pub fn pending_undo(&self) -> Option<&PendingUndo> {
@@ -355,6 +384,7 @@ where
             self.reset_transient_state();
         }
         self.last_processed_seq = ev.seq_id;
+        self.hold_useful = false;
         // Any input ends a shown suggestion; typing ends manual undo, a mouse press is counted.
         self.pending_suggestion = None;
         if matches!(ev.kind, KeyEventKind::FocusOrMouseReset) {
@@ -390,6 +420,7 @@ where
             self.reset_transient_state();
             return PipelineEventOutcome::SkippedDisabledOrCompat(compat_decision.reason);
         }
+        self.hold_useful = cfg.replacement.hold_keys_during_fix;
 
         match ev.kind {
             KeyEventKind::FocusOrMouseReset | KeyEventKind::NavigationOrReset => {

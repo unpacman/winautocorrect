@@ -949,6 +949,7 @@ impl eframe::App for AutoCorrectGuiApp {
                     ui.separator();
                     ui.checkbox(&mut self.model.draft.replacement.prefer_unicode_send_input, "Prefer non-clipboard Unicode SendInput replacement").on_hover_text("Type replacements directly instead of using the clipboard. Safer; keep on.");
                     ui.checkbox(&mut self.model.draft.replacement.allow_clipboard_fallback, "Allow guarded clipboard fallback").on_hover_text("Only for apps that reject direct typing. Your clipboard is saved and restored afterwards.");
+                    ui.checkbox(&mut self.model.draft.replacement.hold_keys_during_fix, "Hold keys typed while a word is being fixed (on by default)").on_hover_text("Keys you type during a fix wait a few milliseconds (never more than 0.15 s) and are then sent in order, so fast typing never skips a fix or mixes letters into it. Turn off only if an app or game reacts badly.");
                     ui.checkbox(&mut self.model.draft.backups.auto_backup_before_changes, "Create automatic backup before config/import changes").on_hover_text("Backs up settings and dictionaries before imports, updates and settings changes.");
                     ui.separator();
                     ui.heading("AutoHotkey integration (optional)");

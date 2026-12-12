@@ -48,7 +48,9 @@ pub fn run_pipeline_worker<F, I, C>(
         select! {
             recv(events) -> ev => match ev {
                 Ok(ev) => {
+                    let seq = ev.seq_id;
                     let out = pipeline.process_event(ev, clock_ms());
+                    pipeline.notify_processed(seq);
                     on_outcome(&out);
                 }
                 Err(_) => return,
@@ -58,7 +60,9 @@ pub fn run_pipeline_worker<F, I, C>(
                     // Input that arrived before the command must be seen first, otherwise the
                     // freshness checks below could not tell that the user kept typing.
                     while let Ok(ev) = events.try_recv() {
+                        let seq = ev.seq_id;
                         let out = pipeline.process_event(ev, clock_ms());
+                        pipeline.notify_processed(seq);
                         on_outcome(&out);
                     }
                 }
@@ -164,6 +168,54 @@ mod tests {
         assert!(wait(&idles), "idle callback must fire while idle");
         cmd_tx.send(WorkerCommand::Stop).expect("send");
         handle.join().expect("worker thread exits cleanly");
+    }
+
+    #[test]
+    fn worker_reports_each_processed_event_for_key_holding() {
+        let config = Arc::new(RwLock::new(AppConfig::default()));
+        let (prod, mut pipe) = InputPipeline::create(
+            16,
+            Arc::new(RwLock::new(CorrectionEngine::default())),
+            Arc::clone(&config),
+            Arc::new(CompatManager::new()),
+            Arc::new(MockWindowFocus::default()),
+            Arc::new(SimulatedTextField::default()),
+            Arc::new(MockClipboard::default()),
+        );
+        let seen = Arc::new(parking_lot::Mutex::new(Vec::new()));
+        let seen2 = Arc::clone(&seen);
+        pipe.set_processed_notifier(Box::new(move |seq, useful| {
+            seen2.lock().push((seq, useful))
+        }));
+        let (cmd_tx, cmd_rx) = unbounded();
+        let h = std::thread::spawn(move || run_pipeline_worker(pipe, cmd_rx, || 0, || {}, |_| {}));
+        let s1 = prod
+            .push_from_hook(KeyEventKind::Char('a'), 0)
+            .expect("queued");
+        let s2 = prod
+            .push_from_hook(KeyEventKind::Delimiter(' '), 0)
+            .expect("queued");
+        for _ in 0..200 {
+            if seen.lock().len() == 2 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(*seen.lock(), vec![(s1, true), (s2, true)]);
+        // Switched off in settings: events are still reported, but holding is not useful.
+        config.write().replacement.hold_keys_during_fix = false;
+        let s3 = prod
+            .push_from_hook(KeyEventKind::Delimiter(' '), 0)
+            .expect("queued");
+        for _ in 0..200 {
+            if seen.lock().len() == 3 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(seen.lock().last().copied(), Some((s3, false)));
+        cmd_tx.send(WorkerCommand::Stop).expect("send");
+        h.join().expect("exits");
     }
 
     #[test]

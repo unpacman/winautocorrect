@@ -28,7 +28,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use ac_os::traits::{StartupRegistrar, TrayMenuAction};
 use ac_os::windows_impl::{
-    tick_ms, Win32ClipboardGuard, Win32FocusProvider, Win32SendInputInjector, Win32StartupRegistrar,
+    hold_processed_notifier, tick_ms, Win32ClipboardGuard, Win32FocusProvider,
+    Win32SendInputInjector, Win32StartupRegistrar,
 };
 use ac_os::windows_runtime::{
     hide_suggestions, hook_reinstall_count, last_foreground_app, shortcut_problems,
@@ -202,7 +203,7 @@ pub fn run(service: Arc<AppService>) -> u8 {
     }
 
     let focus = Arc::new(Win32FocusProvider::new());
-    let (producer, pipeline) = InputPipeline::create(
+    let (producer, mut pipeline) = InputPipeline::create(
         DEFAULT_QUEUE_CAPACITY,
         Arc::clone(&service.engine),
         Arc::clone(&service.config),
@@ -211,6 +212,9 @@ pub fn run(service: Arc<AppService>) -> u8 {
         Arc::new(Win32SendInputInjector),
         Arc::new(Win32ClipboardGuard),
     );
+    // Keys typed while a word is being fixed are held by the hook and released once the worker
+    // is done with that word (AutoCorrect2's InputBuffer idea).
+    pipeline.set_processed_notifier(hold_processed_notifier());
 
     let (enabled0, startup0, ahk0, suggest0, shortcuts0) = {
         let c = service.config.read();
