@@ -756,3 +756,53 @@ fn double_capital_abbreviations_are_not_guessed_away() {
     let d = eng.evaluate_word("THsi", &ctx);
     assert_eq!(d.replacement.as_deref(), Some("This"), "{d:?}");
 }
+
+#[test]
+fn joined_words_are_split_and_misspelt_single_words_are_not() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    let ctx = WordContext {
+        previous_word: Some("a".into()),
+        ..WordContext::default()
+    };
+    for (typed, want) in [
+        ("withthe", "with the"),
+        ("basedon", "based on"),
+        ("ofthat", "of that"),
+        ("notyet", "not yet"),
+        ("becauseof", "because of"),
+        ("eachother", "each other"),
+        ("justbrowse", "just browse"),
+        ("kechalao", "ke chalao"),
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_eq!(d.replacement.as_deref(), Some(want), "{typed}: {d:?}");
+    }
+    // Brands and names made of two words, misspelt single words that start or end with a
+    // short word, and stems are never split.
+    for typed in [
+        "hotmail",
+        "gmail",
+        "airbnb",
+        "inbalance",
+        "forhead",
+        "asign",
+        "rentor",
+        "minian",
+        "presidental",
+        "believeable",
+        "aclaim",
+        "similari",
+        "nothe",
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_ne!(
+            d.rule_id.as_deref(),
+            Some("imp:joined_words"),
+            "{typed}: {d:?}"
+        );
+    }
+    // Careful levels leave joined words alone.
+    let careful = engine_with_level(&["en-US"], Aggressiveness::Conservative);
+    let d = careful.evaluate_word("withthe", &ctx);
+    assert_ne!(d.kind, DecisionKind::AutoCorrect, "{d:?}");
+}

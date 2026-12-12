@@ -319,10 +319,11 @@ pub fn run(service: Arc<AppService>) -> u8 {
                                 _ => hide_suggestions(),
                             }
                             match o {
-                                ac_os::PipelineEventOutcome::AutoCorrected { .. }
-                                | ac_os::PipelineEventOutcome::SuggestionAccepted { .. } => {
-                                    svc2.record_correction_applied()
-                                }
+                                ac_os::PipelineEventOutcome::AutoCorrected { original, .. }
+                                | ac_os::PipelineEventOutcome::SuggestionAccepted {
+                                    original,
+                                    ..
+                                } => svc2.record_correction_applied(original),
                                 ac_os::PipelineEventOutcome::Undone {
                                     restored_original, ..
                                 } => {

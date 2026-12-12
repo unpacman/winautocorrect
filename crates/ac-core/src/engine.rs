@@ -846,6 +846,19 @@ impl CorrectionEngine {
             &self.policy,
             10,
         );
+        // 7a. Two words typed without the space between them (`withthe`, `basedon`, `phirse`):
+        //     split them when both halves are everyday words and no single word fits better.
+        if let Some(split) = self.joined_words_fix(
+            raw_token,
+            token,
+            &lower,
+            lead,
+            trail,
+            candidates.first(),
+            self.in_hinglish_context(ctx),
+        ) {
+            return split;
+        }
         // Three letters with at most one vowel (`yha`, `hlo`, `bkl`): a letter swap to a rare
         // English word (`yah`, `hol`, `blk`) is a worse guess than Hinglish or chat shorthand
         // (`yaha`), so shorthand goes first unless the swap gives a common word (`adn` -> and).
@@ -1208,7 +1221,196 @@ const DOUBLE_CAP_MIN_ENGLISH: u32 = 50_000;
 /// A romanised spelling the corpus saw at most this often is treated as likely typing noise.
 const NOISE_FREQUENCY: u32 = 20;
 
+/// Least frequency of each half of a split joined word (pack scale; Hinglish `hansi` 95k and
+/// `chalao` 150k pass).
+const JOINED_PART_MIN: u32 = 50_000;
+/// Least frequency of an English half (`browse` 16.8M, `yet` 15.3M pass; stems such as `mar`,
+/// `vas`, `rec` and rare words such as `insula` do not).
+const JOINED_ENGLISH_MIN: u32 = 1_000_000;
+/// Short words that also start longer words (`inbalance`, `forhead`, `asign`, `myraid`,
+/// `nowere`): with an English content word after them the token is far more often a misspelt
+/// single word than two words.
+const JOINED_PREFIX_LIKE: &[&str] = &[
+    "in", "for", "by", "as", "my", "no", "is", "be", "can", "un", "re", "an", "at", "on", "to",
+    "up", "out", "over", "under", "inter", "new", "trans", "con", "pro", "pre", "dis", "mis",
+    "sub", "fore", "with", "per", "par",
+];
+/// Short words that also end longer words (`rentor`, `minian`, `presidental`, `represention`,
+/// `believeable`): after an English content word they are a misspelt ending, not a word.
+const JOINED_SUFFIX_LIKE: &[&str] = &[
+    "or", "an", "al", "our", "ion", "ions", "ate", "ated", "ant", "able", "ably", "ability",
+    "ible", "full", "fully", "ring", "rings", "less", "ness", "ship", "ment", "ties", "ended",
+    "ending", "ends", "ing", "at", "as", "us", "is", "it", "ward", "wards", "ally", "ive", "rated",
+    "rates", "rating", "arise", "arising", "ism", "ist", "ists", "ity", "her", "hers", "age",
+    "ages", "ice", "led", "ling", "son", "sons", "one", "ones", "end", "men", "man", "time",
+    "times", "here", "hood", "hip",
+];
+/// A word this frequent is a function word (`the`, `of`, `on`, `my`, Hinglish `ke`, `se`).
+/// A short joined token is split only when one half is such a word, so names and brands made
+/// of two content words (`hotmail`) stay whole.
+const JOINED_FUNCTION_WORD: u32 = 100_000_000;
+/// From this many letters, two everyday content words may be split too (`justbrowse`).
+const JOINED_LONG_TOKEN: usize = 10;
+/// Least frequency of each half of a long split without a function word.
+const JOINED_CONTENT_MIN: u32 = 1_000_000;
+/// The best split (and the split against a one-word fix) must win by this factor.
+const JOINED_MARGIN: u32 = 4;
+/// Below the Conservative level and careful mode (0.92), so neither splits words.
+const JOINED_SCORE: f32 = 0.88;
+
 impl CorrectionEngine {
+    /// How common `part` is as a word of its own (0 when it is no everyday word).
+    fn joined_part_frequency(&self, part: &str) -> u32 {
+        // One letter is too often a prefix or a stray key (`aclaim`, `ilogical`, `similari`).
+        if part.chars().count() < 2 {
+            return 0;
+        }
+        let Some(packs) = self.external_packs.as_ref() else {
+            return 0;
+        };
+        if let Some(f) = packs.english_frequency(part) {
+            // English halves must be everyday words, not stems (`mar`, `vas`, `rec`, `hor`).
+            return if f >= JOINED_ENGLISH_MIN { f } else { 0 };
+        }
+        match packs.validity(part) {
+            PackValidity::Weak {
+                frequency,
+                noisy: false,
+                ..
+            } => frequency,
+            _ => 0,
+        }
+    }
+
+    /// Step 7a: `withthe` -> `with the`. The token is unknown everywhere; it splits into two
+    /// everyday words in exactly one clearly best way, and no one-word fix is anywhere near as
+    /// common as the halves.
+    #[allow(clippy::too_many_arguments)]
+    fn joined_words_fix(
+        &self,
+        raw_token: &str,
+        token: &str,
+        lower: &str,
+        lead: &str,
+        trail: &str,
+        best_fuzzy: Option<&Candidate>,
+        hinglish_context: bool,
+    ) -> Option<CorrectionDecision> {
+        if JOINED_SCORE < self.policy.high_confidence_threshold {
+            return None;
+        }
+        let chars: Vec<char> = lower.chars().collect();
+        // Plain words only; the first letter may be a capital (sentence start).
+        if chars.len() < 4
+            || !chars.iter().all(|c| c.is_ascii_lowercase() || *c == '\'')
+            || token.chars().skip(1).any(|c| c.is_uppercase())
+            || chars[0] == '\''
+        {
+            return None;
+        }
+        let mut best: Option<(usize, u32)> = None;
+        let mut runner_up = 0u32;
+        for i in 1..chars.len() {
+            let left: String = chars[..i].iter().collect();
+            let right: String = chars[i..].iter().collect();
+            if left.contains('\'') || right.starts_with('\'') {
+                continue;
+            }
+            let (fl, fr) = (
+                self.joined_part_frequency(&left),
+                self.joined_part_frequency(&right),
+            );
+            let weakest = fl.min(fr);
+            if weakest < JOINED_PART_MIN {
+                continue;
+            }
+            let english = |w: &str| {
+                self.external_packs
+                    .as_ref()
+                    .and_then(|p| p.english_frequency(w))
+                    .is_some()
+            };
+            if JOINED_PREFIX_LIKE.contains(&left.as_str())
+                && fr < JOINED_FUNCTION_WORD
+                && english(&right)
+            {
+                continue;
+            }
+            if JOINED_SUFFIX_LIKE.contains(&right.as_str())
+                && fr < JOINED_FUNCTION_WORD
+                && (fl < JOINED_FUNCTION_WORD || right.chars().count() <= 3)
+                && english(&left)
+            {
+                continue;
+            }
+
+            // After a Hindi word an English content half is unlikely (`abhi dowar` is a slip
+            // of `diwar`, not `do war`); only Hindi words and the commonest English ones.
+            if hinglish_context
+                && ((english(&left) && fl < JOINED_FUNCTION_WORD)
+                    || (english(&right) && fr < JOINED_FUNCTION_WORD))
+            {
+                continue;
+            }
+            let has_function_word = fl.max(fr) >= JOINED_FUNCTION_WORD;
+            let long_content = chars.len() >= JOINED_LONG_TOKEN && weakest >= JOINED_CONTENT_MIN;
+            if !has_function_word && !long_content {
+                continue;
+            }
+            match best {
+                Some((_, b)) if b >= weakest => runner_up = runner_up.max(weakest),
+                Some((_, b)) => {
+                    runner_up = runner_up.max(b);
+                    best = Some((i, weakest));
+                }
+                None => best = Some((i, weakest)),
+            }
+        }
+        let (at, weakest) = best?;
+        // `nothe`: `not he` and `no the` are both plausible, so neither is applied.
+        if runner_up.saturating_mul(JOINED_MARGIN) > weakest {
+            return None;
+        }
+        // A one-word fix about as common as the halves is the likelier reading (`toof` stays
+        // with the fuzzy matcher when it finds a common word).
+        let token_chars: Vec<char> = token.chars().collect();
+        let left: String = token_chars[..at].iter().collect();
+        let right: String = token_chars[at..].iter().collect();
+        if let Some(c) = best_fuzzy.filter(|c| {
+            // Only a one-word fix the matcher is sure of competes; a half of the split
+            // itself (`basedon` -> based) is no rival.
+            c.score >= self.policy.high_confidence_threshold
+                && !c.replacement.eq_ignore_ascii_case(&left)
+                && !c.replacement.eq_ignore_ascii_case(&right)
+        }) {
+            // A sure typing slip of one word (`menat` -> meant, `expectand` -> expectant), or
+            // a sure one-letter fix to a word in everyday use (`todar` -> toda, `laein` -> lain,
+            // not `to dar`, `lae in`), beats a split; any other sure fix only when it is about as
+            // common as the halves.
+            if is_typing_slip(c) || (c.edit_distance == 1 && c.frequency >= JOINED_PART_MIN) {
+                return None;
+            }
+            let f = self.joined_part_frequency(&c.replacement);
+            if f.saturating_mul(JOINED_MARGIN) > weakest {
+                return None;
+            }
+        }
+        let replacement = format!("{lead}{left} {right}{trail}");
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            replacement,
+            JOINED_SCORE,
+            // A dictionary guess, not a rule: careful mode (code editors) leaves it alone.
+            MatchSource::FuzzyDictionary,
+            Some("imp:joined_words".to_string()),
+            format!(
+                "'{}' is two everyday words typed without the space between them.",
+                token
+            ),
+            Vec::new(),
+        ))
+    }
+
     fn capitalised_swap_of_common_word(&self, lower: &str) -> bool {
         if !self.policy.enable_fuzzy_matching || lower.chars().count() < 3 {
             return false;

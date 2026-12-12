@@ -2,7 +2,7 @@
 //!
 //! Upholds Invariant 4 (privacy/security) and Invariant 5 (compatibility awareness):
 //! - Password managers and secure/password fields are ALWAYS excluded (non-overridable).
-//! - IDEs, code editors, terminals, and fullscreen games are disabled by default (user-overridable).
+//! - IDEs, code editors, terminals, and games (fullscreen, or a game-engine window) are disabled by default (user-overridable).
 //! - Remote desktop / VM clients default to conservative/disabled.
 //! - Elevated windows are skipped cleanly when running unelevated (never bypassing UAC).
 
@@ -179,7 +179,10 @@ impl CompatManager {
         // 4. Temporary pause in current app
         if self.is_app_paused(&exe) {
             return CompatDecision {
-                category: classify_category(&exe, window.is_fullscreen),
+                category: classify_category(
+                    &exe,
+                    window.is_fullscreen || is_game_engine_window(&window.window_class),
+                ),
                 mode: AppCompatMode::Disabled,
                 paused_temporarily: true,
                 reason: format!("Autocorrect is temporarily paused in '{}'.", exe),
@@ -193,7 +196,10 @@ impl CompatManager {
             .any(|e| e.eq_ignore_ascii_case(&exe))
         {
             return CompatDecision {
-                category: classify_category(&exe, window.is_fullscreen),
+                category: classify_category(
+                    &exe,
+                    window.is_fullscreen || is_game_engine_window(&window.window_class),
+                ),
                 mode: AppCompatMode::Disabled,
                 paused_temporarily: false,
                 reason: format!("'{}' is in user exclusions.", exe),
@@ -203,7 +209,10 @@ impl CompatManager {
         // 6. Explicit per-executable user override
         if let Some(&override_mode) = cfg.exe_overrides.get(&exe) {
             return CompatDecision {
-                category: classify_category(&exe, window.is_fullscreen),
+                category: classify_category(
+                    &exe,
+                    window.is_fullscreen || is_game_engine_window(&window.window_class),
+                ),
                 mode: override_mode,
                 paused_temporarily: false,
                 reason: format!(
@@ -214,7 +223,10 @@ impl CompatManager {
         }
 
         // 7. Category defaults
-        let category = classify_category(&exe, window.is_fullscreen);
+        let category = classify_category(
+            &exe,
+            window.is_fullscreen || is_game_engine_window(&window.window_class),
+        );
         match category {
             AppCategory::Terminal => {
                 let mode = if cfg.disable_in_terminals {
@@ -274,6 +286,26 @@ impl CompatManager {
     }
 }
 
+/// Window classes of game engines. Games often run in a window, where WASD and other held
+/// keys can spell out a "typo" (an AutoCorrect2 user's RimWorld camera jumped when holding
+/// A+S fired a fix's Backspace). A game window counts as a game even when it is not fullscreen.
+const GAME_ENGINE_WINDOW_CLASSES: &[&str] = &[
+    "UnityWndClass",
+    "UnrealWindow",
+    "SDL_app",
+    "GLFW30",
+    "Valve001",
+    "CryENGINE",
+    "LWJGL",
+    "GLUT",
+];
+
+fn is_game_engine_window(window_class: &str) -> bool {
+    GAME_ENGINE_WINDOW_CLASSES
+        .iter()
+        .any(|c| c.eq_ignore_ascii_case(window_class))
+}
+
 fn classify_category(exe_lower: &str, is_fullscreen: bool) -> AppCategory {
     if TERMINALS.contains(&exe_lower) {
         AppCategory::Terminal
@@ -291,6 +323,18 @@ fn classify_category(exe_lower: &str, is_fullscreen: bool) -> AppCategory {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windowed_game_engines_count_as_games() {
+        assert!(is_game_engine_window("UnityWndClass"));
+        assert!(is_game_engine_window("unrealwindow"));
+        assert!(!is_game_engine_window("Notepad"));
+        assert!(!is_game_engine_window("Chrome_WidgetWin_1"));
+        assert_eq!(
+            classify_category("rimworldwin64.exe", is_game_engine_window("UnityWndClass")),
+            AppCategory::FullscreenGame
+        );
+    }
 
     #[test]
     fn code_editors_get_careful_mode_by_default() {

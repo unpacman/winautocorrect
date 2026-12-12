@@ -38,6 +38,11 @@ pub enum UndoLearning {
 #[derive(Debug, Default)]
 pub struct LearningState {
     undo_counts: HashMap<String, u8>,
+    /// How often a fix of each word was applied (undone ones included), only while learning
+    /// is on. A word is learned only when its fix is undone more often than not kept
+    /// (AutoCorrect2's backspace logs: a Backspace right after a fix is often the user fixing
+    /// another slip, so a fix that is mostly kept is a good fix).
+    applied_counts: HashMap<String, u16>,
     pub stats: UsageStats,
 }
 
@@ -69,6 +74,23 @@ impl LearningState {
         }
     }
 
+    /// Records that a fix of `original` was applied (memory only, only while learning is on).
+    pub fn record_applied_word(&mut self, original: &str, learn: bool) {
+        if !learn {
+            return;
+        }
+        let Some(word) = plain_word(original) else {
+            return;
+        };
+        if !self.applied_counts.contains_key(&word)
+            && self.applied_counts.len() >= MAX_TRACKED_WORDS
+        {
+            self.applied_counts.clear(); // bounded memory, as for the undo counters
+        }
+        let c = self.applied_counts.entry(word).or_insert(0);
+        *c = c.saturating_add(1);
+    }
+
     /// Records that the user undid a correction and kept `restored_original`.
     pub fn record_undo(
         &mut self,
@@ -91,21 +113,32 @@ impl LearningState {
         }
         let c = self.undo_counts.entry(word.clone()).or_insert(0);
         *c = c.saturating_add(1);
-        if *c >= threshold {
+        let undone = u16::from(*c);
+        // Fixes of this word the user kept. Learn only when the fix is undone more than half
+        // as often as it is kept (score `kept - 2 x undone` below zero, the weighting the
+        // AutoCorrect2 forum settled on).
+        let kept = self
+            .applied_counts
+            .get(&word)
+            .copied()
+            .unwrap_or(0)
+            .saturating_sub(undone);
+        if *c >= threshold && undone.saturating_mul(2) > kept {
             self.undo_counts.remove(&word);
+            self.applied_counts.remove(&word);
             if count_stats {
                 self.stats.words_learned = self.stats.words_learned.saturating_add(1);
             }
             UndoLearning::Learn(word)
         } else {
             UndoLearning::Counted {
-                remaining: threshold - *c,
+                remaining: threshold.saturating_sub(*c).max(1),
             }
         }
     }
 
     pub fn tracked_words(&self) -> usize {
-        self.undo_counts.len()
+        self.undo_counts.len() + self.applied_counts.len()
     }
 }
 
@@ -165,13 +198,46 @@ mod tests {
     }
 
     #[test]
+    fn a_fix_that_is_mostly_kept_is_not_learned_away() {
+        let mut s = LearningState::default();
+        // `teh` -> the applied 10 times, undone twice: the other Backspaces fixed other slips.
+        for _ in 0..10 {
+            s.record_applied_word("teh", true);
+        }
+        assert_eq!(
+            s.record_undo("teh", true, 2, false),
+            UndoLearning::Counted { remaining: 1 }
+        );
+        assert!(matches!(
+            s.record_undo("teh", true, 2, false),
+            UndoLearning::Counted { .. }
+        ));
+        // A fix undone as often as it is kept is learned at the threshold.
+        for _ in 0..3 {
+            s.record_applied_word("recieve", true);
+        }
+        let _ = s.record_undo("recieve", true, 2, false);
+        assert_eq!(
+            s.record_undo("recieve", true, 2, false),
+            UndoLearning::Learn("recieve".into())
+        );
+        // Learning off: nothing is counted.
+        let mut off = LearningState::default();
+        off.record_applied_word("teh", false);
+        assert_eq!(off.tracked_words(), 0);
+    }
+
+    #[test]
     fn memory_is_bounded_and_stats_are_numbers_only() {
         let mut s = LearningState::default();
         for i in 0..2000 {
             let w = format!("word{}", "x".repeat(i % 7 + 1));
             let _ = s.record_undo(&format!("{w}{}", "ab".repeat(i % 9)), true, 10, true);
         }
-        assert!(s.tracked_words() <= MAX_TRACKED_WORDS);
+        for i in 0..2000 {
+            s.record_applied_word(&format!("word{}", "y".repeat(i % 50 + 1)), true);
+        }
+        assert!(s.tracked_words() <= 2 * MAX_TRACKED_WORDS);
         let v = serde_json::to_value(&s.stats).expect("json");
         assert!(
             v.as_object()

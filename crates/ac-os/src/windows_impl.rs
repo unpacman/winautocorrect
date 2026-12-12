@@ -195,9 +195,26 @@ fn translate_key(vk: u32, scan: u32, ctrl_alt_altgr: bool) -> Translation {
         state[usize::from(VK_CONTROL)] = 0x80;
         state[usize::from(VK_MENU)] = 0x80;
     }
-    // SAFETY: FFI calls with no pointer preconditions beyond the valid out-pointer for the pid.
+    // The layout of the thread that owns the focused control, not just the foreground window:
+    // in UWP apps the frame window and the text field belong to different threads, and each
+    // window can have its own input language (AutoHotkey v1.1.27 made the same change).
+    // SAFETY: FFI calls with no pointer preconditions beyond the valid out-pointers; the
+    // `GUITHREADINFO` is zero-initialised with its exact `cbSize` and only read.
     let hkl = unsafe {
-        let tid = GetWindowThreadProcessId(GetForegroundWindow(), ptr::null_mut());
+        let fg_tid = GetWindowThreadProcessId(GetForegroundWindow(), ptr::null_mut());
+        let mut gui_info: GUITHREADINFO = std::mem::zeroed();
+        gui_info.cbSize = std::mem::size_of::<GUITHREADINFO>() as u32;
+        let tid = if fg_tid != 0
+            && GetGUIThreadInfo(fg_tid, &mut gui_info) != 0
+            && !gui_info.hwndFocus.is_null()
+        {
+            match GetWindowThreadProcessId(gui_info.hwndFocus, ptr::null_mut()) {
+                0 => fg_tid,
+                focus_tid => focus_tid,
+            }
+        } else {
+            fg_tid
+        };
         GetKeyboardLayout(tid)
     };
     let mut buf = [0u16; 8];
@@ -815,7 +832,7 @@ impl Win32FocusProvider {
         }
 
         ActiveWindowInfo {
-            window_id: hwnd as usize as u64,
+            window_id: window_identity(hwnd, focus_hwnd),
             process_name,
             window_class,
             is_password_field,
@@ -855,6 +872,14 @@ impl WindowFocusProvider for Win32FocusProvider {
         });
         Ok(info)
     }
+}
+
+/// Identity of the place being typed into: the foreground window and its focused control.
+/// A focus move to another control in the same window (a chat app focusing its search box, a
+/// form moving to the next field on its own) starts a new word and blocks a pending fix, as
+/// AutoHotkey's hotstring recognizer does since v1.1.28.
+fn window_identity(hwnd: HWND, focus_hwnd: HWND) -> u64 {
+    (hwnd as usize as u64).rotate_left(32) ^ (focus_hwnd as usize as u64)
 }
 
 /// Lower-case exe name of the foreground window's process. Cheap: no UI Automation and no COM,

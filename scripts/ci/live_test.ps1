@@ -140,6 +140,9 @@ $got = WithTarget 'chat' { TypeText "teh`t" }
 $results.case_tab_moves_to_next_field = [ordered]@{ typed = 'teh<Tab>'; expected = 'SENT[] BOX[the] NEXT[keep]'; got = $got; pass = ($got -ceq 'SENT[] BOX[the] NEXT[keep]') }
 $got = WithTarget 'chat' { TypeText "teh`tok" }
 $results.case_tab_then_type_next_field = [ordered]@{ typed = 'teh<Tab>ok'; expected = 'SENT[] BOX[the] NEXT[ok]'; got = $got; pass = ($got -ceq 'SENT[] BOX[the] NEXT[ok]') }
+# two words typed without the space between them (forum-link study: missing-space words)
+$got = WithTarget 'notepad' { TypeText 'it is basedon ' }
+$results.case_joined_words_split = [ordered]@{ typed = 'it is basedon '; expected = 'it is based on '; got = $got; pass = ($got -ceq 'it is based on ') }
 # password field must never be rewritten
 $got = WithTarget 'password' { TypeText 'teh ' }
 $results.case_password_field = [ordered]@{ typed = 'teh '; expected = 'teh '; got = $got; pass = ($got -ceq 'teh ') }

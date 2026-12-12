@@ -138,3 +138,51 @@ fn typing_sim_real_runs() {
     assert!(rate("hi/ALL") >= floor_hi, "Hinglish fix rate below floor");
     assert!(fp <= 1.0, "false-change rate above 1%");
 }
+
+/// Words john typed without the space between them (tests/typing_sim/joined.tsv). A plain
+/// joined pair of everyday words is split; a joined pair that also has a typo, or rarer
+/// halves, is left alone. Never a wrong one-word "fix" of a joined pair of known words.
+#[test]
+fn typing_sim_joined_words() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let data = std::fs::read_to_string(root.join("tests/typing_sim/joined.tsv")).unwrap();
+    let (eng, _) = engine();
+    let (mut total, mut split, mut wrong) = (0, 0, 0);
+    for line in data
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+    {
+        let f: Vec<&str> = line.split('\t').collect();
+        let (prev, typed, target) = (f[1], f[2], f[3]);
+        let ctx = WordContext {
+            previous_word: (!prev.is_empty()).then(|| prev.to_string()),
+            ..WordContext::default()
+        };
+        let d = eng.evaluate_word(typed, &ctx);
+        total += 1;
+        if std::env::var("AC_SIM_DUMP").is_ok() && d.kind != DecisionKind::AutoCorrect {
+            println!(
+                "JOINED KEPT {typed} (want {target}) | {:?}",
+                d.ignore_reason
+            );
+        }
+        if d.kind == DecisionKind::AutoCorrect {
+            let out = d.replacement.unwrap_or_default();
+            if out == target {
+                split += 1;
+            } else {
+                wrong += 1;
+                println!("JOINED WRONG {typed} -> {out} (want {target})");
+            }
+        }
+    }
+    println!("joined words: {total}, split right {split}, wrong {wrong}");
+    // Most of the rest also carry a typo or a capital (`tehother`, `theAb`): left alone. A few
+    // Hindi ones (`vagalat`) lose to a sure one-letter fix, which keeps Hindi typos such as
+    // `todar` from being split into `to dar` (measured 12/52 split, 2 wrong, both not splits).
+    assert!(
+        split * 100 >= total * 20,
+        "too few joined words split: {split}/{total}"
+    );
+    assert!(wrong <= 2, "too many wrong fixes of joined words: {wrong}");
+}

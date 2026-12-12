@@ -447,5 +447,4 @@ mod tests {
         off.set_enabled(false);
         assert!(!off.hold_now(enter));
     }
-
 }
