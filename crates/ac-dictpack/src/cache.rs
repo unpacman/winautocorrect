@@ -678,7 +678,9 @@ impl MultiPackManager {
             for shard in shards {
                 if let DecodedShard::Vocab(words) = &*shard {
                     let room = MAX_EXTRA_FUZZY_CANDIDATES.saturating_sub(out.len());
-                    out.extend(words.iter().take(room).cloned());
+                    // Frequency 0 marks a protect-only word (rare US spellings and inflections
+                    // from SCOWL): it is valid, so never changed, but never offered as a fix.
+                    out.extend(words.iter().filter(|(_, f)| *f > 0).take(room).cloned());
                 }
             }
         }

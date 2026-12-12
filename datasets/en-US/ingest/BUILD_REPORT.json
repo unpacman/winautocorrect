@@ -8,7 +8,8 @@
   "ont (overridden by explicit rule)",
   "whats (overridden by explicit rule)",
   "whens (overridden by explicit rule)",
-  "wheres (overridden by explicit rule)"
+  "wheres (overridden by explicit rule)",
+  "whiskys (is a typo-rule source in another language)"
  ],
  "dropped_rules": [
   "calender>calendar (source is a valid word)",
@@ -32,21 +33,16 @@
   "wether>whether (source is a valid word)"
  ],
  "added_targets": [
-  "diarrhea",
-  "exhilarate",
   "how's",
-  "jewelry",
-  "maneuver",
   "must've",
-  "neighbor",
   "that'd",
   "that'll",
   "when's",
-  "willful",
   "would've",
   "you've"
  ],
  "vocab_files": {
+  "unigram_scowl_us60_supplement.txt": 18098,
   "unigram_symspell_en_82k.txt": 82834
  }
 }

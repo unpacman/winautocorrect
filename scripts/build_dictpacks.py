@@ -245,7 +245,9 @@ def load_ingest(lang: str, lang_dir: Path, seed_vocab: dict):
             if len(w) == 1 and w not in ("a", "i") and lang == "en-US":
                 report["dropped_words"].append(w)
                 continue
-            vocab[w] = max(vocab.get(w, 0), scale_freq(int(parts[1])))
+            # Count 0 = protect-only word: valid (never changed) but never offered as a fix.
+            c = int(parts[1])
+            vocab[w] = max(vocab.get(w, 0), scale_freq(c) if c else 0)
             n += 1
         report["vocab_files"][f.name] = n
     # optional variant files: "canonical<TAB>variant,variant,..." (all spellings are VALID words)

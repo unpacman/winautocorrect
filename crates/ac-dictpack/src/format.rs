@@ -195,7 +195,8 @@ pub fn vocab_sub_bucket(word_lower: &str) -> u16 {
 /// Quantizes a frequency to one byte: `0` = zero, `1..=16` stored exactly, above that a log scale
 /// `16 + floor(log2(f / 16) * 7.5 + 0.5)` (max 226 for `u32::MAX`). Step ratio 2^(1/7.5) = 1.097, so decoded values are within
 /// about 5 % of the original; the engine only ever uses log-normalised relative frequency. Re-encoding a decoded value returns the
-/// same code, so repeated dictionary updates never drift.
+/// same code, so repeated dictionary updates never drift. A vocabulary frequency of `0` marks a
+/// protect-only word: valid (never changed) but never offered as a correction target.
 pub fn quantize_freq(f: u32) -> u8 {
     if f == 0 {
         return 0;

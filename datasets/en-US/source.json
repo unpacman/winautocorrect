@@ -7,6 +7,7 @@
   "sources": [
    "SymSpell frequency_dictionary_en_82_765.txt and frequency_bigramdictionary_en_243_342.txt, https://github.com/wolfgarbe/SymSpell (code MIT). Per its README the lists were built from Google Books Ngram data (CC BY 3.0, attribution required) intersected with SCOWL-derived hunspell word lists. Counts divided by 8 (unigrams) / 64 (bigrams) to fit u32.",
    "SCOWL (Spell Checker Oriented Word Lists), Kevin Atkinson, http://wordlist.aspell.net - permissive MIT-like licence; its notices (incl. Princeton WordNet, Ispell, public-domain lists) must accompany redistribution: see LICENSES/data/.",
+   "SCOWL 2020.12.07 en_US lists up to size 60 (same licence): US spellings and inflections missing from the SymSpell list, added by scripts/ingest_scowl_us.py as datasets/en-US/ingest/unigram_scowl_us60_supplement.txt. Count 0 rows are protect-only.",
    "Curated misspelling rules, apostrophe/contraction rules and seed vocabulary: original work, MIT OR Apache-2.0 (datasets/en-US/ingest/rules_curated.txt, datasets/en-US/source.json).",
    "Excluded by policy: Wikipedia common-misspellings list (CC BY-SA 4.0), Birkbeck corpus (CC BY-NC-SA 3.0)."
   ]

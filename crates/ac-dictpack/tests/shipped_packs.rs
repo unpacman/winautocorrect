@@ -614,3 +614,48 @@ fn optional_ambiguous_pack_ships_protect_only_and_is_disjoint_from_the_core_pack
     }
     assert!(checked > 500, "{checked}");
 }
+
+/// SCOWL en_US supplement (scripts/ingest_scowl_us.py): American spellings and inflections the
+/// 82k list lacked used to be "corrected" (favorite -> favourite, labor -> labour). Every
+/// supplement word must now be left alone, and protect-only rows (count 0) must never be
+/// offered as a fix: a typo of a common word must not land on a rare one.
+#[test]
+fn us_spellings_are_kept_and_protect_only_words_are_never_fix_targets() {
+    let eng = engine_with(&["en-US"]);
+    let ctx = WordContext::default();
+    let rules = curated_rule_sources();
+    let words = ingest_words("en-US", "unigram_scowl_us60_supplement.txt");
+    assert!(words.len() > 15_000, "supplement too small: {}", words.len());
+    let mut offenders = Vec::new();
+    for w in words.iter().filter(|w| !w.starts_with('#')).step_by(STRIDE) {
+        let d = eng.evaluate_word(w, &ctx);
+        if d.kind == DecisionKind::AutoCorrect && !rules.contains(w) && d.rule_id.is_none() {
+            offenders.push(format!("{w}->{:?}", d.replacement));
+        }
+    }
+    assert!(offenders.len() <= 2, "US words changed: {offenders:?}");
+    for w in [
+        "favorite", "labor", "theater", "neighbor", "neighborhood", "humor", "harbor",
+        "practicing", "canceled", "traveler", "aluminum", "analyze", "offense", "odor",
+        "plow", "afterward", "modeling", "counseling",
+    ] {
+        let d = eng.evaluate_word(w, &ctx);
+        assert_ne!(d.kind, DecisionKind::AutoCorrect, "{w}: {d:?}");
+    }
+    // Rare protect-only words never capture a typo of another word.
+    for (typo, rare) in [
+        ("assisnations", "assignations"),
+        ("guvenor", "guvnor"),
+        ("repremend", "reprehend"),
+        ("intelegance", "inelegance"),
+        ("musicly", "muscly"),
+    ] {
+        let d = eng.evaluate_word(typo, &ctx);
+        assert_ne!(d.replacement.as_deref(), Some(rare), "{typo}: {d:?}");
+    }
+    // US spellings with a borrowed count are real fix targets.
+    for (typo, want) in [("favorit", "favorite"), ("neighbr", "neighbor")] {
+        let d = eng.evaluate_word(typo, &ctx);
+        assert_eq!(d.replacement.as_deref(), Some(want), "{typo}: {d:?}");
+    }
+}

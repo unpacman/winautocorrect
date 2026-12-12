@@ -24,6 +24,9 @@ Required attributions
   (code MIT), derived from Google Books Ngram data (CC BY 3.0,
   https://creativecommons.org/licenses/by/3.0/) and SCOWL word lists
   (Kevin Atkinson et al.; notice in LICENSES/data/SCOWL_Copyright.txt).
+* English US-spelling supplement (datasets/en-US/ingest/
+  unigram_scowl_us60_supplement.txt): SCOWL 2020.12.07 en_US word lists up to
+  size 60 (Kevin Atkinson et al.; same notice).
 * Hinglish packs (hi-Latn, hi-Latn-ext, hi-Latn-ambig), licensed MIT:
   romanisations from AI4Bharat Aksharantar (CC0 / CC BY 4.0 per row),
   frequency ranks from AI4Bharat IndicCorp v2 (CC0), and romanisation data
