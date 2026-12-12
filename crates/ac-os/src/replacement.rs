@@ -160,6 +160,14 @@ where
         let on_screen: String = replaced.chars().take(shown).collect();
         let (remaining_backspaces, restore_text) = minimal_retype(&on_screen, &restore_full);
 
+        // The undo shortcut fires while its keys are still down. Backspace with Ctrl held is
+        // "delete word" in most editors, so wait until Ctrl, Alt and Windows are let go.
+        if !self.wait_for_modifier_release() {
+            return Err(OsError::ReplacementAborted(
+                "Ctrl, Alt or Windows key still held; not undoing.".into(),
+            ));
+        }
+
         self.injector
             .send_replacement(remaining_backspaces, &restore_text)?;
 
@@ -168,6 +176,18 @@ where
             backspaces_sent: remaining_backspaces,
             text_injected: restore_text,
         })
+    }
+
+    /// Waits up to [`MODIFIER_RELEASE_WAIT_MS`] for Ctrl, Alt and Windows to be released.
+    fn wait_for_modifier_release(&self) -> bool {
+        let step = std::time::Duration::from_millis(10);
+        for _ in 0..(MODIFIER_RELEASE_WAIT_MS / 10) {
+            if !self.injector.command_modifier_held() {
+                return true;
+            }
+            std::thread::sleep(step);
+        }
+        !self.injector.command_modifier_held()
     }
 
     fn verify_freshness(
@@ -257,6 +277,9 @@ where
         })
     }
 }
+
+/// Longest wait for the undo shortcut's modifier keys to be released before undoing.
+pub const MODIFIER_RELEASE_WAIT_MS: u64 = 1_500;
 
 /// Backspaces and text that turn `on_screen` (the text just left of the caret) into `wanted`,
 /// keeping their shared beginning. Counts are in chars, like the rest of the injector.

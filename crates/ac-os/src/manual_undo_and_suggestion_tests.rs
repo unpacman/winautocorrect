@@ -281,3 +281,30 @@ fn no_suggestion_is_offered_when_suggestions_are_off() {
         assert!(pipe.pending_suggestion().is_none());
     }
 }
+
+#[test]
+fn undo_shortcut_waits_until_its_modifier_keys_are_released() {
+    let (prod, mut pipe, _f, field) = harness(false);
+    type_word(&prod, &field, "teh", 10);
+    pipe.drain_pending(20);
+    assert_eq!(field.contents(), "the ");
+    // Ctrl+Alt+Shift still down for a few checks: undo must wait, not send Ctrl+Backspace.
+    field.hold_modifiers_for(5);
+    let out = pipe.trigger_manual_undo(ManualUndoSource::Shortcut, 1_000);
+    assert!(undone(&out), "{out:?}");
+    assert_eq!(field.contents(), "teh ");
+}
+
+#[test]
+fn undo_shortcut_gives_up_if_modifiers_stay_held() {
+    let (prod, mut pipe, _f, field) = harness(false);
+    type_word(&prod, &field, "teh", 10);
+    pipe.drain_pending(20);
+    field.hold_modifiers_for(usize::MAX);
+    let out = pipe.trigger_manual_undo(ManualUndoSource::Shortcut, 1_000);
+    assert!(
+        matches!(out, Some(PipelineEventOutcome::ReplacementAborted(_))),
+        "{out:?}"
+    );
+    assert_eq!(field.contents(), "the ", "text untouched");
+}
