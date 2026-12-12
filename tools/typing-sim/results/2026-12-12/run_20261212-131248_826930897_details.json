@@ -1,0 +1,9187 @@
+{
+  "tool": "typing-sim",
+  "version": "0.1.0",
+  "run_id": "run_20261212-131248_826930897",
+  "seed": 826930897,
+  "started_local": "20261212-131248",
+  "minutes_requested": 30.0,
+  "wpm": 42.2,
+  "english_share": 0.5,
+  "typo_rate": 0.2,
+  "self_fix_rate": 0.04,
+  "no_enter": false,
+  "tag": "test",
+  "target": {
+    "process": "notepad++.exe",
+    "title": "*new 13 - Notepad++",
+    "window_class": "Notepad++",
+    "focus_class": "Scintilla"
+  },
+  "typing_ms": 1803211,
+  "stop_reason": "finished",
+  "keys_planned": 5403,
+  "keys_sent": 5403,
+  "unicode_fallback_keys": 0,
+  "capture_method": "text (Scintilla)",
+  "capture_note": "",
+  "text_already_in_box_chars": 0,
+  "words": [
+    {
+      "i": 0,
+      "lang": "en",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 0,
+      "end": 2
+    },
+    {
+      "i": 1,
+      "lang": "en",
+      "target": "still",
+      "typed": "still",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3,
+      "end": 8
+    },
+    {
+      "i": 2,
+      "lang": "number",
+      "target": "2026",
+      "typed": "2026",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 9,
+      "end": 13
+    },
+    {
+      "i": 3,
+      "lang": "en",
+      "target": "time",
+      "typed": "tie",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 14,
+      "end": 17
+    },
+    {
+      "i": 4,
+      "lang": "en",
+      "target": "for",
+      "typed": "for",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 18,
+      "end": 21
+    },
+    {
+      "i": 5,
+      "lang": "hi",
+      "target": "milegi",
+      "typed": "milegi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 23,
+      "end": 29
+    },
+    {
+      "i": 6,
+      "lang": "hi",
+      "target": "bachcha",
+      "typed": "bachcha",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 30,
+      "end": 37
+    },
+    {
+      "i": 7,
+      "lang": "hi",
+      "target": "baitho",
+      "typed": "abitho",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 38,
+      "end": 44
+    },
+    {
+      "i": 8,
+      "lang": "hi",
+      "target": "dekhne",
+      "typed": "dekhne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 45,
+      "end": 51
+    },
+    {
+      "i": 9,
+      "lang": "hi",
+      "target": "chalne",
+      "typed": "chalne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 52,
+      "end": 58
+    },
+    {
+      "i": 10,
+      "lang": "en",
+      "target": "runs",
+      "typed": "runs",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 59,
+      "end": 63
+    },
+    {
+      "i": 11,
+      "lang": "en",
+      "target": "in",
+      "typed": "in",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 66,
+      "end": 68
+    },
+    {
+      "i": 12,
+      "lang": "en",
+      "target": "policy",
+      "typed": "oplicy",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 69,
+      "end": 75
+    },
+    {
+      "i": 13,
+      "lang": "en",
+      "target": "of",
+      "typed": "of",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 76,
+      "end": 78
+    },
+    {
+      "i": 14,
+      "lang": "hi",
+      "target": "hone",
+      "typed": "hone",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 80,
+      "end": 84
+    },
+    {
+      "i": 15,
+      "lang": "hi",
+      "target": "Ka",
+      "typed": "Ka",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 86,
+      "end": 88
+    },
+    {
+      "i": 16,
+      "lang": "hi",
+      "target": "aath",
+      "typed": "aath",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 89,
+      "end": 93
+    },
+    {
+      "i": 17,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 94,
+      "end": 95
+    },
+    {
+      "i": 18,
+      "lang": "en",
+      "target": "member",
+      "typed": "member",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 96,
+      "end": 102
+    },
+    {
+      "i": 19,
+      "lang": "en",
+      "target": "we're",
+      "typed": "we're",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 103,
+      "end": 108
+    },
+    {
+      "i": 20,
+      "lang": "en",
+      "target": "the",
+      "typed": "tthe",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 109,
+      "end": 113
+    },
+    {
+      "i": 21,
+      "lang": "en",
+      "target": "time",
+      "typed": "time",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 114,
+      "end": 118
+    },
+    {
+      "i": 22,
+      "lang": "en",
+      "target": "it",
+      "typed": "itt",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 119,
+      "end": 122
+    },
+    {
+      "i": 23,
+      "lang": "en",
+      "target": "website",
+      "typed": "website",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 124,
+      "end": 131
+    },
+    {
+      "i": 24,
+      "lang": "hi",
+      "target": "karvane",
+      "typed": "karvane",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 133,
+      "end": 140
+    },
+    {
+      "i": 25,
+      "lang": "hi",
+      "target": "kha",
+      "typed": "ka",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 141,
+      "end": 143
+    },
+    {
+      "i": 26,
+      "lang": "hi",
+      "target": "prayas",
+      "typed": "prayas",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 145,
+      "end": 151
+    },
+    {
+      "i": 27,
+      "lang": "hi",
+      "target": "mare",
+      "typed": "mare",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 152,
+      "end": 156
+    },
+    {
+      "i": 28,
+      "lang": "nonsense",
+      "target": "gouralis",
+      "typed": "gouralis",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 157,
+      "end": 165
+    },
+    {
+      "i": 29,
+      "lang": "en",
+      "target": "while",
+      "typed": "while",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 166,
+      "end": 171
+    },
+    {
+      "i": 30,
+      "lang": "en",
+      "target": "on",
+      "typed": "on",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 172,
+      "end": 174
+    },
+    {
+      "i": 31,
+      "lang": "nonsense",
+      "target": "Jaok",
+      "typed": "Jaok",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 176,
+      "end": 180
+    },
+    {
+      "i": 32,
+      "lang": "hi",
+      "target": "unke",
+      "typed": "unk",
+      "kinds": [
+        "vowels"
+      ],
+      "self_fixed": false,
+      "start": 181,
+      "end": 184
+    },
+    {
+      "i": 33,
+      "lang": "hi",
+      "target": "bina",
+      "typed": "bina",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 185,
+      "end": 189
+    },
+    {
+      "i": 34,
+      "lang": "hi",
+      "target": "mera",
+      "typed": "emra",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 190,
+      "end": 194
+    },
+    {
+      "i": 35,
+      "lang": "hi",
+      "target": "kap",
+      "typed": "kap",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 195,
+      "end": 198
+    },
+    {
+      "i": 36,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 199,
+      "end": 202
+    },
+    {
+      "i": 37,
+      "lang": "en",
+      "target": "it",
+      "typed": "it",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 203,
+      "end": 205
+    },
+    {
+      "i": 38,
+      "lang": "number",
+      "target": "2",
+      "typed": "2",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 206,
+      "end": 207
+    },
+    {
+      "i": 39,
+      "lang": "en",
+      "target": "check",
+      "typed": "check",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 208,
+      "end": 213
+    },
+    {
+      "i": 40,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 214,
+      "end": 217
+    },
+    {
+      "i": 41,
+      "lang": "nonsense",
+      "target": "Kaaprund",
+      "typed": "Kaaprund",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 219,
+      "end": 227
+    },
+    {
+      "i": 42,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 228,
+      "end": 231
+    },
+    {
+      "i": 43,
+      "lang": "en",
+      "target": "same",
+      "typed": "same",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 232,
+      "end": 236
+    },
+    {
+      "i": 44,
+      "lang": "en",
+      "target": "type",
+      "typed": "type",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 237,
+      "end": 241
+    },
+    {
+      "i": 45,
+      "lang": "en",
+      "target": "add",
+      "typed": "ad",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 243,
+      "end": 245
+    },
+    {
+      "i": 46,
+      "lang": "en",
+      "target": "view",
+      "typed": "view",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 246,
+      "end": 250
+    },
+    {
+      "i": 47,
+      "lang": "en",
+      "target": "seller",
+      "typed": "seller",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 251,
+      "end": 257
+    },
+    {
+      "i": 48,
+      "lang": "en",
+      "target": "of",
+      "typed": "of",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 258,
+      "end": 260
+    },
+    {
+      "i": 49,
+      "lang": "en",
+      "target": "an",
+      "typed": "ab",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 261,
+      "end": 263
+    },
+    {
+      "i": 50,
+      "lang": "hi",
+      "target": "Shahron",
+      "typed": "Shahron",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 267,
+      "end": 274
+    },
+    {
+      "i": 51,
+      "lang": "hi",
+      "target": "fansi",
+      "typed": "afnsi",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 277,
+      "end": 282
+    },
+    {
+      "i": 52,
+      "lang": "nonsense",
+      "target": "lobalo",
+      "typed": "lobalo",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 284,
+      "end": 290
+    },
+    {
+      "i": 53,
+      "lang": "en",
+      "target": "and",
+      "typed": "adn",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 292,
+      "end": 295
+    },
+    {
+      "i": 54,
+      "lang": "en",
+      "target": "before",
+      "typed": "before",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 296,
+      "end": 302
+    },
+    {
+      "i": 55,
+      "lang": "hi",
+      "target": "card",
+      "typed": "card",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 303,
+      "end": 307
+    },
+    {
+      "i": 56,
+      "lang": "hi",
+      "target": "gaya",
+      "typed": "gaya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 308,
+      "end": 312
+    },
+    {
+      "i": 57,
+      "lang": "hi",
+      "target": "hui",
+      "typed": "hui",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 313,
+      "end": 316
+    },
+    {
+      "i": 58,
+      "lang": "hi",
+      "target": "hansungi",
+      "typed": "hansungi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 317,
+      "end": 325
+    },
+    {
+      "i": 59,
+      "lang": "nonsense",
+      "target": "groothebaam",
+      "typed": "groothebaam",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 326,
+      "end": 337
+    },
+    {
+      "i": 60,
+      "lang": "nonsense",
+      "target": "luprawyl",
+      "typed": "luprawyl",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 338,
+      "end": 346
+    },
+    {
+      "i": 61,
+      "lang": "en",
+      "target": "of",
+      "typed": "fo",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 347,
+      "end": 349
+    },
+    {
+      "i": 62,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 350,
+      "end": 351
+    },
+    {
+      "i": 63,
+      "lang": "hi",
+      "target": "Par",
+      "typed": "Par",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 354,
+      "end": 357
+    },
+    {
+      "i": 64,
+      "lang": "hi",
+      "target": "bach",
+      "typed": "bach",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 358,
+      "end": 362
+    },
+    {
+      "i": 65,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 364,
+      "end": 367
+    },
+    {
+      "i": 66,
+      "lang": "en",
+      "target": "the",
+      "typed": "teh",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 368,
+      "end": 371
+    },
+    {
+      "i": 67,
+      "lang": "en",
+      "target": "best",
+      "typed": "best",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 372,
+      "end": 376
+    },
+    {
+      "i": 68,
+      "lang": "en",
+      "target": "up",
+      "typed": "up",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 378,
+      "end": 380
+    },
+    {
+      "i": 69,
+      "lang": "hi",
+      "target": "dikh",
+      "typed": "dikh",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 381,
+      "end": 385
+    },
+    {
+      "i": 70,
+      "lang": "hi",
+      "target": "bhejaye",
+      "typed": "bhejaye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 386,
+      "end": 393
+    },
+    {
+      "i": 71,
+      "lang": "hi",
+      "target": "sunoge",
+      "typed": "sunoge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 394,
+      "end": 400
+    },
+    {
+      "i": 72,
+      "lang": "hi",
+      "target": "dyuti",
+      "typed": "dyuti",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 401,
+      "end": 406
+    },
+    {
+      "i": 73,
+      "lang": "hi",
+      "target": "chalogi",
+      "typed": "chaolgi",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 407,
+      "end": 414
+    },
+    {
+      "i": 74,
+      "lang": "hi",
+      "target": "pahunchne",
+      "typed": "pahunchne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 415,
+      "end": 424
+    },
+    {
+      "i": 75,
+      "lang": "hi",
+      "target": "do",
+      "typed": "do",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 426,
+      "end": 428
+    },
+    {
+      "i": 76,
+      "lang": "hi",
+      "target": "mein",
+      "typed": "mein",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 430,
+      "end": 434
+    },
+    {
+      "i": 77,
+      "lang": "hi",
+      "target": "kisi",
+      "typed": "kisi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 435,
+      "end": 439
+    },
+    {
+      "i": 78,
+      "lang": "hi",
+      "target": "khilaye",
+      "typed": "khilaye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 440,
+      "end": 447
+    },
+    {
+      "i": 79,
+      "lang": "hi",
+      "target": "sunlo",
+      "typed": "sunlo",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 449,
+      "end": 454
+    },
+    {
+      "i": 80,
+      "lang": "hi",
+      "target": "bolni",
+      "typed": "bolni",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 455,
+      "end": 460
+    },
+    {
+      "i": 81,
+      "lang": "hi",
+      "target": "apni",
+      "typed": "apni",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 461,
+      "end": 465
+    },
+    {
+      "i": 82,
+      "lang": "hi",
+      "target": "dekhoge",
+      "typed": "dekhoge",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 466,
+      "end": 473
+    },
+    {
+      "i": 83,
+      "lang": "hi",
+      "target": "leta",
+      "typed": "leta",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 474,
+      "end": 478
+    },
+    {
+      "i": 84,
+      "lang": "en",
+      "target": "To",
+      "typed": "To",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 482,
+      "end": 484
+    },
+    {
+      "i": 85,
+      "lang": "en",
+      "target": "help",
+      "typed": "hlp",
+      "kinds": [
+        "vowels"
+      ],
+      "self_fixed": false,
+      "start": 485,
+      "end": 488
+    },
+    {
+      "i": 86,
+      "lang": "en",
+      "target": "desk",
+      "typed": "desk",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 489,
+      "end": 493
+    },
+    {
+      "i": 87,
+      "lang": "hi",
+      "target": "hoon",
+      "typed": "hoon",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 494,
+      "end": 498
+    },
+    {
+      "i": 88,
+      "lang": "hi",
+      "target": "hi",
+      "typed": "hi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 499,
+      "end": 501
+    },
+    {
+      "i": 89,
+      "lang": "hi",
+      "target": "Khade",
+      "typed": "Khade",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 503,
+      "end": 508
+    },
+    {
+      "i": 90,
+      "lang": "hi",
+      "target": "bhejni",
+      "typed": "bhejni",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 509,
+      "end": 515
+    },
+    {
+      "i": 91,
+      "lang": "hi",
+      "target": "bhoolen",
+      "typed": "bhoolen",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 516,
+      "end": 523
+    },
+    {
+      "i": 92,
+      "lang": "hi",
+      "target": "ko",
+      "typed": "kp",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 524,
+      "end": 526
+    },
+    {
+      "i": 93,
+      "lang": "hi",
+      "target": "jaoge",
+      "typed": "jaoge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 528,
+      "end": 533
+    },
+    {
+      "i": 94,
+      "lang": "en",
+      "target": "didn't",
+      "typed": "didn't",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 534,
+      "end": 540
+    },
+    {
+      "i": 95,
+      "lang": "en",
+      "target": "africa",
+      "typed": "africa",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 541,
+      "end": 547
+    },
+    {
+      "i": 96,
+      "lang": "en",
+      "target": "university",
+      "typed": "university",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 549,
+      "end": 559
+    },
+    {
+      "i": 97,
+      "lang": "en",
+      "target": "like",
+      "typed": "like",
+      "kinds": [
+        "joined"
+      ],
+      "self_fixed": false,
+      "start": 560,
+      "end": 564
+    },
+    {
+      "i": 98,
+      "lang": "en",
+      "target": "sale",
+      "typed": "sale",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 564,
+      "end": 568
+    },
+    {
+      "i": 99,
+      "lang": "hi",
+      "target": "parivar",
+      "typed": "parivar",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 569,
+      "end": 576
+    },
+    {
+      "i": 100,
+      "lang": "hi",
+      "target": "ke",
+      "typed": "ke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 577,
+      "end": 579
+    },
+    {
+      "i": 101,
+      "lang": "hi",
+      "target": "dekhungi",
+      "typed": "dekhungi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 580,
+      "end": 588
+    },
+    {
+      "i": 102,
+      "lang": "hi",
+      "target": "mein",
+      "typed": "mein",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 589,
+      "end": 593
+    },
+    {
+      "i": 103,
+      "lang": "hi",
+      "target": "batawao",
+      "typed": "batgawao",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 594,
+      "end": 602
+    },
+    {
+      "i": 104,
+      "lang": "nonsense",
+      "target": "phaizizen",
+      "typed": "phaizizen",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 604,
+      "end": 613
+    },
+    {
+      "i": 105,
+      "lang": "hi",
+      "target": "Aane",
+      "typed": "Aane",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 615,
+      "end": 619
+    },
+    {
+      "i": 106,
+      "lang": "en",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 620,
+      "end": 622
+    },
+    {
+      "i": 107,
+      "lang": "en",
+      "target": "not",
+      "typed": "not",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 623,
+      "end": 626
+    },
+    {
+      "i": 108,
+      "lang": "hi",
+      "target": "dediya",
+      "typed": "dediya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 627,
+      "end": 633
+    },
+    {
+      "i": 109,
+      "lang": "en",
+      "target": "following",
+      "typed": "following",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 635,
+      "end": 644
+    },
+    {
+      "i": 110,
+      "lang": "en",
+      "target": "items",
+      "typed": "items",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 646,
+      "end": 651
+    },
+    {
+      "i": 111,
+      "lang": "hi",
+      "target": "aaj",
+      "typed": "aja",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 652,
+      "end": 655
+    },
+    {
+      "i": 112,
+      "lang": "hi",
+      "target": "kal",
+      "typed": "kal",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 657,
+      "end": 660
+    },
+    {
+      "i": 113,
+      "lang": "en",
+      "target": "united",
+      "typed": "united",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 661,
+      "end": 667
+    },
+    {
+      "i": 114,
+      "lang": "en",
+      "target": "kingdom",
+      "typed": "kin",
+      "kinds": [
+        "swap",
+        "truncated"
+      ],
+      "self_fixed": false,
+      "start": 668,
+      "end": 671
+    },
+    {
+      "i": 115,
+      "lang": "hi",
+      "target": "janen",
+      "typed": "janwn",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 673,
+      "end": 678
+    },
+    {
+      "i": 116,
+      "lang": "hi",
+      "target": "isko",
+      "typed": "isok",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 679,
+      "end": 683
+    },
+    {
+      "i": 117,
+      "lang": "en",
+      "target": "Audio",
+      "typed": "Audio",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 685,
+      "end": 690
+    },
+    {
+      "i": 118,
+      "lang": "en",
+      "target": "from",
+      "typed": "from",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 691,
+      "end": 695
+    },
+    {
+      "i": 119,
+      "lang": "en",
+      "target": "might",
+      "typed": "might",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 696,
+      "end": 701
+    },
+    {
+      "i": 120,
+      "lang": "en",
+      "target": "consider",
+      "typed": "consider",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 702,
+      "end": 710
+    },
+    {
+      "i": 121,
+      "lang": "hi",
+      "target": "Baith",
+      "typed": "Baith",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 712,
+      "end": 717
+    },
+    {
+      "i": 122,
+      "lang": "en",
+      "target": "on",
+      "typed": "on",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 719,
+      "end": 721
+    },
+    {
+      "i": 123,
+      "lang": "en",
+      "target": "an",
+      "typed": "na",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 722,
+      "end": 724
+    },
+    {
+      "i": 124,
+      "lang": "hi",
+      "target": "bahut",
+      "typed": "bahut",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 725,
+      "end": 730
+    },
+    {
+      "i": 125,
+      "lang": "hi",
+      "target": "zyada",
+      "typed": "zyada",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 731,
+      "end": 736
+    },
+    {
+      "i": 126,
+      "lang": "hi",
+      "target": "daalti",
+      "typed": "daalti",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 737,
+      "end": 743
+    },
+    {
+      "i": 127,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 744,
+      "end": 745
+    },
+    {
+      "i": 128,
+      "lang": "en",
+      "target": "question",
+      "typed": "question",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 746,
+      "end": 754
+    },
+    {
+      "i": 129,
+      "lang": "en",
+      "target": "schools",
+      "typed": "schools",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 755,
+      "end": 762
+    },
+    {
+      "i": 130,
+      "lang": "en",
+      "target": "have",
+      "typed": "hvae",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 763,
+      "end": 767
+    },
+    {
+      "i": 131,
+      "lang": "en",
+      "target": "which",
+      "typed": "which",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 768,
+      "end": 773
+    },
+    {
+      "i": 132,
+      "lang": "hi",
+      "target": "alag",
+      "typed": "alag",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 774,
+      "end": 778
+    },
+    {
+      "i": 133,
+      "lang": "hi",
+      "target": "kijiye",
+      "typed": "kijiye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 779,
+      "end": 785
+    },
+    {
+      "i": 134,
+      "lang": "en",
+      "target": "What",
+      "typed": "Whta",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 787,
+      "end": 791
+    },
+    {
+      "i": 135,
+      "lang": "hi",
+      "target": "milana",
+      "typed": "milana",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 792,
+      "end": 798
+    },
+    {
+      "i": 136,
+      "lang": "hi",
+      "target": "bhooli",
+      "typed": "bhooli",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 799,
+      "end": 805
+    },
+    {
+      "i": 137,
+      "lang": "hi",
+      "target": "iske",
+      "typed": "iske",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 806,
+      "end": 810
+    },
+    {
+      "i": 138,
+      "lang": "hi",
+      "target": "saikdon",
+      "typed": "saikdon",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 811,
+      "end": 818
+    },
+    {
+      "i": 139,
+      "lang": "hi",
+      "target": "do",
+      "typed": "do",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 819,
+      "end": 821
+    },
+    {
+      "i": 140,
+      "lang": "hi",
+      "target": "gayi",
+      "typed": "gayi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 823,
+      "end": 827
+    },
+    {
+      "i": 141,
+      "lang": "hi",
+      "target": "aur",
+      "typed": "aur",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 830,
+      "end": 833
+    },
+    {
+      "i": 142,
+      "lang": "hi",
+      "target": "bolna",
+      "typed": "bolna",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 834,
+      "end": 839
+    },
+    {
+      "i": 143,
+      "lang": "en",
+      "target": "resources",
+      "typed": "resources",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 840,
+      "end": 849
+    },
+    {
+      "i": 144,
+      "lang": "en",
+      "target": "including",
+      "typed": "nicluding",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 850,
+      "end": 859
+    },
+    {
+      "i": 145,
+      "lang": "en",
+      "target": "our",
+      "typed": "our",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 860,
+      "end": 863
+    },
+    {
+      "i": 146,
+      "lang": "en",
+      "target": "The",
+      "typed": "The",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 865,
+      "end": 868
+    },
+    {
+      "i": 147,
+      "lang": "en",
+      "target": "only",
+      "typed": "only",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 869,
+      "end": 873
+    },
+    {
+      "i": 148,
+      "lang": "hi",
+      "target": "bahar",
+      "typed": "bahar",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 874,
+      "end": 879
+    },
+    {
+      "i": 149,
+      "lang": "hi",
+      "target": "ne",
+      "typed": "ne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 880,
+      "end": 882
+    },
+    {
+      "i": 150,
+      "lang": "hi",
+      "target": "sardi",
+      "typed": "sardi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 883,
+      "end": 888
+    },
+    {
+      "i": 151,
+      "lang": "hi",
+      "target": "baithwao",
+      "typed": "baithwao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 889,
+      "end": 897
+    },
+    {
+      "i": 152,
+      "lang": "hi",
+      "target": "aaja",
+      "typed": "aaja",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 898,
+      "end": 902
+    },
+    {
+      "i": 153,
+      "lang": "hi",
+      "target": "chandigarh",
+      "typed": "chandigarh",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 903,
+      "end": 913
+    },
+    {
+      "i": 154,
+      "lang": "nonsense",
+      "target": "trepromail",
+      "typed": "trepromail",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 917,
+      "end": 927
+    },
+    {
+      "i": 155,
+      "lang": "hi",
+      "target": "bachcha",
+      "typed": "bachcha",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 928,
+      "end": 935
+    },
+    {
+      "i": 156,
+      "lang": "hi",
+      "target": "chalunga",
+      "typed": "chalunga",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 936,
+      "end": 944
+    },
+    {
+      "i": 157,
+      "lang": "hi",
+      "target": "jaag",
+      "typed": "jaag",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 945,
+      "end": 949
+    },
+    {
+      "i": 158,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 950,
+      "end": 953
+    },
+    {
+      "i": 159,
+      "lang": "en",
+      "target": "music",
+      "typed": "music",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 954,
+      "end": 959
+    },
+    {
+      "i": 160,
+      "lang": "en",
+      "target": "videos",
+      "typed": "videos",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 960,
+      "end": 966
+    },
+    {
+      "i": 161,
+      "lang": "hi",
+      "target": "Gaadi",
+      "typed": "Gaadi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 968,
+      "end": 973
+    },
+    {
+      "i": 162,
+      "lang": "hi",
+      "target": "hua",
+      "typed": "hua",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 974,
+      "end": 977
+    },
+    {
+      "i": 163,
+      "lang": "hi",
+      "target": "chhodwa",
+      "typed": "chhpodwa",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": true,
+      "start": 978,
+      "end": 986
+    },
+    {
+      "i": 164,
+      "lang": "hi",
+      "target": "college",
+      "typed": "college",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 987,
+      "end": 994
+    },
+    {
+      "i": 165,
+      "lang": "hi",
+      "target": "bolta",
+      "typed": "bolta",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 995,
+      "end": 1000
+    },
+    {
+      "i": 166,
+      "lang": "hi",
+      "target": "kiya",
+      "typed": "kiya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1002,
+      "end": 1006
+    },
+    {
+      "i": 167,
+      "lang": "hi",
+      "target": "udhar",
+      "typed": "udhar",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1007,
+      "end": 1012
+    },
+    {
+      "i": 168,
+      "lang": "hi",
+      "target": "Beta",
+      "typed": "Beta",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1015,
+      "end": 1019
+    },
+    {
+      "i": 169,
+      "lang": "hi",
+      "target": "dauran",
+      "typed": "dayrna",
+      "kinds": [
+        "swap",
+        "neighbor"
+      ],
+      "self_fixed": true,
+      "start": 1020,
+      "end": 1026
+    },
+    {
+      "i": 170,
+      "lang": "en",
+      "target": "with",
+      "typed": "with",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1027,
+      "end": 1031
+    },
+    {
+      "i": 171,
+      "lang": "en",
+      "target": "me",
+      "typed": "me",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1032,
+      "end": 1034
+    },
+    {
+      "i": 172,
+      "lang": "en",
+      "target": "by",
+      "typed": "by",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1036,
+      "end": 1038
+    },
+    {
+      "i": 173,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1039,
+      "end": 1040
+    },
+    {
+      "i": 174,
+      "lang": "en",
+      "target": "great",
+      "typed": "great",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1041,
+      "end": 1046
+    },
+    {
+      "i": 175,
+      "lang": "hi",
+      "target": "rakhkar",
+      "typed": "rakhkar",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1047,
+      "end": 1054
+    },
+    {
+      "i": 176,
+      "lang": "hi",
+      "target": "chhode",
+      "typed": "chhode",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 1055,
+      "end": 1061
+    },
+    {
+      "i": 177,
+      "lang": "hi",
+      "target": "humne",
+      "typed": "humne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1062,
+      "end": 1067
+    },
+    {
+      "i": 178,
+      "lang": "en",
+      "target": "only",
+      "typed": "only",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1068,
+      "end": 1072
+    },
+    {
+      "i": 179,
+      "lang": "en",
+      "target": "The",
+      "typed": "hTe",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 1074,
+      "end": 1077
+    },
+    {
+      "i": 180,
+      "lang": "hi",
+      "target": "kharid",
+      "typed": "khazird",
+      "kinds": [
+        "swap",
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 1078,
+      "end": 1085
+    },
+    {
+      "i": 181,
+      "lang": "hi",
+      "target": "khaungi",
+      "typed": "hkaunvgi",
+      "kinds": [
+        "swap",
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 1086,
+      "end": 1094
+    },
+    {
+      "i": 182,
+      "lang": "hi",
+      "target": "ki",
+      "typed": "ki",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1095,
+      "end": 1097
+    },
+    {
+      "i": 183,
+      "lang": "en",
+      "target": "would",
+      "typed": "would",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1101,
+      "end": 1106
+    },
+    {
+      "i": 184,
+      "lang": "hi",
+      "target": "hanswao",
+      "typed": "hanswao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1107,
+      "end": 1114
+    },
+    {
+      "i": 185,
+      "lang": "hi",
+      "target": "banana",
+      "typed": "banana",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1115,
+      "end": 1121
+    },
+    {
+      "i": 186,
+      "lang": "hi",
+      "target": "aani",
+      "typed": "aani",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1122,
+      "end": 1126
+    },
+    {
+      "i": 187,
+      "lang": "hi",
+      "target": "yeh",
+      "typed": "yeeh",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 1127,
+      "end": 1131
+    },
+    {
+      "i": 188,
+      "lang": "hi",
+      "target": "badi",
+      "typed": "badi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1132,
+      "end": 1136
+    },
+    {
+      "i": 189,
+      "lang": "en",
+      "target": "went",
+      "typed": "went",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1137,
+      "end": 1141
+    },
+    {
+      "i": 190,
+      "lang": "en",
+      "target": "up",
+      "typed": "up",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1143,
+      "end": 1145
+    },
+    {
+      "i": 191,
+      "lang": "en",
+      "target": "training",
+      "typed": "training",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1146,
+      "end": 1154
+    },
+    {
+      "i": 192,
+      "lang": "en",
+      "target": "in",
+      "typed": "in",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1155,
+      "end": 1157
+    },
+    {
+      "i": 193,
+      "lang": "en",
+      "target": "isn't",
+      "typed": "isn't",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 1159,
+      "end": 1164
+    },
+    {
+      "i": 194,
+      "lang": "hi",
+      "target": "mein",
+      "typed": "mein",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1165,
+      "end": 1169
+    },
+    {
+      "i": 195,
+      "lang": "hi",
+      "target": "abhi",
+      "typed": "abhi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1170,
+      "end": 1174
+    },
+    {
+      "i": 196,
+      "lang": "en",
+      "target": "of",
+      "typed": "og",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 1175,
+      "end": 1177
+    },
+    {
+      "i": 197,
+      "lang": "en",
+      "target": "what",
+      "typed": "what",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1178,
+      "end": 1182
+    },
+    {
+      "i": 198,
+      "lang": "en",
+      "target": "you",
+      "typed": "you",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1183,
+      "end": 1186
+    },
+    {
+      "i": 199,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1187,
+      "end": 1188
+    },
+    {
+      "i": 200,
+      "lang": "en",
+      "target": "lot",
+      "typed": "lot",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1189,
+      "end": 1192
+    },
+    {
+      "i": 201,
+      "lang": "en",
+      "target": "like",
+      "typed": "like",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1193,
+      "end": 1197
+    },
+    {
+      "i": 202,
+      "lang": "nonsense",
+      "target": "stoodaix",
+      "typed": "stoodaix",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1198,
+      "end": 1206
+    },
+    {
+      "i": 203,
+      "lang": "en",
+      "target": "our",
+      "typed": "our",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1207,
+      "end": 1210
+    },
+    {
+      "i": 204,
+      "lang": "en",
+      "target": "the",
+      "typed": "th",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 1211,
+      "end": 1213
+    },
+    {
+      "i": 205,
+      "lang": "en",
+      "target": "most",
+      "typed": "most",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1214,
+      "end": 1218
+    },
+    {
+      "i": 206,
+      "lang": "en",
+      "target": "advanced",
+      "typed": "advvancde",
+      "kinds": [
+        "swap",
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 1219,
+      "end": 1228
+    },
+    {
+      "i": 207,
+      "lang": "en",
+      "target": "Court",
+      "typed": "Court",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1234,
+      "end": 1239
+    },
+    {
+      "i": 208,
+      "lang": "number",
+      "target": "4",
+      "typed": "4",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1240,
+      "end": 1241
+    },
+    {
+      "i": 209,
+      "lang": "hi",
+      "target": "baith",
+      "typed": "baith",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1242,
+      "end": 1247
+    },
+    {
+      "i": 210,
+      "lang": "hi",
+      "target": "sunai",
+      "typed": "suai",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 1248,
+      "end": 1252
+    },
+    {
+      "i": 211,
+      "lang": "hi",
+      "target": "samajhegi",
+      "typed": "samajhegi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1253,
+      "end": 1262
+    },
+    {
+      "i": 212,
+      "lang": "hi",
+      "target": "banayegi",
+      "typed": "banayegi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1263,
+      "end": 1271
+    },
+    {
+      "i": 213,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1273,
+      "end": 1276
+    },
+    {
+      "i": 214,
+      "lang": "en",
+      "target": "world",
+      "typed": "world",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1277,
+      "end": 1282
+    },
+    {
+      "i": 215,
+      "lang": "hi",
+      "target": "milega",
+      "typed": "milega",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1283,
+      "end": 1289
+    },
+    {
+      "i": 216,
+      "lang": "hi",
+      "target": "hamare",
+      "typed": "ahmare",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 1290,
+      "end": 1296
+    },
+    {
+      "i": 217,
+      "lang": "hi",
+      "target": "bulaoge",
+      "typed": "bulaoge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1297,
+      "end": 1304
+    },
+    {
+      "i": 218,
+      "lang": "hi",
+      "target": "achha",
+      "typed": "ahc",
+      "kinds": [
+        "swap",
+        "truncated"
+      ],
+      "self_fixed": false,
+      "start": 1305,
+      "end": 1308
+    },
+    {
+      "i": 219,
+      "lang": "hi",
+      "target": "kangres",
+      "typed": "kangres",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1311,
+      "end": 1318
+    },
+    {
+      "i": 220,
+      "lang": "en",
+      "target": "site",
+      "typed": "sijte",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 1319,
+      "end": 1324
+    },
+    {
+      "i": 221,
+      "lang": "en",
+      "target": "i",
+      "typed": "i",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1325,
+      "end": 1326
+    },
+    {
+      "i": 222,
+      "lang": "en",
+      "target": "was",
+      "typed": "was",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1327,
+      "end": 1330
+    },
+    {
+      "i": 223,
+      "lang": "hi",
+      "target": "samajhogi",
+      "typed": "samajhogi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1332,
+      "end": 1341
+    },
+    {
+      "i": 224,
+      "lang": "hi",
+      "target": "karan",
+      "typed": "karan",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1342,
+      "end": 1347
+    },
+    {
+      "i": 225,
+      "lang": "hi",
+      "target": "de",
+      "typed": "de",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1348,
+      "end": 1350
+    },
+    {
+      "i": 226,
+      "lang": "hi",
+      "target": "karan",
+      "typed": "karan",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1351,
+      "end": 1356
+    },
+    {
+      "i": 227,
+      "lang": "en",
+      "target": "news",
+      "typed": "nbews",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 1359,
+      "end": 1364
+    },
+    {
+      "i": 228,
+      "lang": "nonsense",
+      "target": "vozylot",
+      "typed": "vozylot",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1365,
+      "end": 1372
+    },
+    {
+      "i": 229,
+      "lang": "en",
+      "target": "hosting",
+      "typed": "hosting",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1373,
+      "end": 1380
+    },
+    {
+      "i": 230,
+      "lang": "en",
+      "target": "services",
+      "typed": "services",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1381,
+      "end": 1389
+    },
+    {
+      "i": 231,
+      "lang": "en",
+      "target": "vote",
+      "typed": "vote",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1390,
+      "end": 1394
+    },
+    {
+      "i": 232,
+      "lang": "en",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1395,
+      "end": 1397
+    },
+    {
+      "i": 233,
+      "lang": "en",
+      "target": "in",
+      "typed": "in",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1399,
+      "end": 1401
+    },
+    {
+      "i": 234,
+      "lang": "hi",
+      "target": "abhishek",
+      "typed": "abhishek",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1402,
+      "end": 1410
+    },
+    {
+      "i": 235,
+      "lang": "hi",
+      "target": "khate",
+      "typed": "khate",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1411,
+      "end": 1416
+    },
+    {
+      "i": 236,
+      "lang": "hi",
+      "target": "khule",
+      "typed": "hkule",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 1417,
+      "end": 1422
+    },
+    {
+      "i": 237,
+      "lang": "hi",
+      "target": "chawal",
+      "typed": "cahwal",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 1423,
+      "end": 1429
+    },
+    {
+      "i": 238,
+      "lang": "hi",
+      "target": "chalkar",
+      "typed": "chalkar",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1430,
+      "end": 1437
+    },
+    {
+      "i": 239,
+      "lang": "hi",
+      "target": "bataana",
+      "typed": "bataana",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1438,
+      "end": 1445
+    },
+    {
+      "i": 240,
+      "lang": "hi",
+      "target": "dekar",
+      "typed": "dekar",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1446,
+      "end": 1451
+    },
+    {
+      "i": 241,
+      "lang": "en",
+      "target": "i",
+      "typed": "i",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1453,
+      "end": 1454
+    },
+    {
+      "i": 242,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1455,
+      "end": 1456
+    },
+    {
+      "i": 243,
+      "lang": "en",
+      "target": "on",
+      "typed": "on",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1457,
+      "end": 1459
+    },
+    {
+      "i": 244,
+      "lang": "hi",
+      "target": "sunni",
+      "typed": "synni",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": true,
+      "start": 1460,
+      "end": 1465
+    },
+    {
+      "i": 245,
+      "lang": "hi",
+      "target": "hanske",
+      "typed": "ahnske",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 1466,
+      "end": 1472
+    },
+    {
+      "i": 246,
+      "lang": "en",
+      "target": "search",
+      "typed": "search",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 1473,
+      "end": 1479
+    },
+    {
+      "i": 247,
+      "lang": "en",
+      "target": "engines",
+      "typed": "engines",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1480,
+      "end": 1487
+    },
+    {
+      "i": 248,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1488,
+      "end": 1491
+    },
+    {
+      "i": 249,
+      "lang": "hi",
+      "target": "jani",
+      "typed": "jani",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1492,
+      "end": 1496
+    },
+    {
+      "i": 250,
+      "lang": "hi",
+      "target": "ve",
+      "typed": "ve",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1498,
+      "end": 1500
+    },
+    {
+      "i": 251,
+      "lang": "hi",
+      "target": "banane",
+      "typed": "banane",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1502,
+      "end": 1508
+    },
+    {
+      "i": 252,
+      "lang": "en",
+      "target": "info",
+      "typed": "ijfo",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 1511,
+      "end": 1515
+    },
+    {
+      "i": 253,
+      "lang": "en",
+      "target": "at",
+      "typed": "ay",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 1516,
+      "end": 1518
+    },
+    {
+      "i": 254,
+      "lang": "en",
+      "target": "which",
+      "typed": "which",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1519,
+      "end": 1524
+    },
+    {
+      "i": 255,
+      "lang": "hi",
+      "target": "ayodhya",
+      "typed": "ayodhya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1525,
+      "end": 1532
+    },
+    {
+      "i": 256,
+      "lang": "hi",
+      "target": "nau",
+      "typed": "nau",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1533,
+      "end": 1536
+    },
+    {
+      "i": 257,
+      "lang": "hi",
+      "target": "banawao",
+      "typed": "banawao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1537,
+      "end": 1544
+    },
+    {
+      "i": 258,
+      "lang": "hi",
+      "target": "jaake",
+      "typed": "jaake",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1545,
+      "end": 1550
+    },
+    {
+      "i": 259,
+      "lang": "en",
+      "target": "shouldn't",
+      "typed": "shouldn't",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1551,
+      "end": 1560
+    },
+    {
+      "i": 260,
+      "lang": "hi",
+      "target": "vali",
+      "typed": "vali",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1562,
+      "end": 1566
+    },
+    {
+      "i": 261,
+      "lang": "hi",
+      "target": "chalwao",
+      "typed": "chalwao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1567,
+      "end": 1574
+    },
+    {
+      "i": 262,
+      "lang": "hi",
+      "target": "kal",
+      "typed": "kal",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1576,
+      "end": 1579
+    },
+    {
+      "i": 263,
+      "lang": "hi",
+      "target": "milte",
+      "typed": "milte",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1580,
+      "end": 1585
+    },
+    {
+      "i": 264,
+      "lang": "hi",
+      "target": "se",
+      "typed": "se",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1586,
+      "end": 1588
+    },
+    {
+      "i": 265,
+      "lang": "hi",
+      "target": "Bhoolta",
+      "typed": "Bhoolta",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1591,
+      "end": 1598
+    },
+    {
+      "i": 266,
+      "lang": "nonsense",
+      "target": "graidhaand",
+      "typed": "graidhaand",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1599,
+      "end": 1609
+    },
+    {
+      "i": 267,
+      "lang": "hi",
+      "target": "kameena",
+      "typed": "kmeean",
+      "kinds": [
+        "swap",
+        "vowels"
+      ],
+      "self_fixed": true,
+      "start": 1610,
+      "end": 1616
+    },
+    {
+      "i": 268,
+      "lang": "hi",
+      "target": "pradhanmantri",
+      "typed": "pradhanmantri",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1617,
+      "end": 1630
+    },
+    {
+      "i": 269,
+      "lang": "hi",
+      "target": "recharge",
+      "typed": "recharge",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 1632,
+      "end": 1640
+    },
+    {
+      "i": 270,
+      "lang": "hi",
+      "target": "kai",
+      "typed": "kai",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1643,
+      "end": 1646
+    },
+    {
+      "i": 271,
+      "lang": "hi",
+      "target": "anuman",
+      "typed": "anuman",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1648,
+      "end": 1654
+    },
+    {
+      "i": 272,
+      "lang": "hi",
+      "target": "baithoge",
+      "typed": "baithoge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1655,
+      "end": 1663
+    },
+    {
+      "i": 273,
+      "lang": "hi",
+      "target": "saat",
+      "typed": "saat",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1664,
+      "end": 1668
+    },
+    {
+      "i": 274,
+      "lang": "number",
+      "target": "5",
+      "typed": "5",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1669,
+      "end": 1670
+    },
+    {
+      "i": 275,
+      "lang": "hi",
+      "target": "ke",
+      "typed": "ke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1672,
+      "end": 1674
+    },
+    {
+      "i": 276,
+      "lang": "hi",
+      "target": "hai",
+      "typed": "hai",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 1675,
+      "end": 1678
+    },
+    {
+      "i": 277,
+      "lang": "hi",
+      "target": "banaye",
+      "typed": "ganaye",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 1679,
+      "end": 1685
+    },
+    {
+      "i": 278,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1686,
+      "end": 1689
+    },
+    {
+      "i": 279,
+      "lang": "en",
+      "target": "an",
+      "typed": "an",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1690,
+      "end": 1692
+    },
+    {
+      "i": 280,
+      "lang": "en",
+      "target": "email",
+      "typed": "email",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1693,
+      "end": 1698
+    },
+    {
+      "i": 281,
+      "lang": "hi",
+      "target": "samajhao",
+      "typed": "samajhao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1699,
+      "end": 1707
+    },
+    {
+      "i": 282,
+      "lang": "en",
+      "target": "A",
+      "typed": "A",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1708,
+      "end": 1709
+    },
+    {
+      "i": 283,
+      "lang": "en",
+      "target": "large",
+      "typed": "large",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1710,
+      "end": 1715
+    },
+    {
+      "i": 284,
+      "lang": "en",
+      "target": "more",
+      "typed": "more",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1716,
+      "end": 1720
+    },
+    {
+      "i": 285,
+      "lang": "hi",
+      "target": "kort",
+      "typed": "kort",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1721,
+      "end": 1725
+    },
+    {
+      "i": 286,
+      "lang": "hi",
+      "target": "Baithogi",
+      "typed": "Baithogi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1728,
+      "end": 1736
+    },
+    {
+      "i": 287,
+      "lang": "en",
+      "target": "help",
+      "typed": "help",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1737,
+      "end": 1741
+    },
+    {
+      "i": 288,
+      "lang": "en",
+      "target": "with",
+      "typed": "with",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1742,
+      "end": 1746
+    },
+    {
+      "i": 289,
+      "lang": "en",
+      "target": "it",
+      "typed": "it",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1747,
+      "end": 1749
+    },
+    {
+      "i": 290,
+      "lang": "en",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1750,
+      "end": 1752
+    },
+    {
+      "i": 291,
+      "lang": "hi",
+      "target": "karravai",
+      "typed": "karravai",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1753,
+      "end": 1761
+    },
+    {
+      "i": 292,
+      "lang": "hi",
+      "target": "sunen",
+      "typed": "sunen",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1763,
+      "end": 1768
+    },
+    {
+      "i": 293,
+      "lang": "hi",
+      "target": "unhe",
+      "typed": "unhe",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1770,
+      "end": 1774
+    },
+    {
+      "i": 294,
+      "lang": "hi",
+      "target": "dekh",
+      "typed": "dekh",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1775,
+      "end": 1779
+    },
+    {
+      "i": 295,
+      "lang": "hi",
+      "target": "thi",
+      "typed": "thi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1780,
+      "end": 1783
+    },
+    {
+      "i": 296,
+      "lang": "hi",
+      "target": "krunga",
+      "typed": "krunga",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1784,
+      "end": 1790
+    },
+    {
+      "i": 297,
+      "lang": "number",
+      "target": "3:30",
+      "typed": "3:30",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1791,
+      "end": 1795
+    },
+    {
+      "i": 298,
+      "lang": "en",
+      "target": "lesbian",
+      "typed": "lesbian",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1796,
+      "end": 1803
+    },
+    {
+      "i": 299,
+      "lang": "nonsense",
+      "target": "gaajend",
+      "typed": "gaajend",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1804,
+      "end": 1811
+    },
+    {
+      "i": 300,
+      "lang": "en",
+      "target": "Web",
+      "typed": "Web",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1813,
+      "end": 1816
+    },
+    {
+      "i": 301,
+      "lang": "en",
+      "target": "browser",
+      "typed": "browser",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1817,
+      "end": 1824
+    },
+    {
+      "i": 302,
+      "lang": "en",
+      "target": "to",
+      "typed": "to",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1825,
+      "end": 1827
+    },
+    {
+      "i": 303,
+      "lang": "en",
+      "target": "featured",
+      "typed": "featured",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1828,
+      "end": 1836
+    },
+    {
+      "i": 304,
+      "lang": "hi",
+      "target": "samajhogi",
+      "typed": "samajhogi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1837,
+      "end": 1846
+    },
+    {
+      "i": 305,
+      "lang": "en",
+      "target": "Up",
+      "typed": "Up",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1847,
+      "end": 1849
+    },
+    {
+      "i": 306,
+      "lang": "en",
+      "target": "will",
+      "typed": "will",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1850,
+      "end": 1854
+    },
+    {
+      "i": 307,
+      "lang": "en",
+      "target": "also",
+      "typed": "also",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1855,
+      "end": 1859
+    },
+    {
+      "i": 308,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1860,
+      "end": 1861
+    },
+    {
+      "i": 309,
+      "lang": "en",
+      "target": "long",
+      "typed": "lon",
+      "kinds": [
+        "truncated"
+      ],
+      "self_fixed": false,
+      "start": 1862,
+      "end": 1865
+    },
+    {
+      "i": 310,
+      "lang": "hi",
+      "target": "bhoolni",
+      "typed": "hbooln",
+      "kinds": [
+        "swap",
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 1866,
+      "end": 1872
+    },
+    {
+      "i": 311,
+      "lang": "hi",
+      "target": "baje",
+      "typed": "baje",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1874,
+      "end": 1878
+    },
+    {
+      "i": 312,
+      "lang": "en",
+      "target": "says",
+      "typed": "says",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1879,
+      "end": 1883
+    },
+    {
+      "i": 313,
+      "lang": "hi",
+      "target": "Chuki",
+      "typed": "Chuoi",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 1885,
+      "end": 1890
+    },
+    {
+      "i": 314,
+      "lang": "hi",
+      "target": "miloge",
+      "typed": "miolge",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 1891,
+      "end": 1897
+    },
+    {
+      "i": 315,
+      "lang": "hi",
+      "target": "khaunga",
+      "typed": "khaunga",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1898,
+      "end": 1905
+    },
+    {
+      "i": 316,
+      "lang": "hi",
+      "target": "gaa",
+      "typed": "gaa",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1906,
+      "end": 1909
+    },
+    {
+      "i": 317,
+      "lang": "hi",
+      "target": "samajhi",
+      "typed": "samajhi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1911,
+      "end": 1918
+    },
+    {
+      "i": 318,
+      "lang": "hi",
+      "target": "karwa",
+      "typed": "karwa",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1919,
+      "end": 1924
+    },
+    {
+      "i": 319,
+      "lang": "hi",
+      "target": "chhod",
+      "typed": "chohd",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 1925,
+      "end": 1930
+    },
+    {
+      "i": 320,
+      "lang": "en",
+      "target": "negative",
+      "typed": "negattive",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 1931,
+      "end": 1940
+    },
+    {
+      "i": 321,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1941,
+      "end": 1944
+    },
+    {
+      "i": 322,
+      "lang": "en",
+      "target": "login",
+      "typed": "logn",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 1945,
+      "end": 1949
+    },
+    {
+      "i": 323,
+      "lang": "en",
+      "target": "name",
+      "typed": "namr",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 1951,
+      "end": 1955
+    },
+    {
+      "i": 324,
+      "lang": "hi",
+      "target": "baithoge",
+      "typed": "baithoge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1956,
+      "end": 1964
+    },
+    {
+      "i": 325,
+      "lang": "number",
+      "target": "1st",
+      "typed": "1st",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1965,
+      "end": 1968
+    },
+    {
+      "i": 326,
+      "lang": "hi",
+      "target": "krna",
+      "typed": "krna",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1970,
+      "end": 1974
+    },
+    {
+      "i": 327,
+      "lang": "hi",
+      "target": "bulate",
+      "typed": "bulate",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1975,
+      "end": 1981
+    },
+    {
+      "i": 328,
+      "lang": "hi",
+      "target": "kumar",
+      "typed": "kumar",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1982,
+      "end": 1987
+    },
+    {
+      "i": 329,
+      "lang": "en",
+      "target": "who",
+      "typed": "whk",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": true,
+      "start": 1988,
+      "end": 1991
+    },
+    {
+      "i": 330,
+      "lang": "en",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1992,
+      "end": 1994
+    },
+    {
+      "i": 331,
+      "lang": "en",
+      "target": "it",
+      "typed": "ti",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 1995,
+      "end": 1997
+    },
+    {
+      "i": 332,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 1998,
+      "end": 1999
+    },
+    {
+      "i": 333,
+      "lang": "en",
+      "target": "very",
+      "typed": "very",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2001,
+      "end": 2005
+    },
+    {
+      "i": 334,
+      "lang": "en",
+      "target": "simple",
+      "typed": "simple",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2006,
+      "end": 2012
+    },
+    {
+      "i": 335,
+      "lang": "en",
+      "target": "but",
+      "typed": "btu",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2013,
+      "end": 2016
+    },
+    {
+      "i": 336,
+      "lang": "en",
+      "target": "we",
+      "typed": "we",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2017,
+      "end": 2019
+    },
+    {
+      "i": 337,
+      "lang": "en",
+      "target": "were",
+      "typed": "were",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2020,
+      "end": 2024
+    },
+    {
+      "i": 338,
+      "lang": "en",
+      "target": "will",
+      "typed": "will",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2025,
+      "end": 2029
+    },
+    {
+      "i": 339,
+      "lang": "en",
+      "target": "continue",
+      "typed": "contniue",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2030,
+      "end": 2038
+    },
+    {
+      "i": 340,
+      "lang": "en",
+      "target": "his",
+      "typed": "his",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2039,
+      "end": 2042
+    },
+    {
+      "i": 341,
+      "lang": "hi",
+      "target": "chacha",
+      "typed": "chacha",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2045,
+      "end": 2051
+    },
+    {
+      "i": 342,
+      "lang": "hi",
+      "target": "najar",
+      "typed": "nauar",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 2052,
+      "end": 2057
+    },
+    {
+      "i": 343,
+      "lang": "hi",
+      "target": "khale",
+      "typed": "khale",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2058,
+      "end": 2063
+    },
+    {
+      "i": 344,
+      "lang": "en",
+      "target": "there",
+      "typed": "there",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2064,
+      "end": 2069
+    },
+    {
+      "i": 345,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2071,
+      "end": 2074
+    },
+    {
+      "i": 346,
+      "lang": "hi",
+      "target": "gaadi",
+      "typed": "gaadi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2075,
+      "end": 2080
+    },
+    {
+      "i": 347,
+      "lang": "hi",
+      "target": "aur",
+      "typed": "aur",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2081,
+      "end": 2084
+    },
+    {
+      "i": 348,
+      "lang": "hi",
+      "target": "karti",
+      "typed": "karti",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2086,
+      "end": 2091
+    },
+    {
+      "i": 349,
+      "lang": "hi",
+      "target": "karegi",
+      "typed": "karegi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2092,
+      "end": 2098
+    },
+    {
+      "i": 350,
+      "lang": "en",
+      "target": "before",
+      "typed": "before",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2099,
+      "end": 2105
+    },
+    {
+      "i": 351,
+      "lang": "en",
+      "target": "i",
+      "typed": "i",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2106,
+      "end": 2107
+    },
+    {
+      "i": 352,
+      "lang": "hi",
+      "target": "hue",
+      "typed": "uhe",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2108,
+      "end": 2111
+    },
+    {
+      "i": 353,
+      "lang": "hi",
+      "target": "sunao",
+      "typed": "sunao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2112,
+      "end": 2117
+    },
+    {
+      "i": 354,
+      "lang": "en",
+      "target": "Resource",
+      "typed": "Resource",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2120,
+      "end": 2128
+    },
+    {
+      "i": 355,
+      "lang": "en",
+      "target": "of",
+      "typed": "of",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2131,
+      "end": 2133
+    },
+    {
+      "i": 356,
+      "lang": "en",
+      "target": "david",
+      "typed": "david",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2134,
+      "end": 2139
+    },
+    {
+      "i": 357,
+      "lang": "en",
+      "target": "session",
+      "typed": "session",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 2141,
+      "end": 2148
+    },
+    {
+      "i": 358,
+      "lang": "hi",
+      "target": "aae",
+      "typed": "aae",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2150,
+      "end": 2153
+    },
+    {
+      "i": 359,
+      "lang": "hi",
+      "target": "daalegi",
+      "typed": "daaklegi",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 2154,
+      "end": 2162
+    },
+    {
+      "i": 360,
+      "lang": "hi",
+      "target": "bhejaye",
+      "typed": "bhejaye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2163,
+      "end": 2170
+    },
+    {
+      "i": 361,
+      "lang": "hi",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2171,
+      "end": 2173
+    },
+    {
+      "i": 362,
+      "lang": "en",
+      "target": "the",
+      "typed": "teh",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2174,
+      "end": 2177
+    },
+    {
+      "i": 363,
+      "lang": "en",
+      "target": "most",
+      "typed": "most",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2178,
+      "end": 2182
+    },
+    {
+      "i": 364,
+      "lang": "en",
+      "target": "common",
+      "typed": "common",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2183,
+      "end": 2189
+    },
+    {
+      "i": 365,
+      "lang": "en",
+      "target": "stock",
+      "typed": "stock",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2190,
+      "end": 2195
+    },
+    {
+      "i": 366,
+      "lang": "hi",
+      "target": "devi",
+      "typed": "sdvi",
+      "kinds": [
+        "swap",
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 2196,
+      "end": 2200
+    },
+    {
+      "i": 367,
+      "lang": "en",
+      "target": "search",
+      "typed": "search",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2202,
+      "end": 2208
+    },
+    {
+      "i": 368,
+      "lang": "number",
+      "target": "4",
+      "typed": "4",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2209,
+      "end": 2210
+    },
+    {
+      "i": 369,
+      "lang": "hi",
+      "target": "Chalni",
+      "typed": "Chalni",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2216,
+      "end": 2222
+    },
+    {
+      "i": 370,
+      "lang": "number",
+      "target": "15",
+      "typed": "15",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2223,
+      "end": 2225
+    },
+    {
+      "i": 371,
+      "lang": "en",
+      "target": "not",
+      "typed": "not",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 2226,
+      "end": 2229
+    },
+    {
+      "i": 372,
+      "lang": "en",
+      "target": "like",
+      "typed": "lkie",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2230,
+      "end": 2234
+    },
+    {
+      "i": 373,
+      "lang": "en",
+      "target": "that's",
+      "typed": "that's",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2235,
+      "end": 2241
+    },
+    {
+      "i": 374,
+      "lang": "en",
+      "target": "designs",
+      "typed": "designs",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2242,
+      "end": 2249
+    },
+    {
+      "i": 375,
+      "lang": "en",
+      "target": "in",
+      "typed": "in",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2250,
+      "end": 2252
+    },
+    {
+      "i": 376,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2253,
+      "end": 2256
+    },
+    {
+      "i": 377,
+      "lang": "hi",
+      "target": "dogi",
+      "typed": "dogi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2257,
+      "end": 2261
+    },
+    {
+      "i": 378,
+      "lang": "en",
+      "target": "are",
+      "typed": "are",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2262,
+      "end": 2265
+    },
+    {
+      "i": 379,
+      "lang": "hi",
+      "target": "ne",
+      "typed": "ne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2266,
+      "end": 2268
+    },
+    {
+      "i": 380,
+      "lang": "en",
+      "target": "Three",
+      "typed": "Tree",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 2270,
+      "end": 2274
+    },
+    {
+      "i": 381,
+      "lang": "en",
+      "target": "learning",
+      "typed": "learning",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2275,
+      "end": 2283
+    },
+    {
+      "i": 382,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2284,
+      "end": 2287
+    },
+    {
+      "i": 383,
+      "lang": "hi",
+      "target": "Ke",
+      "typed": "Ke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2288,
+      "end": 2290
+    },
+    {
+      "i": 384,
+      "lang": "hi",
+      "target": "bhool",
+      "typed": "bhool",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2291,
+      "end": 2296
+    },
+    {
+      "i": 385,
+      "lang": "hi",
+      "target": "shanti",
+      "typed": "shan",
+      "kinds": [
+        "truncated"
+      ],
+      "self_fixed": false,
+      "start": 2297,
+      "end": 2301
+    },
+    {
+      "i": 386,
+      "lang": "en",
+      "target": "take",
+      "typed": "take",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2302,
+      "end": 2306
+    },
+    {
+      "i": 387,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2307,
+      "end": 2310
+    },
+    {
+      "i": 388,
+      "lang": "en",
+      "target": "same",
+      "typed": "same",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2311,
+      "end": 2315
+    },
+    {
+      "i": 389,
+      "lang": "en",
+      "target": "or",
+      "typed": "or",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2317,
+      "end": 2319
+    },
+    {
+      "i": 390,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 2320,
+      "end": 2323
+    },
+    {
+      "i": 391,
+      "lang": "en",
+      "target": "same",
+      "typed": "saem",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2324,
+      "end": 2328
+    },
+    {
+      "i": 392,
+      "lang": "en",
+      "target": "have",
+      "typed": "have",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2329,
+      "end": 2333
+    },
+    {
+      "i": 393,
+      "lang": "en",
+      "target": "on",
+      "typed": "on",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2334,
+      "end": 2336
+    },
+    {
+      "i": 394,
+      "lang": "en",
+      "target": "the",
+      "typed": "ths",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 2337,
+      "end": 2340
+    },
+    {
+      "i": 395,
+      "lang": "en",
+      "target": "case",
+      "typed": "case",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2341,
+      "end": 2345
+    },
+    {
+      "i": 396,
+      "lang": "nonsense",
+      "target": "fodushaim",
+      "typed": "fodushaim",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2346,
+      "end": 2355
+    },
+    {
+      "i": 397,
+      "lang": "en",
+      "target": "world",
+      "typed": "world",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2357,
+      "end": 2362
+    },
+    {
+      "i": 398,
+      "lang": "en",
+      "target": "leader",
+      "typed": "leader",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2363,
+      "end": 2369
+    },
+    {
+      "i": 399,
+      "lang": "en",
+      "target": "who",
+      "typed": "whbo",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 2371,
+      "end": 2375
+    },
+    {
+      "i": 400,
+      "lang": "en",
+      "target": "are",
+      "typed": "ae",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 2376,
+      "end": 2378
+    },
+    {
+      "i": 401,
+      "lang": "en",
+      "target": "i'm",
+      "typed": "i'm",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2379,
+      "end": 2382
+    },
+    {
+      "i": 402,
+      "lang": "hi",
+      "target": "dikhayegi",
+      "typed": "dikhayegi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2384,
+      "end": 2393
+    },
+    {
+      "i": 403,
+      "lang": "hi",
+      "target": "pariksha",
+      "typed": "pariksha",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2394,
+      "end": 2402
+    },
+    {
+      "i": 404,
+      "lang": "en",
+      "target": "page",
+      "typed": "page",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2403,
+      "end": 2407
+    },
+    {
+      "i": 405,
+      "lang": "en",
+      "target": "to",
+      "typed": "to",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2408,
+      "end": 2410
+    },
+    {
+      "i": 406,
+      "lang": "en",
+      "target": "this",
+      "typed": "ths",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 2411,
+      "end": 2414
+    },
+    {
+      "i": 407,
+      "lang": "en",
+      "target": "Black",
+      "typed": "Balck",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2418,
+      "end": 2423
+    },
+    {
+      "i": 408,
+      "lang": "hi",
+      "target": "behar",
+      "typed": "behar",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2424,
+      "end": 2429
+    },
+    {
+      "i": 409,
+      "lang": "hi",
+      "target": "batati",
+      "typed": "batati",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2430,
+      "end": 2436
+    },
+    {
+      "i": 410,
+      "lang": "en",
+      "target": "that",
+      "typed": "tjat",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 2438,
+      "end": 2442
+    },
+    {
+      "i": 411,
+      "lang": "en",
+      "target": "was",
+      "typed": "wss",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 2443,
+      "end": 2446
+    },
+    {
+      "i": 412,
+      "lang": "hi",
+      "target": "jate",
+      "typed": "jate",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2447,
+      "end": 2451
+    },
+    {
+      "i": 413,
+      "lang": "en",
+      "target": "doesn't",
+      "typed": "doesn't",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2452,
+      "end": 2459
+    },
+    {
+      "i": 414,
+      "lang": "en",
+      "target": "home",
+      "typed": "hmoe",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2460,
+      "end": 2464
+    },
+    {
+      "i": 415,
+      "lang": "nonsense",
+      "target": "thudam",
+      "typed": "thudam",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2466,
+      "end": 2472
+    },
+    {
+      "i": 416,
+      "lang": "hi",
+      "target": "khake",
+      "typed": "khake",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2473,
+      "end": 2478
+    },
+    {
+      "i": 417,
+      "lang": "en",
+      "target": "couldn't",
+      "typed": "couldn't",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2479,
+      "end": 2487
+    },
+    {
+      "i": 418,
+      "lang": "number",
+      "target": "3:30",
+      "typed": "3:30",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2488,
+      "end": 2492
+    },
+    {
+      "i": 419,
+      "lang": "en",
+      "target": "post",
+      "typed": "post",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2494,
+      "end": 2498
+    },
+    {
+      "i": 420,
+      "lang": "en",
+      "target": "subject",
+      "typed": "subject",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2500,
+      "end": 2507
+    },
+    {
+      "i": 421,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2508,
+      "end": 2511
+    },
+    {
+      "i": 422,
+      "lang": "en",
+      "target": "michigan",
+      "typed": "michigan",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2513,
+      "end": 2521
+    },
+    {
+      "i": 423,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2522,
+      "end": 2525
+    },
+    {
+      "i": 424,
+      "lang": "en",
+      "target": "same",
+      "typed": "same",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2526,
+      "end": 2530
+    },
+    {
+      "i": 425,
+      "lang": "en",
+      "target": "day",
+      "typed": "day",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2531,
+      "end": 2534
+    },
+    {
+      "i": 426,
+      "lang": "hi",
+      "target": "jata",
+      "typed": "jata",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2535,
+      "end": 2539
+    },
+    {
+      "i": 427,
+      "lang": "hi",
+      "target": "karne",
+      "typed": "karn",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 2540,
+      "end": 2544
+    },
+    {
+      "i": 428,
+      "lang": "en",
+      "target": "asked",
+      "typed": "asked",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2545,
+      "end": 2550
+    },
+    {
+      "i": 429,
+      "lang": "en",
+      "target": "if",
+      "typed": "if",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2551,
+      "end": 2553
+    },
+    {
+      "i": 430,
+      "lang": "en",
+      "target": "see",
+      "typed": "see",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2554,
+      "end": 2557
+    },
+    {
+      "i": 431,
+      "lang": "en",
+      "target": "doesn't",
+      "typed": "doesnt",
+      "kinds": [
+        "apostrophe"
+      ],
+      "self_fixed": false,
+      "start": 2558,
+      "end": 2564
+    },
+    {
+      "i": 432,
+      "lang": "hi",
+      "target": "yeh",
+      "typed": "eyh",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2569,
+      "end": 2572
+    },
+    {
+      "i": 433,
+      "lang": "hi",
+      "target": "ka",
+      "typed": "ka",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2574,
+      "end": 2576
+    },
+    {
+      "i": 434,
+      "lang": "hi",
+      "target": "pair",
+      "typed": "apir",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2577,
+      "end": 2581
+    },
+    {
+      "i": 435,
+      "lang": "hi",
+      "target": "chand",
+      "typed": "chand",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2583,
+      "end": 2588
+    },
+    {
+      "i": 436,
+      "lang": "hi",
+      "target": "khilaadiyon",
+      "typed": "khilaadiyon",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2589,
+      "end": 2600
+    },
+    {
+      "i": 437,
+      "lang": "hi",
+      "target": "thi",
+      "typed": "tih",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2603,
+      "end": 2606
+    },
+    {
+      "i": 438,
+      "lang": "hi",
+      "target": "hue",
+      "typed": "heu",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2607,
+      "end": 2610
+    },
+    {
+      "i": 439,
+      "lang": "hi",
+      "target": "daaloge",
+      "typed": "daaloge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2611,
+      "end": 2618
+    },
+    {
+      "i": 440,
+      "lang": "hi",
+      "target": "kyunki",
+      "typed": "kyunki",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 2620,
+      "end": 2626
+    },
+    {
+      "i": 441,
+      "lang": "hi",
+      "target": "bike",
+      "typed": "bike",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 2627,
+      "end": 2631
+    },
+    {
+      "i": 442,
+      "lang": "hi",
+      "target": "aam",
+      "typed": "aam",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2632,
+      "end": 2635
+    },
+    {
+      "i": 443,
+      "lang": "en",
+      "target": "long",
+      "typed": "long",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 2636,
+      "end": 2640
+    },
+    {
+      "i": 444,
+      "lang": "hi",
+      "target": "pratibandh",
+      "typed": "pratibandh",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2641,
+      "end": 2651
+    },
+    {
+      "i": 445,
+      "lang": "en",
+      "target": "that",
+      "typed": "that",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2652,
+      "end": 2656
+    },
+    {
+      "i": 446,
+      "lang": "en",
+      "target": "have",
+      "typed": "have",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2657,
+      "end": 2661
+    },
+    {
+      "i": 447,
+      "lang": "en",
+      "target": "any",
+      "typed": "any",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2663,
+      "end": 2666
+    },
+    {
+      "i": 448,
+      "lang": "en",
+      "target": "such",
+      "typed": "such",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2667,
+      "end": 2671
+    },
+    {
+      "i": 449,
+      "lang": "hi",
+      "target": "hojao",
+      "typed": "hojao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2672,
+      "end": 2677
+    },
+    {
+      "i": 450,
+      "lang": "hi",
+      "target": "parti",
+      "typed": "parti",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2678,
+      "end": 2683
+    },
+    {
+      "i": 451,
+      "lang": "hi",
+      "target": "bhoologi",
+      "typed": "bhoologi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2685,
+      "end": 2693
+    },
+    {
+      "i": 452,
+      "lang": "hi",
+      "target": "jaaniye",
+      "typed": "jaaniye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2695,
+      "end": 2702
+    },
+    {
+      "i": 453,
+      "lang": "hi",
+      "target": "gai",
+      "typed": "gai",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2703,
+      "end": 2706
+    },
+    {
+      "i": 454,
+      "lang": "hi",
+      "target": "aaj",
+      "typed": "aaj",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2707,
+      "end": 2710
+    },
+    {
+      "i": 455,
+      "lang": "hi",
+      "target": "aaya",
+      "typed": "aaya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2712,
+      "end": 2716
+    },
+    {
+      "i": 456,
+      "lang": "hi",
+      "target": "iske",
+      "typed": "iskw",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 2718,
+      "end": 2722
+    },
+    {
+      "i": 457,
+      "lang": "hi",
+      "target": "hoon",
+      "typed": "hoon",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2724,
+      "end": 2728
+    },
+    {
+      "i": 458,
+      "lang": "hi",
+      "target": "Dikhaungi",
+      "typed": "Dikhaungi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2730,
+      "end": 2739
+    },
+    {
+      "i": 459,
+      "lang": "hi",
+      "target": "kariyega",
+      "typed": "kariy ega",
+      "kinds": [
+        "split"
+      ],
+      "self_fixed": false,
+      "start": 2740,
+      "end": 2749
+    },
+    {
+      "i": 460,
+      "lang": "hi",
+      "target": "chala",
+      "typed": "chala",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2750,
+      "end": 2755
+    },
+    {
+      "i": 461,
+      "lang": "hi",
+      "target": "aaja",
+      "typed": "aaja",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2756,
+      "end": 2760
+    },
+    {
+      "i": 462,
+      "lang": "hi",
+      "target": "batati",
+      "typed": "batati",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2761,
+      "end": 2767
+    },
+    {
+      "i": 463,
+      "lang": "en",
+      "target": "for",
+      "typed": "ofcr",
+      "kinds": [
+        "swap",
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 2768,
+      "end": 2772
+    },
+    {
+      "i": 464,
+      "lang": "hi",
+      "target": "account",
+      "typed": "account",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 2773,
+      "end": 2780
+    },
+    {
+      "i": 465,
+      "lang": "hi",
+      "target": "ki",
+      "typed": "ik",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2781,
+      "end": 2783
+    },
+    {
+      "i": 466,
+      "lang": "hi",
+      "target": "Bataiyega",
+      "typed": "Bataiyega",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2784,
+      "end": 2793
+    },
+    {
+      "i": 467,
+      "lang": "hi",
+      "target": "aana",
+      "typed": "aana",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2794,
+      "end": 2798
+    },
+    {
+      "i": 468,
+      "lang": "hi",
+      "target": "chalta",
+      "typed": "chalta",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2799,
+      "end": 2805
+    },
+    {
+      "i": 469,
+      "lang": "hi",
+      "target": "sake",
+      "typed": "sake",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2806,
+      "end": 2810
+    },
+    {
+      "i": 470,
+      "lang": "hi",
+      "target": "batana",
+      "typed": "batana",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2811,
+      "end": 2817
+    },
+    {
+      "i": 471,
+      "lang": "hi",
+      "target": "aayenge",
+      "typed": "aayenge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2818,
+      "end": 2825
+    },
+    {
+      "i": 472,
+      "lang": "hi",
+      "target": "hai",
+      "typed": "hi",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 2826,
+      "end": 2828
+    },
+    {
+      "i": 473,
+      "lang": "hi",
+      "target": "ladka",
+      "typed": "ladka",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2829,
+      "end": 2834
+    },
+    {
+      "i": 474,
+      "lang": "hi",
+      "target": "Rup",
+      "typed": "Ruup",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 2836,
+      "end": 2840
+    },
+    {
+      "i": 475,
+      "lang": "hi",
+      "target": "khalo",
+      "typed": "kjalo",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 2841,
+      "end": 2846
+    },
+    {
+      "i": 476,
+      "lang": "hi",
+      "target": "sunungi",
+      "typed": "sunungi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2848,
+      "end": 2855
+    },
+    {
+      "i": 477,
+      "lang": "hi",
+      "target": "satra",
+      "typed": "satra",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2856,
+      "end": 2861
+    },
+    {
+      "i": 478,
+      "lang": "en",
+      "target": "to",
+      "typed": "to",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2862,
+      "end": 2864
+    },
+    {
+      "i": 479,
+      "lang": "en",
+      "target": "get",
+      "typed": "get",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2865,
+      "end": 2868
+    },
+    {
+      "i": 480,
+      "lang": "en",
+      "target": "participants",
+      "typed": "paticipants",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 2869,
+      "end": 2880
+    },
+    {
+      "i": 481,
+      "lang": "en",
+      "target": "articles",
+      "typed": "articlse",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 2881,
+      "end": 2889
+    },
+    {
+      "i": 482,
+      "lang": "en",
+      "target": "only",
+      "typed": "only",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2890,
+      "end": 2894
+    },
+    {
+      "i": 483,
+      "lang": "nonsense",
+      "target": "skoutroon",
+      "typed": "skoutroon",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2895,
+      "end": 2904
+    },
+    {
+      "i": 484,
+      "lang": "en",
+      "target": "it",
+      "typed": "it",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2905,
+      "end": 2907
+    },
+    {
+      "i": 485,
+      "lang": "hi",
+      "target": "chalwana",
+      "typed": "chalwana",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2908,
+      "end": 2916
+    },
+    {
+      "i": 486,
+      "lang": "nonsense",
+      "target": "hoopryzaix",
+      "typed": "hoopryzaix",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2917,
+      "end": 2927
+    },
+    {
+      "i": 487,
+      "lang": "hi",
+      "target": "kya",
+      "typed": "kya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2928,
+      "end": 2931
+    },
+    {
+      "i": 488,
+      "lang": "hi",
+      "target": "bhejte",
+      "typed": "bhejte",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2933,
+      "end": 2939
+    },
+    {
+      "i": 489,
+      "lang": "hi",
+      "target": "bolke",
+      "typed": "bolke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2942,
+      "end": 2947
+    },
+    {
+      "i": 490,
+      "lang": "hi",
+      "target": "gir",
+      "typed": "gir",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2949,
+      "end": 2952
+    },
+    {
+      "i": 491,
+      "lang": "en",
+      "target": "home",
+      "typed": "hokme",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 2953,
+      "end": 2958
+    },
+    {
+      "i": 492,
+      "lang": "en",
+      "target": "each",
+      "typed": "each",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2959,
+      "end": 2963
+    },
+    {
+      "i": 493,
+      "lang": "en",
+      "target": "receive",
+      "typed": "receivs",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 2964,
+      "end": 2971
+    },
+    {
+      "i": 494,
+      "lang": "en",
+      "target": "didn't",
+      "typed": "didn't",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2972,
+      "end": 2978
+    },
+    {
+      "i": 495,
+      "lang": "en",
+      "target": "get",
+      "typed": "get",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2979,
+      "end": 2982
+    },
+    {
+      "i": 496,
+      "lang": "hi",
+      "target": "Hoti",
+      "typed": "Hot",
+      "kinds": [
+        "truncated"
+      ],
+      "self_fixed": false,
+      "start": 2984,
+      "end": 2987
+    },
+    {
+      "i": 497,
+      "lang": "hi",
+      "target": "khane",
+      "typed": "khane",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2989,
+      "end": 2994
+    },
+    {
+      "i": 498,
+      "lang": "hi",
+      "target": "aa",
+      "typed": "aa",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 2995,
+      "end": 2997
+    },
+    {
+      "i": 499,
+      "lang": "hi",
+      "target": "sankhya",
+      "typed": "sankuya",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 2998,
+      "end": 3005
+    },
+    {
+      "i": 500,
+      "lang": "hi",
+      "target": "ne",
+      "typed": "ne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3006,
+      "end": 3008
+    },
+    {
+      "i": 501,
+      "lang": "hi",
+      "target": "len",
+      "typed": "len",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3010,
+      "end": 3013
+    },
+    {
+      "i": 502,
+      "lang": "hi",
+      "target": "dal",
+      "typed": "xal",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 3015,
+      "end": 3018
+    },
+    {
+      "i": 503,
+      "lang": "hi",
+      "target": "chhodne",
+      "typed": "chhodne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3023,
+      "end": 3030
+    },
+    {
+      "i": 504,
+      "lang": "en",
+      "target": "are",
+      "typed": "are",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3031,
+      "end": 3034
+    },
+    {
+      "i": 505,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3035,
+      "end": 3038
+    },
+    {
+      "i": 506,
+      "lang": "en",
+      "target": "problem",
+      "typed": "porblemj",
+      "kinds": [
+        "swap",
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 3039,
+      "end": 3047
+    },
+    {
+      "i": 507,
+      "lang": "en",
+      "target": "will",
+      "typed": "will",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3048,
+      "end": 3052
+    },
+    {
+      "i": 508,
+      "lang": "en",
+      "target": "as",
+      "typed": "as",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3057,
+      "end": 3059
+    },
+    {
+      "i": 509,
+      "lang": "en",
+      "target": "johnson",
+      "typed": "johnson",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3060,
+      "end": 3067
+    },
+    {
+      "i": 510,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3068,
+      "end": 3071
+    },
+    {
+      "i": 511,
+      "lang": "en",
+      "target": "more",
+      "typed": "more",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3072,
+      "end": 3076
+    },
+    {
+      "i": 512,
+      "lang": "nonsense",
+      "target": "aagheepee",
+      "typed": "aagheepee",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3077,
+      "end": 3086
+    },
+    {
+      "i": 513,
+      "lang": "hi",
+      "target": "ke",
+      "typed": "ke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3087,
+      "end": 3089
+    },
+    {
+      "i": 514,
+      "lang": "hi",
+      "target": "dhund",
+      "typed": "dhund",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3090,
+      "end": 3095
+    },
+    {
+      "i": 515,
+      "lang": "en",
+      "target": "for",
+      "typed": "for",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3096,
+      "end": 3099
+    },
+    {
+      "i": 516,
+      "lang": "number",
+      "target": "2nd",
+      "typed": "2nd",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3100,
+      "end": 3103
+    },
+    {
+      "i": 517,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3104,
+      "end": 3107
+    },
+    {
+      "i": 518,
+      "lang": "en",
+      "target": "following",
+      "typed": "following",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3108,
+      "end": 3117
+    },
+    {
+      "i": 519,
+      "lang": "en",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3118,
+      "end": 3120
+    },
+    {
+      "i": 520,
+      "lang": "en",
+      "target": "not",
+      "typed": "not",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3121,
+      "end": 3124
+    },
+    {
+      "i": 521,
+      "lang": "hi",
+      "target": "vo",
+      "typed": "vo",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3125,
+      "end": 3127
+    },
+    {
+      "i": 522,
+      "lang": "en",
+      "target": "with",
+      "typed": "with",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3128,
+      "end": 3132
+    },
+    {
+      "i": 523,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3133,
+      "end": 3134
+    },
+    {
+      "i": 524,
+      "lang": "en",
+      "target": "number",
+      "typed": "number",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3135,
+      "end": 3141
+    },
+    {
+      "i": 525,
+      "lang": "en",
+      "target": "answer",
+      "typed": "answer",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3142,
+      "end": 3148
+    },
+    {
+      "i": 526,
+      "lang": "hi",
+      "target": "message",
+      "typed": "message",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3149,
+      "end": 3156
+    },
+    {
+      "i": 527,
+      "lang": "hi",
+      "target": "karo",
+      "typed": "karo",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3158,
+      "end": 3162
+    },
+    {
+      "i": 528,
+      "lang": "en",
+      "target": "exactly",
+      "typed": "exactly",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3164,
+      "end": 3171
+    },
+    {
+      "i": 529,
+      "lang": "hi",
+      "target": "banawa",
+      "typed": "banawa",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3172,
+      "end": 3178
+    },
+    {
+      "i": 530,
+      "lang": "hi",
+      "target": "andar",
+      "typed": "andarr",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 3179,
+      "end": 3185
+    },
+    {
+      "i": 531,
+      "lang": "hi",
+      "target": "chai",
+      "typed": "xhai",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": true,
+      "start": 3186,
+      "end": 3190
+    },
+    {
+      "i": 532,
+      "lang": "hi",
+      "target": "bataya",
+      "typed": "bataya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3191,
+      "end": 3197
+    },
+    {
+      "i": 533,
+      "lang": "hi",
+      "target": "chalen",
+      "typed": "chalen",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3198,
+      "end": 3204
+    },
+    {
+      "i": 534,
+      "lang": "en",
+      "target": "made",
+      "typed": "made",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3205,
+      "end": 3209
+    },
+    {
+      "i": 535,
+      "lang": "en",
+      "target": "from",
+      "typed": "from",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3211,
+      "end": 3215
+    },
+    {
+      "i": 536,
+      "lang": "en",
+      "target": "row",
+      "typed": "row",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3216,
+      "end": 3219
+    },
+    {
+      "i": 537,
+      "lang": "en",
+      "target": "of",
+      "typed": "of",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3220,
+      "end": 3222
+    },
+    {
+      "i": 538,
+      "lang": "hi",
+      "target": "khaungi",
+      "typed": "khaungi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3223,
+      "end": 3230
+    },
+    {
+      "i": 539,
+      "lang": "en",
+      "target": "Email",
+      "typed": "Email",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3235,
+      "end": 3240
+    },
+    {
+      "i": 540,
+      "lang": "en",
+      "target": "you",
+      "typed": "ylu",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 3241,
+      "end": 3244
+    },
+    {
+      "i": 541,
+      "lang": "en",
+      "target": "industry",
+      "typed": "industry",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3245,
+      "end": 3253
+    },
+    {
+      "i": 542,
+      "lang": "en",
+      "target": "leader",
+      "typed": "leader",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3254,
+      "end": 3260
+    },
+    {
+      "i": 543,
+      "lang": "en",
+      "target": "of",
+      "typed": "of",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3262,
+      "end": 3264
+    },
+    {
+      "i": 544,
+      "lang": "en",
+      "target": "that",
+      "typed": "that",
+      "kinds": [
+        "joined"
+      ],
+      "self_fixed": false,
+      "start": 3265,
+      "end": 3269
+    },
+    {
+      "i": 545,
+      "lang": "en",
+      "target": "you",
+      "typed": "you",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3269,
+      "end": 3272
+    },
+    {
+      "i": 546,
+      "lang": "hi",
+      "target": "aapki",
+      "typed": "aapki",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3273,
+      "end": 3278
+    },
+    {
+      "i": 547,
+      "lang": "hi",
+      "target": "bacchon",
+      "typed": "bcchon",
+      "kinds": [
+        "vowels"
+      ],
+      "self_fixed": false,
+      "start": 3279,
+      "end": 3285
+    },
+    {
+      "i": 548,
+      "lang": "hi",
+      "target": "byaj",
+      "typed": "byaj",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3286,
+      "end": 3290
+    },
+    {
+      "i": 549,
+      "lang": "hi",
+      "target": "nahin",
+      "typed": "nah",
+      "kinds": [
+        "truncated"
+      ],
+      "self_fixed": false,
+      "start": 3291,
+      "end": 3294
+    },
+    {
+      "i": 550,
+      "lang": "hi",
+      "target": "yeh",
+      "typed": "yh",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 3295,
+      "end": 3297
+    },
+    {
+      "i": 551,
+      "lang": "en",
+      "target": "page",
+      "typed": "page",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3298,
+      "end": 3302
+    },
+    {
+      "i": 552,
+      "lang": "en",
+      "target": "at",
+      "typed": "at",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3303,
+      "end": 3305
+    },
+    {
+      "i": 553,
+      "lang": "hi",
+      "target": "yah",
+      "typed": "yah",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3307,
+      "end": 3310
+    },
+    {
+      "i": 554,
+      "lang": "hi",
+      "target": "rog",
+      "typed": "rog",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3311,
+      "end": 3314
+    },
+    {
+      "i": 555,
+      "lang": "hi",
+      "target": "bhoolaye",
+      "typed": "bhoolaye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3315,
+      "end": 3323
+    },
+    {
+      "i": 556,
+      "lang": "hi",
+      "target": "mah",
+      "typed": "mah",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3324,
+      "end": 3327
+    },
+    {
+      "i": 557,
+      "lang": "hi",
+      "target": "miliyega",
+      "typed": "miliyega",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 3328,
+      "end": 3336
+    },
+    {
+      "i": 558,
+      "lang": "hi",
+      "target": "apni",
+      "typed": "apni",
+      "kinds": [
+        "joined"
+      ],
+      "self_fixed": false,
+      "start": 3337,
+      "end": 3341
+    },
+    {
+      "i": 559,
+      "lang": "hi",
+      "target": "bhejkar",
+      "typed": "buejkar",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 3341,
+      "end": 3348
+    },
+    {
+      "i": 560,
+      "lang": "hi",
+      "target": "kaat",
+      "typed": "kaat",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3349,
+      "end": 3353
+    },
+    {
+      "i": 561,
+      "lang": "hi",
+      "target": "ke",
+      "typed": "ke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3354,
+      "end": 3356
+    },
+    {
+      "i": 562,
+      "lang": "hi",
+      "target": "daalke",
+      "typed": "daalke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3358,
+      "end": 3364
+    },
+    {
+      "i": 563,
+      "lang": "nonsense",
+      "target": "pilox",
+      "typed": "pilox",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3365,
+      "end": 3370
+    },
+    {
+      "i": 564,
+      "lang": "hi",
+      "target": "jate",
+      "typed": "jaet",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 3372,
+      "end": 3376
+    },
+    {
+      "i": 565,
+      "lang": "en",
+      "target": "can",
+      "typed": "can",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 3377,
+      "end": 3380
+    },
+    {
+      "i": 566,
+      "lang": "en",
+      "target": "Using",
+      "typed": "Usugn",
+      "kinds": [
+        "neighbor",
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 3383,
+      "end": 3388
+    },
+    {
+      "i": 567,
+      "lang": "en",
+      "target": "this",
+      "typed": "thhis",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 3389,
+      "end": 3394
+    },
+    {
+      "i": 568,
+      "lang": "hi",
+      "target": "shukravar",
+      "typed": "shuukravar",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 3395,
+      "end": 3405
+    },
+    {
+      "i": 569,
+      "lang": "hi",
+      "target": "Dekhke",
+      "typed": "Dekhke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3406,
+      "end": 3412
+    },
+    {
+      "i": 570,
+      "lang": "hi",
+      "target": "pulis",
+      "typed": "pls",
+      "kinds": [
+        "vowels"
+      ],
+      "self_fixed": false,
+      "start": 3413,
+      "end": 3416
+    },
+    {
+      "i": 571,
+      "lang": "hi",
+      "target": "sochte",
+      "typed": "sochtee",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 3417,
+      "end": 3424
+    },
+    {
+      "i": 572,
+      "lang": "hi",
+      "target": "bhejiye",
+      "typed": "bhejiye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3425,
+      "end": 3432
+    },
+    {
+      "i": 573,
+      "lang": "hi",
+      "target": "abhi",
+      "typed": "abhhi",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 3433,
+      "end": 3438
+    },
+    {
+      "i": 574,
+      "lang": "hi",
+      "target": "pashchimi",
+      "typed": "pashhimi",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 3439,
+      "end": 3447
+    },
+    {
+      "i": 575,
+      "lang": "en",
+      "target": "part",
+      "typed": "ppart",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 3448,
+      "end": 3453
+    },
+    {
+      "i": 576,
+      "lang": "en",
+      "target": "License",
+      "typed": "License",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3455,
+      "end": 3462
+    },
+    {
+      "i": 577,
+      "lang": "en",
+      "target": "from",
+      "typed": "from",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3463,
+      "end": 3467
+    },
+    {
+      "i": 578,
+      "lang": "en",
+      "target": "which",
+      "typed": "which",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3468,
+      "end": 3473
+    },
+    {
+      "i": 579,
+      "lang": "en",
+      "target": "Loans",
+      "typed": "Loans",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3475,
+      "end": 3480
+    },
+    {
+      "i": 580,
+      "lang": "hi",
+      "target": "chhoda",
+      "typed": "chhoda",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3481,
+      "end": 3487
+    },
+    {
+      "i": 581,
+      "lang": "nonsense",
+      "target": "rooamaan",
+      "typed": "rooamaan",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3488,
+      "end": 3496
+    },
+    {
+      "i": 582,
+      "lang": "hi",
+      "target": "bagair",
+      "typed": "bagair",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3497,
+      "end": 3503
+    },
+    {
+      "i": 583,
+      "lang": "en",
+      "target": "vehicle",
+      "typed": "vehicle",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3504,
+      "end": 3511
+    },
+    {
+      "i": 584,
+      "lang": "hi",
+      "target": "chhod",
+      "typed": "chhod",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3512,
+      "end": 3517
+    },
+    {
+      "i": 585,
+      "lang": "hi",
+      "target": "ki",
+      "typed": "li",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 3518,
+      "end": 3520
+    },
+    {
+      "i": 586,
+      "lang": "hi",
+      "target": "rahe",
+      "typed": "rahe",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3521,
+      "end": 3525
+    },
+    {
+      "i": 587,
+      "lang": "en",
+      "target": "the",
+      "typed": "ythe",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 3527,
+      "end": 3531
+    },
+    {
+      "i": 588,
+      "lang": "nonsense",
+      "target": "grugraishind",
+      "typed": "grugraishind",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3532,
+      "end": 3544
+    },
+    {
+      "i": 589,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3545,
+      "end": 3548
+    },
+    {
+      "i": 590,
+      "lang": "en",
+      "target": "one",
+      "typed": "one",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3549,
+      "end": 3552
+    },
+    {
+      "i": 591,
+      "lang": "nonsense",
+      "target": "mehy",
+      "typed": "mehy",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3553,
+      "end": 3557
+    },
+    {
+      "i": 592,
+      "lang": "en",
+      "target": "amount",
+      "typed": "amoutn",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 3558,
+      "end": 3564
+    },
+    {
+      "i": 593,
+      "lang": "en",
+      "target": "in",
+      "typed": "in",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3565,
+      "end": 3567
+    },
+    {
+      "i": 594,
+      "lang": "en",
+      "target": "which",
+      "typed": "which",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3568,
+      "end": 3573
+    },
+    {
+      "i": 595,
+      "lang": "en",
+      "target": "Los",
+      "typed": "Los",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3576,
+      "end": 3579
+    },
+    {
+      "i": 596,
+      "lang": "en",
+      "target": "angeles",
+      "typed": "angeles",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3580,
+      "end": 3587
+    },
+    {
+      "i": 597,
+      "lang": "en",
+      "target": "year",
+      "typed": "year",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3588,
+      "end": 3592
+    },
+    {
+      "i": 598,
+      "lang": "nonsense",
+      "target": "roogou",
+      "typed": "roogou",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3593,
+      "end": 3599
+    },
+    {
+      "i": 599,
+      "lang": "en",
+      "target": "needs",
+      "typed": "needs",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3600,
+      "end": 3605
+    },
+    {
+      "i": 600,
+      "lang": "hi",
+      "target": "bolungi",
+      "typed": "bolungi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3606,
+      "end": 3613
+    },
+    {
+      "i": 601,
+      "lang": "hi",
+      "target": "vishesh",
+      "typed": "vishesh",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3614,
+      "end": 3621
+    },
+    {
+      "i": 602,
+      "lang": "hi",
+      "target": "pradesh",
+      "typed": "pradesh",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3622,
+      "end": 3629
+    },
+    {
+      "i": 603,
+      "lang": "hi",
+      "target": "samajhungi",
+      "typed": "samajhungi",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 3630,
+      "end": 3640
+    },
+    {
+      "i": 604,
+      "lang": "hi",
+      "target": "dede",
+      "typed": "dede",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3642,
+      "end": 3646
+    },
+    {
+      "i": 605,
+      "lang": "hi",
+      "target": "batawa",
+      "typed": "batawa",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3647,
+      "end": 3653
+    },
+    {
+      "i": 606,
+      "lang": "hi",
+      "target": "patra",
+      "typed": "patra",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3655,
+      "end": 3660
+    },
+    {
+      "i": 607,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3661,
+      "end": 3664
+    },
+    {
+      "i": 608,
+      "lang": "hi",
+      "target": "jaa",
+      "typed": "jaa",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3665,
+      "end": 3668
+    },
+    {
+      "i": 609,
+      "lang": "hi",
+      "target": "karke",
+      "typed": "karke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3669,
+      "end": 3674
+    },
+    {
+      "i": 610,
+      "lang": "hi",
+      "target": "dedo",
+      "typed": "dedo",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3675,
+      "end": 3679
+    },
+    {
+      "i": 611,
+      "lang": "hi",
+      "target": "baithega",
+      "typed": "baithega",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3680,
+      "end": 3688
+    },
+    {
+      "i": 612,
+      "lang": "hi",
+      "target": "kiya",
+      "typed": "kiya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3689,
+      "end": 3693
+    },
+    {
+      "i": 613,
+      "lang": "hi",
+      "target": "baithenge",
+      "typed": "baithenge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3694,
+      "end": 3703
+    },
+    {
+      "i": 614,
+      "lang": "hi",
+      "target": "sharirik",
+      "typed": "sharirik",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 3704,
+      "end": 3712
+    },
+    {
+      "i": 615,
+      "lang": "hi",
+      "target": "baithiye",
+      "typed": "baithiye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3713,
+      "end": 3721
+    },
+    {
+      "i": 616,
+      "lang": "hi",
+      "target": "chalegi",
+      "typed": "chalegi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3722,
+      "end": 3729
+    },
+    {
+      "i": 617,
+      "lang": "hi",
+      "target": "le",
+      "typed": "le",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3731,
+      "end": 3733
+    },
+    {
+      "i": 618,
+      "lang": "hi",
+      "target": "sirf",
+      "typed": "sirf",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3735,
+      "end": 3739
+    },
+    {
+      "i": 619,
+      "lang": "hi",
+      "target": "pahle",
+      "typed": "pahle",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3740,
+      "end": 3745
+    },
+    {
+      "i": 620,
+      "lang": "hi",
+      "target": "kisi",
+      "typed": "kisi",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 3746,
+      "end": 3750
+    },
+    {
+      "i": 621,
+      "lang": "hi",
+      "target": "batawao",
+      "typed": "batawao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3751,
+      "end": 3758
+    },
+    {
+      "i": 622,
+      "lang": "hi",
+      "target": "barish",
+      "typed": "barish",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3759,
+      "end": 3765
+    },
+    {
+      "i": 623,
+      "lang": "hi",
+      "target": "miloge",
+      "typed": "miloge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3766,
+      "end": 3772
+    },
+    {
+      "i": 624,
+      "lang": "hi",
+      "target": "Lie",
+      "typed": "Lie",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3776,
+      "end": 3779
+    },
+    {
+      "i": 625,
+      "lang": "hi",
+      "target": "khelegi",
+      "typed": "khelegi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3780,
+      "end": 3787
+    },
+    {
+      "i": 626,
+      "lang": "hi",
+      "target": "ke",
+      "typed": "ke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3788,
+      "end": 3790
+    },
+    {
+      "i": 627,
+      "lang": "hi",
+      "target": "hui",
+      "typed": "hui",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3791,
+      "end": 3794
+    },
+    {
+      "i": 628,
+      "lang": "hi",
+      "target": "karde",
+      "typed": "karde",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3795,
+      "end": 3800
+    },
+    {
+      "i": 629,
+      "lang": "hi",
+      "target": "khareed",
+      "typed": "khareed",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3801,
+      "end": 3808
+    },
+    {
+      "i": 630,
+      "lang": "hi",
+      "target": "kijie",
+      "typed": "kijie",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3809,
+      "end": 3814
+    },
+    {
+      "i": 631,
+      "lang": "nonsense",
+      "target": "Dhyzemand",
+      "typed": "Dhyzemand",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3817,
+      "end": 3826
+    },
+    {
+      "i": 632,
+      "lang": "hi",
+      "target": "thoda",
+      "typed": "thoda",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3827,
+      "end": 3832
+    },
+    {
+      "i": 633,
+      "lang": "hi",
+      "target": "khelaya",
+      "typed": "khelaya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3833,
+      "end": 3840
+    },
+    {
+      "i": 634,
+      "lang": "hi",
+      "target": "bhejungi",
+      "typed": "bhej ungi",
+      "kinds": [
+        "split"
+      ],
+      "self_fixed": false,
+      "start": 3842,
+      "end": 3851
+    },
+    {
+      "i": 635,
+      "lang": "hi",
+      "target": "mamlon",
+      "typed": "mamlon",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3852,
+      "end": 3858
+    },
+    {
+      "i": 636,
+      "lang": "hi",
+      "target": "nahin",
+      "typed": "nahin",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3859,
+      "end": 3864
+    },
+    {
+      "i": 637,
+      "lang": "hi",
+      "target": "bhejunga",
+      "typed": "bhejunga",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3865,
+      "end": 3873
+    },
+    {
+      "i": 638,
+      "lang": "hi",
+      "target": "khatra",
+      "typed": "khatra",
+      "kinds": [
+        "joined"
+      ],
+      "self_fixed": false,
+      "start": 3874,
+      "end": 3880
+    },
+    {
+      "i": 639,
+      "lang": "hi",
+      "target": "hamne",
+      "typed": "hamne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3880,
+      "end": 3885
+    },
+    {
+      "i": 640,
+      "lang": "hi",
+      "target": "Ek",
+      "typed": "wEk",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 3888,
+      "end": 3891
+    },
+    {
+      "i": 641,
+      "lang": "en",
+      "target": "power",
+      "typed": "poer",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 3892,
+      "end": 3896
+    },
+    {
+      "i": 642,
+      "lang": "en",
+      "target": "in",
+      "typed": "in",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3897,
+      "end": 3899
+    },
+    {
+      "i": 643,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3900,
+      "end": 3903
+    },
+    {
+      "i": 644,
+      "lang": "en",
+      "target": "same",
+      "typed": "samwe",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 3904,
+      "end": 3909
+    },
+    {
+      "i": 645,
+      "lang": "en",
+      "target": "photo",
+      "typed": "photo",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3910,
+      "end": 3915
+    },
+    {
+      "i": 646,
+      "lang": "en",
+      "target": "for",
+      "typed": "for",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3916,
+      "end": 3919
+    },
+    {
+      "i": 647,
+      "lang": "en",
+      "target": "business",
+      "typed": "business",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3920,
+      "end": 3928
+    },
+    {
+      "i": 648,
+      "lang": "en",
+      "target": "owners",
+      "typed": "owners",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3929,
+      "end": 3935
+    },
+    {
+      "i": 649,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3936,
+      "end": 3939
+    },
+    {
+      "i": 650,
+      "lang": "en",
+      "target": "not",
+      "typed": "not",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3940,
+      "end": 3943
+    },
+    {
+      "i": 651,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3944,
+      "end": 3947
+    },
+    {
+      "i": 652,
+      "lang": "en",
+      "target": "Function",
+      "typed": "Function",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3949,
+      "end": 3957
+    },
+    {
+      "i": 653,
+      "lang": "en",
+      "target": "at",
+      "typed": "at",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3958,
+      "end": 3960
+    },
+    {
+      "i": 654,
+      "lang": "hi",
+      "target": "bhejogi",
+      "typed": "bhjeogi",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 3961,
+      "end": 3968
+    },
+    {
+      "i": 655,
+      "lang": "nonsense",
+      "target": "nufuk",
+      "typed": "nufuk",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3969,
+      "end": 3974
+    },
+    {
+      "i": 656,
+      "lang": "en",
+      "target": "for",
+      "typed": "fro",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 3977,
+      "end": 3980
+    },
+    {
+      "i": 657,
+      "lang": "en",
+      "target": "you",
+      "typed": "you",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3982,
+      "end": 3985
+    },
+    {
+      "i": 658,
+      "lang": "en",
+      "target": "may",
+      "typed": "may",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3987,
+      "end": 3990
+    },
+    {
+      "i": 659,
+      "lang": "hi",
+      "target": "hain",
+      "typed": "hain",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 3991,
+      "end": 3995
+    },
+    {
+      "i": 660,
+      "lang": "hi",
+      "target": "nikal",
+      "typed": "nikal",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 3996,
+      "end": 4001
+    },
+    {
+      "i": 661,
+      "lang": "hi",
+      "target": "bhejen",
+      "typed": "bhejen",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4002,
+      "end": 4008
+    },
+    {
+      "i": 662,
+      "lang": "en",
+      "target": "graduate",
+      "typed": "graduate",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4009,
+      "end": 4017
+    },
+    {
+      "i": 663,
+      "lang": "hi",
+      "target": "bhej",
+      "typed": "bhej",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4022,
+      "end": 4026
+    },
+    {
+      "i": 664,
+      "lang": "hi",
+      "target": "ke",
+      "typed": "ke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4027,
+      "end": 4029
+    },
+    {
+      "i": 665,
+      "lang": "hi",
+      "target": "krte",
+      "typed": "krte",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4030,
+      "end": 4034
+    },
+    {
+      "i": 666,
+      "lang": "en",
+      "target": "from",
+      "typed": "fro",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 4035,
+      "end": 4038
+    },
+    {
+      "i": 667,
+      "lang": "en",
+      "target": "staff",
+      "typed": "staff",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4039,
+      "end": 4044
+    },
+    {
+      "i": 668,
+      "lang": "hi",
+      "target": "kaat",
+      "typed": "kata",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 4046,
+      "end": 4050
+    },
+    {
+      "i": 669,
+      "lang": "hi",
+      "target": "karun",
+      "typed": "karun",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4051,
+      "end": 4056
+    },
+    {
+      "i": 670,
+      "lang": "hi",
+      "target": "hain",
+      "typed": "hain",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4057,
+      "end": 4061
+    },
+    {
+      "i": 671,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4062,
+      "end": 4063
+    },
+    {
+      "i": 672,
+      "lang": "hi",
+      "target": "dauran",
+      "typed": "dauran",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4064,
+      "end": 4070
+    },
+    {
+      "i": 673,
+      "lang": "hi",
+      "target": "sochunga",
+      "typed": "sochunga",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 4071,
+      "end": 4079
+    },
+    {
+      "i": 674,
+      "lang": "hi",
+      "target": "aap",
+      "typed": "aaap",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 4080,
+      "end": 4084
+    },
+    {
+      "i": 675,
+      "lang": "hi",
+      "target": "Ki",
+      "typed": "Ki",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4086,
+      "end": 4088
+    },
+    {
+      "i": 676,
+      "lang": "en",
+      "target": "the",
+      "typed": "teh",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 4089,
+      "end": 4092
+    },
+    {
+      "i": 677,
+      "lang": "nonsense",
+      "target": "kojik",
+      "typed": "kojik",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4093,
+      "end": 4098
+    },
+    {
+      "i": 678,
+      "lang": "en",
+      "target": "South",
+      "typed": "South",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4100,
+      "end": 4105
+    },
+    {
+      "i": 679,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4107,
+      "end": 4110
+    },
+    {
+      "i": 680,
+      "lang": "en",
+      "target": "they",
+      "typed": "the",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 4112,
+      "end": 4115
+    },
+    {
+      "i": 681,
+      "lang": "en",
+      "target": "do",
+      "typed": "do",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4116,
+      "end": 4118
+    },
+    {
+      "i": 682,
+      "lang": "en",
+      "target": "this",
+      "typed": "thhis",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 4119,
+      "end": 4124
+    },
+    {
+      "i": 683,
+      "lang": "en",
+      "target": "is",
+      "typed": "isj",
+      "kinds": [
+        "insert",
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 4125,
+      "end": 4128
+    },
+    {
+      "i": 684,
+      "lang": "en",
+      "target": "more",
+      "typed": "mord",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": true,
+      "start": 4129,
+      "end": 4133
+    },
+    {
+      "i": 685,
+      "lang": "en",
+      "target": "on",
+      "typed": "on",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4134,
+      "end": 4136
+    },
+    {
+      "i": 686,
+      "lang": "hi",
+      "target": "ke",
+      "typed": "ke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4137,
+      "end": 4139
+    },
+    {
+      "i": 687,
+      "lang": "en",
+      "target": "copy",
+      "typed": "copy",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4140,
+      "end": 4144
+    },
+    {
+      "i": 688,
+      "lang": "en",
+      "target": "for",
+      "typed": "for",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4145,
+      "end": 4148
+    },
+    {
+      "i": 689,
+      "lang": "en",
+      "target": "this",
+      "typed": "this",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4149,
+      "end": 4153
+    },
+    {
+      "i": 690,
+      "lang": "hi",
+      "target": "Lelu",
+      "typed": "Le",
+      "kinds": [
+        "swap",
+        "truncated"
+      ],
+      "self_fixed": false,
+      "start": 4154,
+      "end": 4156
+    },
+    {
+      "i": 691,
+      "lang": "en",
+      "target": "me",
+      "typed": "me",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4157,
+      "end": 4159
+    },
+    {
+      "i": 692,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4160,
+      "end": 4163
+    },
+    {
+      "i": 693,
+      "lang": "en",
+      "target": "for",
+      "typed": "for",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4164,
+      "end": 4167
+    },
+    {
+      "i": 694,
+      "lang": "number",
+      "target": "4",
+      "typed": "4",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4169,
+      "end": 4170
+    },
+    {
+      "i": 695,
+      "lang": "en",
+      "target": "blogs",
+      "typed": "blogs",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4171,
+      "end": 4176
+    },
+    {
+      "i": 696,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4177,
+      "end": 4180
+    },
+    {
+      "i": 697,
+      "lang": "en",
+      "target": "results",
+      "typed": "results",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4181,
+      "end": 4188
+    },
+    {
+      "i": 698,
+      "lang": "en",
+      "target": "per",
+      "typed": "pr",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 4189,
+      "end": 4191
+    },
+    {
+      "i": 699,
+      "lang": "en",
+      "target": "bring",
+      "typed": "bring",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4192,
+      "end": 4197
+    },
+    {
+      "i": 700,
+      "lang": "en",
+      "target": "home",
+      "typed": "home",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4198,
+      "end": 4202
+    },
+    {
+      "i": 701,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4203,
+      "end": 4206
+    },
+    {
+      "i": 702,
+      "lang": "en",
+      "target": "for",
+      "typed": "fro",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 4207,
+      "end": 4210
+    },
+    {
+      "i": 703,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4211,
+      "end": 4214
+    },
+    {
+      "i": 704,
+      "lang": "en",
+      "target": "shopping",
+      "typed": "shopping",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4217,
+      "end": 4225
+    },
+    {
+      "i": 705,
+      "lang": "en",
+      "target": "search",
+      "typed": "search",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4226,
+      "end": 4232
+    },
+    {
+      "i": 706,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4233,
+      "end": 4236
+    },
+    {
+      "i": 707,
+      "lang": "en",
+      "target": "world",
+      "typed": "world",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4237,
+      "end": 4242
+    },
+    {
+      "i": 708,
+      "lang": "en",
+      "target": "may",
+      "typed": "may",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4243,
+      "end": 4246
+    },
+    {
+      "i": 709,
+      "lang": "en",
+      "target": "property",
+      "typed": "property",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4247,
+      "end": 4255
+    },
+    {
+      "i": 710,
+      "lang": "en",
+      "target": "at",
+      "typed": "at",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4256,
+      "end": 4258
+    },
+    {
+      "i": 711,
+      "lang": "en",
+      "target": "this",
+      "typed": "this",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4260,
+      "end": 4264
+    },
+    {
+      "i": 712,
+      "lang": "en",
+      "target": "to",
+      "typed": "to",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4265,
+      "end": 4267
+    },
+    {
+      "i": 713,
+      "lang": "en",
+      "target": "social",
+      "typed": "social",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4268,
+      "end": 4274
+    },
+    {
+      "i": 714,
+      "lang": "en",
+      "target": "activities",
+      "typed": "activiites",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 4275,
+      "end": 4285
+    },
+    {
+      "i": 715,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [
+        "joined"
+      ],
+      "self_fixed": false,
+      "start": 4286,
+      "end": 4289
+    },
+    {
+      "i": 716,
+      "lang": "en",
+      "target": "they",
+      "typed": "they",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4289,
+      "end": 4293
+    },
+    {
+      "i": 717,
+      "lang": "hi",
+      "target": "Baat",
+      "typed": "Bat",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 4296,
+      "end": 4299
+    },
+    {
+      "i": 718,
+      "lang": "hi",
+      "target": "kiyi",
+      "typed": "kiyi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4300,
+      "end": 4304
+    },
+    {
+      "i": 719,
+      "lang": "hi",
+      "target": "chhoden",
+      "typed": "chhoden",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4305,
+      "end": 4312
+    },
+    {
+      "i": 720,
+      "lang": "hi",
+      "target": "pakad",
+      "typed": "paka",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 4313,
+      "end": 4317
+    },
+    {
+      "i": 721,
+      "lang": "hi",
+      "target": "banaogi",
+      "typed": "banaogi",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 4318,
+      "end": 4325
+    },
+    {
+      "i": 722,
+      "lang": "hi",
+      "target": "karna",
+      "typed": "karna",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4327,
+      "end": 4332
+    },
+    {
+      "i": 723,
+      "lang": "hi",
+      "target": "khelen",
+      "typed": "khelen",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4333,
+      "end": 4339
+    },
+    {
+      "i": 724,
+      "lang": "hi",
+      "target": "baithe",
+      "typed": "baighe",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 4340,
+      "end": 4346
+    },
+    {
+      "i": 725,
+      "lang": "hi",
+      "target": "vetan",
+      "typed": "vetan",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4347,
+      "end": 4352
+    },
+    {
+      "i": 726,
+      "lang": "hi",
+      "target": "lete",
+      "typed": "lete",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4353,
+      "end": 4357
+    },
+    {
+      "i": 727,
+      "lang": "hi",
+      "target": "banao",
+      "typed": "banao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4358,
+      "end": 4363
+    },
+    {
+      "i": 728,
+      "lang": "hi",
+      "target": "lag",
+      "typed": "lag",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4364,
+      "end": 4367
+    },
+    {
+      "i": 729,
+      "lang": "hi",
+      "target": "mein",
+      "typed": "mein",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4368,
+      "end": 4372
+    },
+    {
+      "i": 730,
+      "lang": "en",
+      "target": "Rules",
+      "typed": "Rlues",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 4374,
+      "end": 4379
+    },
+    {
+      "i": 731,
+      "lang": "en",
+      "target": "as",
+      "typed": "as",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4380,
+      "end": 4382
+    },
+    {
+      "i": 732,
+      "lang": "en",
+      "target": "you",
+      "typed": "you",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4383,
+      "end": 4386
+    },
+    {
+      "i": 733,
+      "lang": "en",
+      "target": "have",
+      "typed": "have",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4387,
+      "end": 4391
+    },
+    {
+      "i": 734,
+      "lang": "hi",
+      "target": "batchit",
+      "typed": "batchit",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 4392,
+      "end": 4399
+    },
+    {
+      "i": 735,
+      "lang": "hi",
+      "target": "par",
+      "typed": "par",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4400,
+      "end": 4403
+    },
+    {
+      "i": 736,
+      "lang": "hi",
+      "target": "sahyog",
+      "typed": "sahyog",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4404,
+      "end": 4410
+    },
+    {
+      "i": 737,
+      "lang": "hi",
+      "target": "karu",
+      "typed": "karu",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4411,
+      "end": 4415
+    },
+    {
+      "i": 738,
+      "lang": "en",
+      "target": "Service",
+      "typed": "SErvce",
+      "kinds": [
+        "drop",
+        "caps"
+      ],
+      "self_fixed": false,
+      "start": 4420,
+      "end": 4426
+    },
+    {
+      "i": 739,
+      "lang": "en",
+      "target": "as",
+      "typed": "as",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4427,
+      "end": 4429
+    },
+    {
+      "i": 740,
+      "lang": "en",
+      "target": "of",
+      "typed": "of",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4431,
+      "end": 4433
+    },
+    {
+      "i": 741,
+      "lang": "en",
+      "target": "for",
+      "typed": "for",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4434,
+      "end": 4437
+    },
+    {
+      "i": 742,
+      "lang": "hi",
+      "target": "baithi",
+      "typed": "baithi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4438,
+      "end": 4444
+    },
+    {
+      "i": 743,
+      "lang": "hi",
+      "target": "khilao",
+      "typed": "khilao",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4446,
+      "end": 4452
+    },
+    {
+      "i": 744,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4453,
+      "end": 4456
+    },
+    {
+      "i": 745,
+      "lang": "nonsense",
+      "target": "peeee",
+      "typed": "peeee",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4457,
+      "end": 4462
+    },
+    {
+      "i": 746,
+      "lang": "en",
+      "target": "its",
+      "typed": "tiss",
+      "kinds": [
+        "swap",
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 4463,
+      "end": 4467
+    },
+    {
+      "i": 747,
+      "lang": "en",
+      "target": "ability",
+      "typed": "ability",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4469,
+      "end": 4476
+    },
+    {
+      "i": 748,
+      "lang": "en",
+      "target": "Message",
+      "typed": "Message",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4478,
+      "end": 4485
+    },
+    {
+      "i": 749,
+      "lang": "en",
+      "target": "with",
+      "typed": "with",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4486,
+      "end": 4490
+    },
+    {
+      "i": 750,
+      "lang": "hi",
+      "target": "maujuda",
+      "typed": "maujuda",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4491,
+      "end": 4498
+    },
+    {
+      "i": 751,
+      "lang": "hi",
+      "target": "deewana",
+      "typed": "deewana",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4499,
+      "end": 4506
+    },
+    {
+      "i": 752,
+      "lang": "hi",
+      "target": "yah",
+      "typed": "yah",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4509,
+      "end": 4512
+    },
+    {
+      "i": 753,
+      "lang": "hi",
+      "target": "par",
+      "typed": "pa",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 4513,
+      "end": 4515
+    },
+    {
+      "i": 754,
+      "lang": "hi",
+      "target": "unhonne",
+      "typed": "unhonne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4516,
+      "end": 4523
+    },
+    {
+      "i": 755,
+      "lang": "hi",
+      "target": "kroge",
+      "typed": "kroge",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4524,
+      "end": 4529
+    },
+    {
+      "i": 756,
+      "lang": "hi",
+      "target": "samne",
+      "typed": "samne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4530,
+      "end": 4535
+    },
+    {
+      "i": 757,
+      "lang": "hi",
+      "target": "kyun",
+      "typed": "kyun",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4537,
+      "end": 4541
+    },
+    {
+      "i": 758,
+      "lang": "hi",
+      "target": "uski",
+      "typed": "usski",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 4545,
+      "end": 4550
+    },
+    {
+      "i": 759,
+      "lang": "hi",
+      "target": "mummy",
+      "typed": "mummy",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4551,
+      "end": 4556
+    },
+    {
+      "i": 760,
+      "lang": "en",
+      "target": "you",
+      "typed": "you",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4557,
+      "end": 4560
+    },
+    {
+      "i": 761,
+      "lang": "hi",
+      "target": "fal",
+      "typed": "fal",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4561,
+      "end": 4564
+    },
+    {
+      "i": 762,
+      "lang": "hi",
+      "target": "bhejega",
+      "typed": "bhejega",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4565,
+      "end": 4572
+    },
+    {
+      "i": 763,
+      "lang": "nonsense",
+      "target": "Pragraiphis",
+      "typed": "Pragraiphis",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4574,
+      "end": 4585
+    },
+    {
+      "i": 764,
+      "lang": "en",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4586,
+      "end": 4588
+    },
+    {
+      "i": 765,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4589,
+      "end": 4590
+    },
+    {
+      "i": 766,
+      "lang": "en",
+      "target": "world",
+      "typed": "world",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4591,
+      "end": 4596
+    },
+    {
+      "i": 767,
+      "lang": "hi",
+      "target": "ka",
+      "typed": "ka",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4597,
+      "end": 4599
+    },
+    {
+      "i": 768,
+      "lang": "en",
+      "target": "to",
+      "typed": "to",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4600,
+      "end": 4602
+    },
+    {
+      "i": 769,
+      "lang": "en",
+      "target": "of",
+      "typed": "of",
+      "kinds": [
+        "joined"
+      ],
+      "self_fixed": false,
+      "start": 4603,
+      "end": 4605
+    },
+    {
+      "i": 770,
+      "lang": "hi",
+      "target": "vahan",
+      "typed": "vahan",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4605,
+      "end": 4610
+    },
+    {
+      "i": 771,
+      "lang": "hi",
+      "target": "hoke",
+      "typed": "hoke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4611,
+      "end": 4615
+    },
+    {
+      "i": 772,
+      "lang": "hi",
+      "target": "hai",
+      "typed": "hai",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4616,
+      "end": 4619
+    },
+    {
+      "i": 773,
+      "lang": "en",
+      "target": "income",
+      "typed": "income",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4620,
+      "end": 4626
+    },
+    {
+      "i": 774,
+      "lang": "en",
+      "target": "from",
+      "typed": "from",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4627,
+      "end": 4631
+    },
+    {
+      "i": 775,
+      "lang": "en",
+      "target": "all",
+      "typed": "all",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4632,
+      "end": 4635
+    },
+    {
+      "i": 776,
+      "lang": "en",
+      "target": "three",
+      "typed": "three",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4636,
+      "end": 4641
+    },
+    {
+      "i": 777,
+      "lang": "hi",
+      "target": "deta",
+      "typed": "deta",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4642,
+      "end": 4646
+    },
+    {
+      "i": 778,
+      "lang": "hi",
+      "target": "mein",
+      "typed": "mien",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 4650,
+      "end": 4654
+    },
+    {
+      "i": 779,
+      "lang": "hi",
+      "target": "nahin",
+      "typed": "nahin",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4655,
+      "end": 4660
+    },
+    {
+      "i": 780,
+      "lang": "hi",
+      "target": "batawa",
+      "typed": "batawa",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4661,
+      "end": 4667
+    },
+    {
+      "i": 781,
+      "lang": "hi",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4668,
+      "end": 4671
+    },
+    {
+      "i": 782,
+      "lang": "hi",
+      "target": "baitho",
+      "typed": "baitfho",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 4672,
+      "end": 4679
+    },
+    {
+      "i": 783,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 4680,
+      "end": 4683
+    },
+    {
+      "i": 784,
+      "lang": "en",
+      "target": "next",
+      "typed": "nedt",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 4684,
+      "end": 4688
+    },
+    {
+      "i": 785,
+      "lang": "en",
+      "target": "to",
+      "typed": "to",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4689,
+      "end": 4691
+    },
+    {
+      "i": 786,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4692,
+      "end": 4693
+    },
+    {
+      "i": 787,
+      "lang": "hi",
+      "target": "Sunke",
+      "typed": "Sunke",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4697,
+      "end": 4702
+    },
+    {
+      "i": 788,
+      "lang": "hi",
+      "target": "banaiye",
+      "typed": "banaiye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4704,
+      "end": 4711
+    },
+    {
+      "i": 789,
+      "lang": "hi",
+      "target": "shabd",
+      "typed": "shabd",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4713,
+      "end": 4718
+    },
+    {
+      "i": 790,
+      "lang": "hi",
+      "target": "gair",
+      "typed": "gair",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4720,
+      "end": 4724
+    },
+    {
+      "i": 791,
+      "lang": "hi",
+      "target": "gram",
+      "typed": "gram",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4725,
+      "end": 4729
+    },
+    {
+      "i": 792,
+      "lang": "hi",
+      "target": "jari",
+      "typed": "jari",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 4730,
+      "end": 4734
+    },
+    {
+      "i": 793,
+      "lang": "hi",
+      "target": "ki",
+      "typed": "ki",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4735,
+      "end": 4737
+    },
+    {
+      "i": 794,
+      "lang": "hi",
+      "target": "bhej",
+      "typed": "bhej",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4739,
+      "end": 4743
+    },
+    {
+      "i": 795,
+      "lang": "hi",
+      "target": "hoja",
+      "typed": "hoja",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4744,
+      "end": 4748
+    },
+    {
+      "i": 796,
+      "lang": "hi",
+      "target": "rakhi",
+      "typed": "rakhi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4749,
+      "end": 4754
+    },
+    {
+      "i": 797,
+      "lang": "hi",
+      "target": "sahi",
+      "typed": "sahi",
+      "kinds": [
+        "joined"
+      ],
+      "self_fixed": false,
+      "start": 4755,
+      "end": 4759
+    },
+    {
+      "i": 798,
+      "lang": "hi",
+      "target": "ghati",
+      "typed": "ghati",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4759,
+      "end": 4764
+    },
+    {
+      "i": 799,
+      "lang": "hi",
+      "target": "bheji",
+      "typed": "bheji",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4766,
+      "end": 4771
+    },
+    {
+      "i": 800,
+      "lang": "en",
+      "target": "Do",
+      "typed": "Do",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4773,
+      "end": 4775
+    },
+    {
+      "i": 801,
+      "lang": "en",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4776,
+      "end": 4778
+    },
+    {
+      "i": 802,
+      "lang": "hi",
+      "target": "mein",
+      "typed": "mwin",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 4779,
+      "end": 4783
+    },
+    {
+      "i": 803,
+      "lang": "en",
+      "target": "that",
+      "typed": "that",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4784,
+      "end": 4788
+    },
+    {
+      "i": 804,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4789,
+      "end": 4792
+    },
+    {
+      "i": 805,
+      "lang": "en",
+      "target": "they're",
+      "typed": "they're",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4793,
+      "end": 4800
+    },
+    {
+      "i": 806,
+      "lang": "hi",
+      "target": "bhejogi",
+      "typed": "bhejogi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4801,
+      "end": 4808
+    },
+    {
+      "i": 807,
+      "lang": "hi",
+      "target": "bhen",
+      "typed": "bh en",
+      "kinds": [
+        "split"
+      ],
+      "self_fixed": false,
+      "start": 4809,
+      "end": 4814
+    },
+    {
+      "i": 808,
+      "lang": "hi",
+      "target": "gaa",
+      "typed": "aga",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 4815,
+      "end": 4818
+    },
+    {
+      "i": 809,
+      "lang": "hi",
+      "target": "karegi",
+      "typed": "karegi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4819,
+      "end": 4825
+    },
+    {
+      "i": 810,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4827,
+      "end": 4830
+    },
+    {
+      "i": 811,
+      "lang": "hi",
+      "target": "batana",
+      "typed": "batana",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4831,
+      "end": 4837
+    },
+    {
+      "i": 812,
+      "lang": "hi",
+      "target": "kami",
+      "typed": "kami",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4838,
+      "end": 4842
+    },
+    {
+      "i": 813,
+      "lang": "hi",
+      "target": "bataya",
+      "typed": "bbataya",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": true,
+      "start": 4843,
+      "end": 4850
+    },
+    {
+      "i": 814,
+      "lang": "hi",
+      "target": "sunana",
+      "typed": "sunana",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4852,
+      "end": 4858
+    },
+    {
+      "i": 815,
+      "lang": "hi",
+      "target": "hanste",
+      "typed": "hanste",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4859,
+      "end": 4865
+    },
+    {
+      "i": 816,
+      "lang": "nonsense",
+      "target": "aavoo",
+      "typed": "aavoo",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4866,
+      "end": 4871
+    },
+    {
+      "i": 817,
+      "lang": "hi",
+      "target": "jaa",
+      "typed": "naa",
+      "kinds": [
+        "neighbor"
+      ],
+      "self_fixed": false,
+      "start": 4872,
+      "end": 4875
+    },
+    {
+      "i": 818,
+      "lang": "nonsense",
+      "target": "obroprain",
+      "typed": "obroprain",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4876,
+      "end": 4885
+    },
+    {
+      "i": 819,
+      "lang": "hi",
+      "target": "baithi",
+      "typed": "baithi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4886,
+      "end": 4892
+    },
+    {
+      "i": 820,
+      "lang": "hi",
+      "target": "vivad",
+      "typed": "vivad",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4893,
+      "end": 4898
+    },
+    {
+      "i": 821,
+      "lang": "hi",
+      "target": "bhejti",
+      "typed": "bhejti",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 4899,
+      "end": 4905
+    },
+    {
+      "i": 822,
+      "lang": "hi",
+      "target": "aayegi",
+      "typed": "aay",
+      "kinds": [
+        "truncated"
+      ],
+      "self_fixed": false,
+      "start": 4906,
+      "end": 4909
+    },
+    {
+      "i": 823,
+      "lang": "hi",
+      "target": "lijiye",
+      "typed": "lijiye",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4910,
+      "end": 4916
+    },
+    {
+      "i": 824,
+      "lang": "en",
+      "target": "Investigation",
+      "typed": "Investigation",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4919,
+      "end": 4932
+    },
+    {
+      "i": 825,
+      "lang": "en",
+      "target": "was",
+      "typed": "was",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4933,
+      "end": 4936
+    },
+    {
+      "i": 826,
+      "lang": "number",
+      "target": "3:30",
+      "typed": "3:30",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4937,
+      "end": 4941
+    },
+    {
+      "i": 827,
+      "lang": "en",
+      "target": "is",
+      "typed": "is",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4942,
+      "end": 4944
+    },
+    {
+      "i": 828,
+      "lang": "en",
+      "target": "just",
+      "typed": "just",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4945,
+      "end": 4949
+    },
+    {
+      "i": 829,
+      "lang": "en",
+      "target": "browse",
+      "typed": "browse",
+      "kinds": [
+        "joined"
+      ],
+      "self_fixed": false,
+      "start": 4950,
+      "end": 4956
+    },
+    {
+      "i": 830,
+      "lang": "hi",
+      "target": "jaan",
+      "typed": "jaan",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4956,
+      "end": 4960
+    },
+    {
+      "i": 831,
+      "lang": "hi",
+      "target": "sare",
+      "typed": "sare",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4962,
+      "end": 4966
+    },
+    {
+      "i": 832,
+      "lang": "hi",
+      "target": "dinner",
+      "typed": "dinner",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4967,
+      "end": 4973
+    },
+    {
+      "i": 833,
+      "lang": "hi",
+      "target": "rakhungi",
+      "typed": "rakhungi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4974,
+      "end": 4982
+    },
+    {
+      "i": 834,
+      "lang": "hi",
+      "target": "jaega",
+      "typed": "jaega",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4983,
+      "end": 4988
+    },
+    {
+      "i": 835,
+      "lang": "hi",
+      "target": "Sunta",
+      "typed": "Sutnaq",
+      "kinds": [
+        "insert",
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 4992,
+      "end": 4998
+    },
+    {
+      "i": 836,
+      "lang": "nonsense",
+      "target": "wydhubrous",
+      "typed": "wydhubrous",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 4999,
+      "end": 5009
+    },
+    {
+      "i": 837,
+      "lang": "hi",
+      "target": "sochiyega",
+      "typed": "sochiyega",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5010,
+      "end": 5019
+    },
+    {
+      "i": 838,
+      "lang": "hi",
+      "target": "soche",
+      "typed": "sxoche",
+      "kinds": [
+        "insert"
+      ],
+      "self_fixed": false,
+      "start": 5020,
+      "end": 5026
+    },
+    {
+      "i": 839,
+      "lang": "hi",
+      "target": "dikhaya",
+      "typed": "dikhaya",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5027,
+      "end": 5034
+    },
+    {
+      "i": 840,
+      "lang": "hi",
+      "target": "tha",
+      "typed": "tha",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5035,
+      "end": 5038
+    },
+    {
+      "i": 841,
+      "lang": "nonsense",
+      "target": "stoozor",
+      "typed": "stoozor",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5039,
+      "end": 5046
+    },
+    {
+      "i": 842,
+      "lang": "hi",
+      "target": "ne",
+      "typed": "ne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5047,
+      "end": 5049
+    },
+    {
+      "i": 843,
+      "lang": "en",
+      "target": "us",
+      "typed": "us",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5051,
+      "end": 5053
+    },
+    {
+      "i": 844,
+      "lang": "hi",
+      "target": "fal",
+      "typed": "fl",
+      "kinds": [
+        "drop"
+      ],
+      "self_fixed": false,
+      "start": 5054,
+      "end": 5056
+    },
+    {
+      "i": 845,
+      "lang": "hi",
+      "target": "unhonne",
+      "typed": "unhonne",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5057,
+      "end": 5064
+    },
+    {
+      "i": 846,
+      "lang": "hi",
+      "target": "da",
+      "typed": "da",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5065,
+      "end": 5067
+    },
+    {
+      "i": 847,
+      "lang": "hi",
+      "target": "Umra",
+      "typed": "Umr",
+      "kinds": [
+        "truncated"
+      ],
+      "self_fixed": false,
+      "start": 5069,
+      "end": 5072
+    },
+    {
+      "i": 848,
+      "lang": "hi",
+      "target": "nivasi",
+      "typed": "nivvasi",
+      "kinds": [
+        "double"
+      ],
+      "self_fixed": false,
+      "start": 5073,
+      "end": 5080
+    },
+    {
+      "i": 849,
+      "lang": "hi",
+      "target": "radd",
+      "typed": "radd",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5081,
+      "end": 5085
+    },
+    {
+      "i": 850,
+      "lang": "hi",
+      "target": "uska",
+      "typed": "uska",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5086,
+      "end": 5090
+    },
+    {
+      "i": 851,
+      "lang": "hi",
+      "target": "jaogi",
+      "typed": "jaogi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5091,
+      "end": 5096
+    },
+    {
+      "i": 852,
+      "lang": "hi",
+      "target": "saman",
+      "typed": "saman",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5097,
+      "end": 5102
+    },
+    {
+      "i": 853,
+      "lang": "hi",
+      "target": "drama",
+      "typed": "drama",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 5103,
+      "end": 5108
+    },
+    {
+      "i": 854,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5109,
+      "end": 5110
+    },
+    {
+      "i": 855,
+      "lang": "en",
+      "target": "little",
+      "typed": "little",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5111,
+      "end": 5117
+    },
+    {
+      "i": 856,
+      "lang": "hi",
+      "target": "hue",
+      "typed": "hue",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5118,
+      "end": 5121
+    },
+    {
+      "i": 857,
+      "lang": "hi",
+      "target": "yah",
+      "typed": "yah",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5122,
+      "end": 5125
+    },
+    {
+      "i": 858,
+      "lang": "en",
+      "target": "were",
+      "typed": "weer",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 5126,
+      "end": 5130
+    },
+    {
+      "i": 859,
+      "lang": "en",
+      "target": "we",
+      "typed": "we",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5132,
+      "end": 5134
+    },
+    {
+      "i": 860,
+      "lang": "en",
+      "target": "found",
+      "typed": "fuond",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 5135,
+      "end": 5140
+    },
+    {
+      "i": 861,
+      "lang": "en",
+      "target": "studio",
+      "typed": "studio",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5143,
+      "end": 5149
+    },
+    {
+      "i": 862,
+      "lang": "en",
+      "target": "and",
+      "typed": "and",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5150,
+      "end": 5153
+    },
+    {
+      "i": 863,
+      "lang": "en",
+      "target": "its",
+      "typed": "its",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5154,
+      "end": 5157
+    },
+    {
+      "i": 864,
+      "lang": "en",
+      "target": "contract",
+      "typed": "contract",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5158,
+      "end": 5166
+    },
+    {
+      "i": 865,
+      "lang": "hi",
+      "target": "bhoola",
+      "typed": "bhoola",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5167,
+      "end": 5173
+    },
+    {
+      "i": 866,
+      "lang": "hi",
+      "target": "rawat",
+      "typed": "rwt",
+      "kinds": [
+        "vowels"
+      ],
+      "self_fixed": false,
+      "start": 5174,
+      "end": 5177
+    },
+    {
+      "i": 867,
+      "lang": "en",
+      "target": "a",
+      "typed": "a",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5178,
+      "end": 5179
+    },
+    {
+      "i": 868,
+      "lang": "en",
+      "target": "member",
+      "typed": "membre",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 5180,
+      "end": 5186
+    },
+    {
+      "i": 869,
+      "lang": "en",
+      "target": "countries",
+      "typed": "countries",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5187,
+      "end": 5196
+    },
+    {
+      "i": 870,
+      "lang": "en",
+      "target": "in",
+      "typed": "in",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5197,
+      "end": 5199
+    },
+    {
+      "i": 871,
+      "lang": "en",
+      "target": "the",
+      "typed": "the",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5200,
+      "end": 5203
+    },
+    {
+      "i": 872,
+      "lang": "en",
+      "target": "following",
+      "typed": "follownig",
+      "kinds": [
+        "swap"
+      ],
+      "self_fixed": false,
+      "start": 5204,
+      "end": 5213
+    },
+    {
+      "i": 873,
+      "lang": "en",
+      "target": "documents",
+      "typed": "documents",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5215,
+      "end": 5224
+    },
+    {
+      "i": 874,
+      "lang": "hi",
+      "target": "bhejunga",
+      "typed": "bhejunga",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5225,
+      "end": 5233
+    },
+    {
+      "i": 875,
+      "lang": "hi",
+      "target": "krogi",
+      "typed": "krogi",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5234,
+      "end": 5239
+    },
+    {
+      "i": 876,
+      "lang": "hi",
+      "target": "dikhayega",
+      "typed": "dikhayega",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5240,
+      "end": 5249
+    },
+    {
+      "i": 877,
+      "lang": "hi",
+      "target": "tak",
+      "typed": "tak",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5250,
+      "end": 5253
+    },
+    {
+      "i": 878,
+      "lang": "hi",
+      "target": "naam",
+      "typed": "naam",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 5254,
+      "end": 5258
+    },
+    {
+      "i": 879,
+      "lang": "hi",
+      "target": "sampark",
+      "typed": "sampark",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 5259,
+      "end": 5266
+    }
+  ]
+}

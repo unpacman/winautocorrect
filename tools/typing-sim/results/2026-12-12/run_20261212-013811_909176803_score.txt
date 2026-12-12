@@ -1,0 +1,19 @@
+Score for run_20261212-013811_909176803
+=======================================
+Words checked: 3
+
+Words typed WITH a mistake: 0
+  fixed to the meant word :     0  (-)
+  left as typed (missed)  :     0  (-)
+  changed to a wrong word :     0  (-)
+Words typed correctly: 3
+  left alone (good)       :     3  (100.0%)
+  changed anyway (bad)    :     0  (0.0%)
+Made-up (nonsense) words: 0
+  left alone (good)       :     0  (-)
+  changed                 :     0  (-)
+
+By kind of mistake            words  fixed   missed  wrong
+
+By language        words  fixed(of mistakes)  false changes(of correct words)
+  Hinglish             3                   -            0.0%

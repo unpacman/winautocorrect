@@ -1,0 +1,69 @@
+Score for run_20261212-013023_828554264
+=======================================
+Words checked: 135
+
+Words typed WITH a mistake: 29
+  fixed to the meant word :     3  (10.3%)
+  left as typed (missed)  :    23  (79.3%)
+  changed to a wrong word :     3  (10.3%)
+Words typed correctly: 98
+  left alone (good)       :    98  (100.0%)
+  changed anyway (bad)    :     0  (0.0%)
+Made-up (nonsense) words: 8
+  left alone (good)       :     8  (100.0%)
+  changed                 :     0  (0.0%)
+Capital-letter-only differences (counted as same word): 1
+
+By kind of mistake            words  fixed   missed  wrong
+  doubled letter                  4   25.0%   75.0%    0.0%
+  missing letter                  4   25.0%   75.0%    0.0%
+  extra letter                    4   25.0%   75.0%    0.0%
+  missing space after             2    0.0%  100.0%    0.0%
+  wrong key next door             5    0.0%   80.0%   20.0%
+  space inside word               1    0.0%    0.0%  100.0%
+  swapped letters (teh)           8    0.0%   87.5%   12.5%
+  word not finished               3    0.0%  100.0%    0.0%
+
+By language        words  fixed(of mistakes)  false changes(of correct words)
+  English             60                6.7%            0.0%
+  Hinglish            65               14.3%            0.0%
+  made-up              8                   -               -
+  number               2                   -            0.0%
+
+Changed to a wrong word (3):
+  meant                  typed                  now in the box         kind
+  kamaa                  k amaa                 ke amaa                split [Hinglish]
+  rakhi                  arkhi                  aakhi                  swap [Hinglish]
+  the                    yhe                    yahee                  neighbor [English]
+
+Mistakes left as typed (missed) (23):
+  meant                  typed                  now in the box         kind
+  subah                  suba                   suba                   truncated [Hinglish]
+  ja                     aj                     aj                     swap [Hinglish]
+  hansi                  hansi                  hansirahe              joined (judged with 1 words around it) [Hinglish]
+  karlo                  kar                    kar                    truncated [Hinglish]
+  chhodwana              hchodwana              hchodwana              swap [Hinglish]
+  ki                     kii                    kii                    double [Hinglish]
+  miloge                 milloge                milloge                double [Hinglish]
+  with                   wit                    wit                    drop [English]
+  the                    thee                   thee                   double [English]
+  as                     aes                    aes                    insert [English]
+  dekhein                dek                    dek                    truncated [Hinglish]
+  at                     ta                     ta                     swap [English]
+  of                     if                     if                     neighbor [English]
+  an                     ma                     ma                     swap+neighbor [English]
+  nau                    nua                    nua                    swap [Hinglish]
+  made                   mad                    mad                    drop [English]
+  by                     ygb                    ygb                    swap+insert [English]
+  to                     to                     toview                 joined (judged with 1 words around it) [English]
+  a                      q                      q                      neighbor [English]
+  office                 fofice                 fofice                 swap [Hinglish]
+  can                    van                    van                    neighbor [English]
+  the                    th                     th                     drop [English]
+  snow                   xsnow                  xsnow                  insert [English]
+
+Fixed (3):
+  meant                  typed                  now in the box         kind
+  baithiyega             baithiyyega            baithiyega             double [Hinglish]
+  I'm                    Im                     I'm                    drop [English]
+  nivasi                 niovasi                nivasi                 insert [Hinglish]

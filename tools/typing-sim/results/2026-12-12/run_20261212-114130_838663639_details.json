@@ -1,0 +1,29 @@
+{
+  "tool": "typing-sim",
+  "version": "0.1.0",
+  "run_id": "run_20261212-114130_838663639",
+  "seed": 838663639,
+  "started_local": "20261212-114130",
+  "minutes_requested": 30.0,
+  "wpm": 57.3,
+  "english_share": 0.5,
+  "typo_rate": 0.2,
+  "self_fix_rate": 0.04,
+  "no_enter": false,
+  "tag": "test",
+  "target": {
+    "process": "notepad++.exe",
+    "title": "*new 13 - Notepad++",
+    "window_class": "Notepad++",
+    "focus_class": "Scintilla"
+  },
+  "typing_ms": 46,
+  "stop_reason": "focus_changed",
+  "keys_planned": 6781,
+  "keys_sent": 0,
+  "unicode_fallback_keys": 0,
+  "capture_method": "text (Scintilla)",
+  "capture_note": "",
+  "text_already_in_box_chars": 0,
+  "words": []
+}

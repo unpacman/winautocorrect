@@ -1,0 +1,86 @@
+Score for run_20261212-012413_483799126
+=======================================
+Words checked: 203
+
+Words typed WITH a mistake: 35
+  fixed to the meant word :     9  (25.7%)
+  left as typed (missed)  :    19  (54.3%)
+  changed to a wrong word :     7  (20.0%)
+Words typed correctly: 159
+  left alone (good)       :   154  (96.9%)
+  changed anyway (bad)    :     5  (3.1%)
+Made-up (nonsense) words: 9
+  left alone (good)       :     7  (77.8%)
+  changed                 :     2  (22.2%)
+
+By kind of mistake            words  fixed   missed  wrong
+  doubled letter                  3   33.3%   66.7%    0.0%
+  missing letter                  6   33.3%   50.0%   16.7%
+  extra letter                    1    0.0%  100.0%    0.0%
+  wrong key next door             7   42.9%   42.9%   14.3%
+  swapped letters (teh)          18   16.7%   55.6%   27.8%
+  word not finished               1    0.0%  100.0%    0.0%
+  vowels left out (nhi)           1    0.0%  100.0%    0.0%
+
+By language        words  fixed(of mistakes)  false changes(of correct words)
+  English            117               28.6%            5.2%
+  Hinglish            73               21.4%            0.0%
+  made-up              9                   -               -
+  number               4                   -            0.0%
+
+Changed anyway although typed correctly (false changes) (5):
+  meant                  typed                  now in the box         kind
+  right                  right                  BBuussiinneessss        (judged with 1 words around it) [English]
+  therefore              therefore              thereforfo.f.           (judged with 1 words around it) [English]
+  provided               provided               providTThhee            (judged with 1 words around it) [English]
+  we                     we                     hteh                    [English]
+  to                     to                     tottake place           (judged with 2 words around it) [English]
+
+Changed to a wrong word (7):
+  meant                  typed                  now in the box         kind
+  Of                     Ot                     To                     neighbor [English]
+  Business               Busness                BBuussiinneessss       drop (judged with 1 words around it) [English]
+  of                     fo                     thereforfo.f.          swap (judged with 1 words around it) [English]
+  The                    Teh                    providTThhee           swap (judged with 1 words around it) [English]
+  the                    teh                    e                      swap [English]
+  take                   tkae                   tottake place          swap (judged with 2 words around it) [English]
+  place                  palce                  tottake place          swap (judged with 2 words around it) [English]
+
+Mistakes left as typed (missed) (19):
+  meant                  typed                  now in the box         kind
+  gay                    gaay                   gaay                   double [English]
+  he                     eh                     eh                     swap [English]
+  tha                    tah                    tah                    swap [Hinglish]
+  bheje                  hbeje                  hbeje                  swap [Hinglish]
+  aap                    apa                    apa                    swap [Hinglish]
+  hai                    hau                    hau                    neighbor [Hinglish]
+  in                     ni                     ni                     swap [English]
+  on                     oj                     oj                     neighbor [English]
+  batati                 bastati                bastati                insert [Hinglish]
+  It                     tI                     tI                     swap [English]
+  Par                    Pra                    Pra                    swap [Hinglish]
+  yahan                  hyn                    hyn                    vowels+swap [Hinglish]
+  mein                   kein                   kein                   neighbor [Hinglish]
+  for                    fr                     fr                     swap+drop [English]
+  hoke                   ohke                   ohke                   swap [Hinglish]
+  with                   wi                     wi                     truncated [English]
+  of                     oof                    oof                    double [English]
+  gussa                  gusa                   gusa                   drop [Hinglish]
+  sawal                  sawa                   sawa                   drop [Hinglish]
+
+Made-up words that got changed (2):
+  meant                  typed                  now in the box         kind
+  visto                  visto                  vista                   [made-up]
+  bywon                  bywon                  byron                   [made-up]
+
+Fixed (9):
+  meant                  typed                  now in the box         kind
+  this                   thiw                   this                   neighbor [English]
+  hojayegi               hojaygi                hojayegi               drop [Hinglish]
+  and                    andd                   and                    double [English]
+  lekin                  lkein                  lekin                  swap [Hinglish]
+  that                   yhat                   that                   neighbor [English]
+  grahkon                grhkon                 grahkon                drop [Hinglish]
+  information            inofrmation            information            swap [English]
+  let's                  lst's                  let's                  neighbor [English]
+  Contact                Cotnact                Contact                swap [English]

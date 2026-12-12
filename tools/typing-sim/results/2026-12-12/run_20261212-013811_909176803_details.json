@@ -1,0 +1,60 @@
+{
+  "tool": "typing-sim",
+  "version": "0.1.0",
+  "run_id": "run_20261212-013811_909176803",
+  "seed": 909176803,
+  "started_local": "20261212-013811",
+  "minutes_requested": 240.0,
+  "wpm": 33.7,
+  "english_share": 0.5,
+  "typo_rate": 0.2,
+  "self_fix_rate": 0.04,
+  "no_enter": false,
+  "tag": "test",
+  "target": {
+    "process": "notepad++.exe",
+    "title": "new 13 - Notepad++",
+    "window_class": "Notepad++",
+    "focus_class": "Scintilla"
+  },
+  "typing_ms": 9807,
+  "stop_reason": "esc",
+  "keys_planned": 34553,
+  "keys_sent": 21,
+  "unicode_fallback_keys": 0,
+  "capture_method": "text (Scintilla)",
+  "capture_note": "",
+  "text_already_in_box_chars": 0,
+  "words": [
+    {
+      "i": 0,
+      "lang": "hi",
+      "target": "chhoda",
+      "typed": "chhoda",
+      "kinds": [],
+      "self_fixed": true,
+      "start": 0,
+      "end": 6
+    },
+    {
+      "i": 1,
+      "lang": "hi",
+      "target": "ki",
+      "typed": "ki",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 8,
+      "end": 10
+    },
+    {
+      "i": 2,
+      "lang": "hi",
+      "target": "aatey",
+      "typed": "aatey",
+      "kinds": [],
+      "self_fixed": false,
+      "start": 11,
+      "end": 16
+    }
+  ]
+}

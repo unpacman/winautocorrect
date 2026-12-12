@@ -1,0 +1,44 @@
+All runs together (8 runs)
+==========================
+Words checked: 6063
+
+Words typed WITH a mistake: 1218
+  fixed to the meant word :    78  (6.4%)
+  left as typed (missed)  :  1126  (92.4%)
+  changed to a wrong word :    14  (1.1%)
+Words typed correctly: 4616
+  left alone (good)       :  4609  (99.8%)
+  changed anyway (bad)    :     7  (0.2%)
+Made-up (nonsense) words: 229
+  left alone (good)       :   227  (99.1%)
+  changed                 :     2  (0.9%)
+Capital-letter-only differences (counted as same word): 7
+
+By kind of mistake            words  fixed   missed  wrong
+  apostrophe left out            11   27.3%   72.7%    0.0%
+  two capitals (THe)              6    0.0%  100.0%    0.0%
+  doubled letter                136    2.9%   97.1%    0.0%
+  missing letter                175    2.3%   97.1%    0.6%
+  extra letter                  105    1.0%   98.1%    1.0%
+  missing space after            51    2.0%   96.1%    2.0%
+  wrong key next door           231    1.7%   97.0%    1.3%
+  space inside word              16    0.0%   93.8%    6.2%
+  swapped letters (teh)         490   12.4%   86.1%    1.4%
+  word not finished              78    0.0%  100.0%    0.0%
+  vowels left out (nhi)          46    0.0%  100.0%    0.0%
+
+By language        words  fixed(of mistakes)  false changes(of correct words)
+  English           2875               11.6%            0.3%
+  Hinglish          2862                0.8%            0.0%
+  made-up            229                   -               -
+  number              97                   -            0.0%
+
+Runs:
+run_20261212-012413_483799126        5.0 min   203 words  fixed     9/35    false changes   5/159   into notepad.exe
+run_20261212-013023_828554264        5.1 min   135 words  fixed     3/29    false changes   0/98    into notepad.exe
+run_20261212-013811_909176803        0.2 min     3 words  fixed     0/0     false changes   0/3     into notepad++.exe
+run_20261212-013922_301235406       20.5 min   757 words  fixed    11/173   false changes   0/563   into notepad++.exe
+run_20261212-114214_615522726       30.1 min  1020 words  fixed    13/218   false changes   2/765   into notepad++.exe
+run_20261212-123226_723352338       30.1 min  1175 words  fixed    14/224   false changes   0/902   into notepad++.exe
+run_20261212-131248_826930897       30.1 min   880 words  fixed    10/170   false changes   0/679   into notepad++.exe
+run_20261212-145144_992440515       44.4 min  1890 words  fixed    18/369   false changes   0/1447  into notepad++.exe
