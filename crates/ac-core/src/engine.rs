@@ -228,6 +228,62 @@ impl CorrectionEngine {
         ))
     }
 
+    /// `hTe` -> `The`: a lowercase letter then a capital then only lowercase letters, where
+    /// swapping the first two letters gives a known word. Two-letter words only for a short list
+    /// of common words, so units and symbols (`mA`, `kB`, `pH`, `nA`, `dB`) are never touched.
+    fn swapped_capital_fix(
+        &self,
+        raw_token: &str,
+        lead: &str,
+        token: &str,
+        trail: &str,
+    ) -> Option<CorrectionDecision> {
+        const TWO_LETTER: [&str; 32] = [
+            "it", "of", "or", "by", "is", "in", "on", "at", "as", "to", "so", "no", "do", "go",
+            "he", "we", "me", "my", "up", "us", "if", "be", "ok", "ek", "ke", "ki", "se", "ne",
+            "hi", "ho", "ya", "ab",
+        ];
+        if !self.policy.improvements.double_capitalization {
+            return None;
+        }
+        let chars: Vec<char> = token.chars().collect();
+        if chars.len() < 2
+            || !chars[0].is_lowercase()
+            || !chars[1].is_uppercase()
+            || !chars[2..].iter().all(|c| c.is_lowercase())
+        {
+            return None;
+        }
+        let swapped: String = [chars[1], chars[0]]
+            .iter()
+            .chain(chars[2..].iter())
+            .collect();
+        let lower = swapped.to_lowercase();
+        let known = if chars.len() == 2 {
+            TWO_LETTER.contains(&lower.as_str())
+        } else {
+            self.dictionary.is_valid_word(&lower)
+                || self.external_packs.as_ref().is_some_and(|p| {
+                    matches!(
+                        p.validity(&lower),
+                        PackValidity::Strong | PackValidity::Weak { noisy: false, .. }
+                    )
+                })
+        };
+        if !known {
+            return None;
+        }
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            format!("{lead}{swapped}{trail}"),
+            0.96,
+            MatchSource::LanguageImprovement,
+            Some("imp:swapped_capital".to_string()),
+            "The first two letters were swapped together with the capital.",
+            Vec::new(),
+        ))
+    }
+
     fn after_english(&self, ctx: &WordContext) -> bool {
         let Some(prev) = ctx.previous_word.as_deref() else {
             return false;
@@ -509,6 +565,15 @@ impl CorrectionEngine {
         // and one English look-alike are written out (`diwar k upr see` -> `diwar ke upar se`).
         if let Some(d) = self.hinglish_context_word(raw_token, token, &lower, lead, trail, ctx) {
             return d;
+        }
+
+        // 1d. The first two letters swapped, capital included (`hTe`, `uOr`, `tI`). Mixed case
+        // would otherwise read as a code identifier, but this exact shape plus a known word once
+        // the two letters are swapped back is a typing slip.
+        if !self.dictionary.is_user_accepted(&lower) {
+            if let Some(decision) = self.swapped_capital_fix(raw_token, lead, token, trail) {
+                return decision;
+            }
         }
 
         // 2. Protected tokens (URLs, emails, paths, numbers, code identifiers, acronyms)

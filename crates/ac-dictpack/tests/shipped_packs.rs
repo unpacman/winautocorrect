@@ -705,3 +705,37 @@ fn double_capitals_are_fixed_for_known_words_and_short_forms_are_kept() {
         assert_ne!(d.kind, DecisionKind::AutoCorrect, "{typed}: {d:?}");
     }
 }
+
+/// The first two letters swapped together with the capital (`hTe`, `uOr`, `tI`, `oDsti`), but
+/// never units, brand names or identifiers written that way on purpose.
+#[test]
+fn swapped_capitals_are_fixed_and_units_and_brands_are_kept() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    let ctx = WordContext {
+        previous_word: Some("and".into()),
+        ..WordContext::default()
+    };
+    for (typed, want) in [
+        ("hTe", "The"),
+        ("uOr", "Our"),
+        ("tI", "It"),
+        ("fO", "Of"),
+        ("yB", "By"),
+        ("oDsti", "Dosti"),
+        ("kE", "Ek"),
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_eq!(d.replacement.as_deref(), Some(want), "{typed}: {d:?}");
+    }
+    for typed in [
+        "mA", "kB", "pH", "dB", "nA", "mL", "kW", "mV", "oK", "iPhone", "iPad", "eBay", "eBook",
+        "kHz", "xMin", "jQuery",
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_ne!(
+            d.rule_id.as_deref(),
+            Some("imp:swapped_capital"),
+            "{typed}: {d:?}"
+        );
+    }
+}
