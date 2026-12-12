@@ -1,7 +1,13 @@
 {
  "dropped_words": [
+  "abut (overridden by explicit rule)",
+  "btu (overridden by explicit rule)",
+  "fro (overridden by explicit rule)",
   "heres (overridden by explicit rule)",
   "hows (overridden by explicit rule)",
+  "juts (overridden by explicit rule)",
+  "ont (overridden by explicit rule)",
+  "rae (overridden by explicit rule)",
   "whats (overridden by explicit rule)",
   "whens (overridden by explicit rule)",
   "wheres (overridden by explicit rule)"
@@ -11,12 +17,9 @@
   "congratulation>congratulations (source is a valid word)",
   "coz>because (source is a valid word)",
   "form>from (source is a valid word)",
-  "fro>for (source is a valid word)",
   "fulfil>fulfill (source is a valid word)",
   "judgement>judgment (source is a valid word)",
-  "juts>just (source is a valid word)",
   "lightening>lightning (source is a valid word)",
-  "ont>not (source is a valid word)",
   "prefect>perfect (source is a valid word)",
   "realise>realize (source is a valid word)",
   "recognise>recognize (source is a valid word)",

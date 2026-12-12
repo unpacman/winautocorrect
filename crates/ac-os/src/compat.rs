@@ -71,6 +71,9 @@ const TERMINALS: &[&str] = &[
     "git-bash.exe",
 ];
 
+/// Programming editors and IDEs (off by default). General text editors such as Notepad++
+/// are deliberately NOT listed: people write prose in them, and listing Notepad++ here
+/// silently switched autocorrect off for it (found from the owner's typing-test runs).
 const CODE_EDITORS_IDES: &[&str] = &[
     "code.exe",
     "code - insiders.exe",
@@ -83,7 +86,6 @@ const CODE_EDITORS_IDES: &[&str] = &[
     "goland64.exe",
     "rider64.exe",
     "sublime_text.exe",
-    "notepad++.exe",
     "zed.exe",
     "cursor.exe",
     "windsurf.exe",
@@ -282,5 +284,20 @@ fn classify_category(exe_lower: &str, is_fullscreen: bool) -> AppCategory {
         AppCategory::FullscreenGame
     } else {
         AppCategory::StandardDesktop
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn general_text_editors_are_not_treated_as_ides() {
+        // Notepad++ is a prose editor for many people; it used to be listed as an IDE, which
+        // switched autocorrect off there by default.
+        assert_eq!(classify_category("notepad++.exe", false), AppCategory::StandardDesktop);
+        assert_eq!(classify_category("notepad.exe", false), AppCategory::StandardDesktop);
+        assert_eq!(classify_category("code.exe", false), AppCategory::CodeEditorOrIde);
+        assert_eq!(classify_category("devenv.exe", false), AppCategory::CodeEditorOrIde);
     }
 }

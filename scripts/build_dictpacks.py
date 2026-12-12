@@ -148,7 +148,7 @@ import re as _re
 # Rule categories whose curated rules are explicit decisions that deliberately override a
 # vocabulary entry (the vocabulary word is removed). Every other curated rule whose source is
 # already a valid word is DROPPED and reported (never shadow valid words).
-OVERRIDE_VOCAB_CATEGORIES = {"apostrophe_contractions"}
+OVERRIDE_VOCAB_CATEGORIES = {"apostrophe_contractions", "common_word_slips"}
 LANG_WORD_RE = {
     "en-US": _re.compile(r"^[a-z]+(?:'[a-z]+)?$"),
     "hi-Latn": _re.compile(r"^[a-z]+(?:'[a-z]+)?$"),
