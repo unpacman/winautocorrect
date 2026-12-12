@@ -84,12 +84,16 @@ where
             cfg,
         )?;
 
-        let delim_len = usize::from(req.trailing_delimiter.is_some());
-        let backspaces = req.original_word.chars().count() + delim_len;
-        let mut payload = req.replacement_word.clone();
+        let mut on_screen = req.original_word.clone();
+        let mut wanted = req.replacement_word.clone();
         if let Some(d) = req.trailing_delimiter {
-            payload.push(d);
+            on_screen.push(d);
+            wanted.push(d);
         }
+        // Retype only what differs after the shared beginning ("Teh " -> "The ": 3 backspaces,
+        // "he "), like AutoCorrect2's f(). Fewer keystrokes: less flicker and a shorter window
+        // in which a fast typist's next key can land in the middle of the fix.
+        let (backspaces, payload) = minimal_retype(&on_screen, &wanted);
 
         if cfg.prefer_unicode_send_input {
             // Re-verify immediately before injecting synthetic keystrokes
@@ -141,14 +145,20 @@ where
             ));
         }
 
-        let total_replaced_chars =
-            replacement_word.chars().count() + usize::from(trailing_delimiter.is_some());
-        let remaining_backspaces = total_replaced_chars.saturating_sub(already_deleted_chars);
-
-        let mut restore_text = original_word.to_string();
+        // What is on screen now: the replacement (+ delimiter) minus the characters the
+        // user's Backspace already erased from its end.
+        let mut replaced = replacement_word.to_string();
+        let mut restore_full = original_word.to_string();
         if let Some(d) = trailing_delimiter {
-            restore_text.push(d);
+            replaced.push(d);
+            restore_full.push(d);
         }
+        let shown = replaced
+            .chars()
+            .count()
+            .saturating_sub(already_deleted_chars);
+        let on_screen: String = replaced.chars().take(shown).collect();
+        let (remaining_backspaces, restore_text) = minimal_retype(&on_screen, &restore_full);
 
         self.injector
             .send_replacement(remaining_backspaces, &restore_text)?;
@@ -245,5 +255,35 @@ where
             backspaces_sent: backspaces,
             text_injected: payload,
         })
+    }
+}
+
+/// Backspaces and text that turn `on_screen` (the text just left of the caret) into `wanted`,
+/// keeping their shared beginning. Counts are in chars, like the rest of the injector.
+pub fn minimal_retype(on_screen: &str, wanted: &str) -> (usize, String) {
+    let shared = on_screen
+        .chars()
+        .zip(wanted.chars())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let backspaces = on_screen.chars().count() - shared;
+    (backspaces, wanted.chars().skip(shared).collect())
+}
+
+#[cfg(test)]
+mod minimal_retype_tests {
+    use super::minimal_retype;
+
+    #[test]
+    fn keeps_the_shared_beginning() {
+        assert_eq!(minimal_retype("Teh ", "The "), (3, "he ".into()));
+        assert_eq!(minimal_retype("hav ", "have "), (1, "e ".into()));
+        assert_eq!(minimal_retype("thee ", "the "), (2, " ".into()));
+        assert_eq!(minimal_retype("hte ", "the "), (4, "the ".into()));
+        assert_eq!(minimal_retype("same", "same"), (0, String::new()));
+        // Undo after Backspace erased the delimiter: "the" on screen, want "thee ".
+        assert_eq!(minimal_retype("the", "thee "), (0, "e ".into()));
+        // Multi-byte characters count as one backspace each.
+        assert_eq!(minimal_retype("naïve ", "naive "), (4, "ive ".into()));
     }
 }

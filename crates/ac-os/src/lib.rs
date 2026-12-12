@@ -213,15 +213,20 @@ mod tests {
         let _ = pipe.drain_pending(25);
         assert_eq!(field.contents(), "teh ");
 
-        // IDE (VS Code) disabled by default
+        // IDE (VS Code): careful mode by default (owner's decision 2026-12-12), fully off
+        // when `disable_in_ides` is set.
         let field2 = Arc::new(SimulatedTextField::new());
-        let cfg = AppConfig::default();
+        let mut cfg = AppConfig::default();
         let compat = CompatManager::new();
         let ide_win = ActiveWindowInfo {
             window_id: 100,
             process_name: "Code.exe".into(),
             ..Default::default()
         };
+        let d = compat.evaluate(&ide_win, &cfg.compatibility);
+        assert!(d.allows_autocorrect());
+        assert_eq!(d.mode, ac_storage::AppCompatMode::Conservative);
+        cfg.compatibility.disable_in_ides = true;
         assert!(!compat
             .evaluate(&ide_win, &cfg.compatibility)
             .allows_autocorrect());

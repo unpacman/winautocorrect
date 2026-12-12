@@ -71,9 +71,9 @@ const TERMINALS: &[&str] = &[
     "git-bash.exe",
 ];
 
-/// Programming editors and IDEs (off by default). General text editors such as Notepad++
-/// are deliberately NOT listed: people write prose in them, and listing Notepad++ here
-/// silently switched autocorrect off for it (found from the owner's typing-test runs).
+/// Code editors and IDEs, Notepad++ included. Default: careful mode (`disable_in_ides` false),
+/// i.e. explicit rules and only the most certain dictionary fixes; they used to be fully off,
+/// which silently disabled autocorrect in Notepad++ for prose (owner's typing-test runs).
 const CODE_EDITORS_IDES: &[&str] = &[
     "code.exe",
     "code - insiders.exe",
@@ -86,6 +86,7 @@ const CODE_EDITORS_IDES: &[&str] = &[
     "goland64.exe",
     "rider64.exe",
     "sublime_text.exe",
+    "notepad++.exe",
     "zed.exe",
     "cursor.exe",
     "windsurf.exe",
@@ -292,12 +293,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn general_text_editors_are_not_treated_as_ides() {
-        // Notepad++ is a prose editor for many people; it used to be listed as an IDE, which
-        // switched autocorrect off there by default.
-        assert_eq!(classify_category("notepad++.exe", false), AppCategory::StandardDesktop);
-        assert_eq!(classify_category("notepad.exe", false), AppCategory::StandardDesktop);
-        assert_eq!(classify_category("code.exe", false), AppCategory::CodeEditorOrIde);
-        assert_eq!(classify_category("devenv.exe", false), AppCategory::CodeEditorOrIde);
+    fn code_editors_get_careful_mode_by_default() {
+        use crate::traits::ActiveWindowInfo;
+        assert_eq!(
+            classify_category("notepad.exe", false),
+            AppCategory::StandardDesktop
+        );
+        let cfg = ac_storage::config::AppConfig::default().compatibility;
+        assert!(
+            !cfg.disable_in_ides,
+            "code editors default to careful mode, not off"
+        );
+        let m = CompatManager::new();
+        for exe in ["notepad++.exe", "code.exe", "devenv.exe"] {
+            assert_eq!(classify_category(exe, false), AppCategory::CodeEditorOrIde);
+            let win = ActiveWindowInfo {
+                process_name: exe.into(),
+                ..ActiveWindowInfo::default()
+            };
+            let d = m.evaluate(&win, &cfg);
+            assert_eq!(d.mode, AppCompatMode::Conservative, "{exe}");
+            assert!(d.allows_autocorrect());
+        }
+        let mut off = cfg.clone();
+        off.disable_in_ides = true;
+        let win = ActiveWindowInfo {
+            process_name: "notepad++.exe".into(),
+            ..ActiveWindowInfo::default()
+        };
+        assert!(!m.evaluate(&win, &off).allows_autocorrect());
     }
 }

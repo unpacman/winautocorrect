@@ -2,7 +2,6 @@
  "dropped_words": [
   "abut (overridden by explicit rule)",
   "btu (overridden by explicit rule)",
-  "fro (overridden by explicit rule)",
   "heres (overridden by explicit rule)",
   "hows (overridden by explicit rule)",
   "juts (overridden by explicit rule)",
@@ -17,6 +16,7 @@
   "congratulation>congratulations (source is a valid word)",
   "coz>because (source is a valid word)",
   "form>from (source is a valid word)",
+  "fro>for (source is a valid word)",
   "fulfil>fulfill (source is a valid word)",
   "judgement>judgment (source is a valid word)",
   "lightening>lightning (source is a valid word)",

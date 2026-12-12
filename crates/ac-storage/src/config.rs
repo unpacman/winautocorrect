@@ -174,7 +174,13 @@ pub struct GeneralConfig {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CompatibilityConfig {
+    /// true = completely off in code editors/IDEs (Notepad++ included); false (default) =
+    /// careful mode there: explicit rules and only the most certain dictionary fixes.
     pub disable_in_ides: bool,
+    /// One-time upgrade marker: settings written before careful mode became the default had
+    /// `disable_in_ides: true` as the old default; they are moved to careful mode once.
+    #[serde(default)]
+    pub careful_ide_default_applied: bool,
     pub disable_in_terminals: bool,
     pub disable_in_fullscreen_games: bool,
     pub rdp_vm_mode: AppCompatMode,
@@ -270,7 +276,8 @@ impl Default for AppConfig {
             disabled_languages: Vec::new(),
             integrations: IntegrationsConfig::default(),
             compatibility: CompatibilityConfig {
-                disable_in_ides: true,
+                disable_in_ides: false,
+                careful_ide_default_applied: true,
                 disable_in_terminals: true,
                 disable_in_fullscreen_games: true,
                 rdp_vm_mode: AppCompatMode::Disabled,
@@ -455,6 +462,13 @@ impl AppConfig {
     /// Ctrl+Alt+Z (the old undo default, never registered by older builds) is AltGr+Z on
     /// Polish and other layouts, so it becomes Ctrl+Alt+Shift+Z.
     pub fn migrate_legacy_values(&mut self) {
+        // 2026-12-12 (owner's decision): code editors, Notepad++ included, default to careful
+        // mode instead of off. Older settings files carry the old default `true`; flip it once.
+        // A user who switches them off again afterwards keeps that choice.
+        if !self.compatibility.careful_ide_default_applied {
+            self.compatibility.disable_in_ides = false;
+            self.compatibility.careful_ide_default_applied = true;
+        }
         if self
             .shortcuts
             .undo_last_correction
@@ -508,4 +522,27 @@ pub fn is_valid_exe_name(name: &str) -> bool {
         && !name.chars().any(|c| {
             matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control()
         })
+}
+
+#[cfg(test)]
+mod careful_ide_default_tests {
+    use super::*;
+
+    #[test]
+    fn old_settings_move_code_editors_to_careful_mode_once() {
+        let mut old = serde_json::to_value(AppConfig::default()).unwrap();
+        old["compatibility"]["disable_in_ides"] = serde_json::json!(true);
+        old["compatibility"]
+            .as_object_mut()
+            .unwrap()
+            .remove("careful_ide_default_applied");
+        let mut cfg: AppConfig = serde_json::from_value(old).unwrap();
+        cfg.migrate_legacy_values();
+        assert!(!cfg.compatibility.disable_in_ides);
+        assert!(cfg.compatibility.careful_ide_default_applied);
+        // A later deliberate choice to switch them off again is kept.
+        cfg.compatibility.disable_in_ides = true;
+        cfg.migrate_legacy_values();
+        assert!(cfg.compatibility.disable_in_ides);
+    }
 }

@@ -767,7 +767,7 @@ impl eframe::App for AutoCorrectGuiApp {
                 }
                 SettingsSection::AppExclusions => {
                     ui.label("Password managers and secure password controls are ALWAYS excluded and cannot be overridden.");
-                    ui.checkbox(&mut self.model.draft.compatibility.disable_in_ides, "Disable in code editors & IDEs (recommended)").on_hover_text("Recommended: autocorrect inside IDEs/code editors can corrupt code.");
+                    ui.checkbox(&mut self.model.draft.compatibility.disable_in_ides, "Switch off completely in code editors & IDEs (Notepad++ included)").on_hover_text("Unticked (default): careful mode there - only explicit rules and the most certain dictionary fixes, so code is rarely touched. Ticked: no autocorrect at all in those programs.");
                     ui.checkbox(&mut self.model.draft.compatibility.disable_in_terminals, "Disable in terminals & shells (recommended)").on_hover_text("Recommended: shells and terminals treat typed text as commands.");
                     ui.checkbox(&mut self.model.draft.compatibility.disable_in_fullscreen_games, "Disable in fullscreen games (recommended)").on_hover_text("Recommended: avoids interfering with games and anti-cheat.");
                     ui.horizontal(|ui| {

@@ -58,9 +58,10 @@ browsers and modern apps do not report it; there the box stays hidden and the wo
 
 ## 6. Programs where autocorrect is off or limited
 - **Always off, cannot be changed**: password boxes and password managers.
-- **Off by default**: code editors/IDEs, terminals, fullscreen games, Remote Desktop and virtual-machine windows. Change these in Settings > App Exclusions or with `AutoCorrect config set compatibility.disable_in_ides false` and `AutoCorrect apps rdp full|conservative|off`.
+- **Careful mode by default**: code editors and IDEs, Notepad++ included (VS Code, Visual Studio, JetBrains IDEs, Sublime Text and others). Only explicit rules and the most certain dictionary fixes (words of 5+ letters, top confidence) are applied there. To switch them off completely: Settings > App Exclusions > *Switch off completely in code editors & IDEs*, or `AutoCorrect config set compatibility.disable_in_ides true`. Settings from older versions, where these programs were off, are moved to careful mode once.
+- **Off by default**: terminals, fullscreen games, Remote Desktop and virtual-machine windows. Change these in Settings > App Exclusions or with `AutoCorrect config set compatibility.disable_in_terminals false` and `AutoCorrect apps rdp full|conservative|off`.
 - **Your own list**: Settings > App Exclusions, or `AutoCorrect apps exclude notepad.exe` / `apps include notepad.exe`.
-- **Per-program setting**: `AutoCorrect apps set code.exe full` (or `conservative` = only explicit rules, or `off`). `AutoCorrect apps list` shows everything.
+- **Per-program setting**: `AutoCorrect apps set code.exe full` (or `conservative` = careful mode: explicit rules and only the most certain dictionary fixes, or `off`). `AutoCorrect apps list` shows everything.
 - Elevated (administrator) windows are skipped unless WinAutoCorrect itself runs as administrator.
 
 ## 7. Running in the background (tray)

@@ -524,6 +524,16 @@ where
                             self.previous_word = Some(word);
                             return PipelineEventOutcome::NoChange(decision);
                         };
+                        if compat_decision.mode == ac_storage::AppCompatMode::Conservative
+                            && !careful_mode_allows(&decision, &word)
+                        {
+                            self.previous_word = Some(word.clone());
+                            return PipelineEventOutcome::NoChange(CorrectionDecision::no_change(
+                                word,
+                                ac_core::IgnoreReason::LowConfidence,
+                                "Careful mode in this program: only explicit rules and the most certain dictionary fixes are applied.",
+                            ));
+                        }
                         let age_ms = now_ms.saturating_sub(ev.timestamp_ms);
                         let req = ReplacementRequest {
                             expected_seq_id: ev.seq_id,
@@ -585,5 +595,65 @@ where
         self.word_tainted = false;
         self.pending_undo = None;
         self.suppressed_word_once = None;
+    }
+}
+
+/// Careful ("conservative") program mode, the default in code editors: explicit rules
+/// (built-in, user, per-program, language rules) always apply; a dictionary (fuzzy) fix only
+/// when it is long enough to be unambiguous and scored at least as high as the Conservative
+/// aggressiveness preset demands (0.92, words of 5+ letters).
+pub fn careful_mode_allows(decision: &CorrectionDecision, word: &str) -> bool {
+    use ac_core::MatchSource as S;
+    match decision.source {
+        Some(S::UserRule | S::BuiltInRule | S::AppSpecificRule | S::LanguageImprovement) => true,
+        Some(S::PrefixSuffixRule | S::FuzzyDictionary) | None => {
+            decision.confidence_score >= CAREFUL_MIN_SCORE
+                && word.chars().count() >= CAREFUL_MIN_WORD_CHARS
+        }
+    }
+}
+
+/// Fuzzy-fix floor in careful mode (same as the Conservative aggressiveness preset).
+pub const CAREFUL_MIN_SCORE: f32 = 0.92;
+/// Shortest word that careful mode lets the dictionary fix (Conservative preset).
+pub const CAREFUL_MIN_WORD_CHARS: usize = 5;
+
+#[cfg(test)]
+mod careful_mode_tests {
+    use super::*;
+    use ac_core::{ConfidenceTier, MatchSource};
+
+    fn fix(source: MatchSource, score: f32, word: &str) -> CorrectionDecision {
+        let mut d = CorrectionDecision::no_change(word, ac_core::IgnoreReason::LowConfidence, "");
+        d.kind = DecisionKind::AutoCorrect;
+        d.replacement = Some("x".into());
+        d.confidence = ConfidenceTier::High;
+        d.confidence_score = score;
+        d.source = Some(source);
+        d
+    }
+
+    #[test]
+    fn careful_mode_keeps_rules_and_only_the_surest_dictionary_fixes() {
+        assert!(careful_mode_allows(
+            &fix(MatchSource::BuiltInRule, 0.5, "teh"),
+            "teh"
+        ));
+        assert!(careful_mode_allows(
+            &fix(MatchSource::UserRule, 0.5, "ot"),
+            "ot"
+        ));
+        assert!(careful_mode_allows(
+            &fix(MatchSource::FuzzyDictionary, 0.95, "freind"),
+            "freind"
+        ));
+        assert!(!careful_mode_allows(
+            &fix(MatchSource::FuzzyDictionary, 0.90, "freind"),
+            "freind"
+        ));
+        assert!(!careful_mode_allows(
+            &fix(MatchSource::FuzzyDictionary, 0.99, "fnuc"),
+            "fnuc"
+        ));
     }
 }
