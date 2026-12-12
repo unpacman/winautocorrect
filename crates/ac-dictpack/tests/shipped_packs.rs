@@ -678,3 +678,30 @@ fn us_spellings_are_kept_and_protect_only_words_are_never_fix_targets() {
         assert_eq!(d.replacement.as_deref(), Some(want), "{typo}: {d:?}");
     }
 }
+
+/// Shift held a moment too long: `THe`, `STart`, `BHai` get one capital, even when only a pack
+/// knows the word or a Hinglish homograph guard protects it; short forms written that way on
+/// purpose (`MSc`, `IDs`, `MHz`) stay.
+#[test]
+fn double_capitals_are_fixed_for_known_words_and_short_forms_are_kept() {
+    let eng = engine_with(&["en-US", "hi-Latn"]);
+    let ctx = WordContext {
+        previous_word: Some("and".into()),
+        ..WordContext::default()
+    };
+    for (typed, want) in [
+        ("THe", "The"),
+        ("ARe", "Are"),
+        ("STart", "Start"),
+        ("CAse", "Case"),
+        ("THanks", "Thanks"),
+        ("BHai", "Bhai"),
+    ] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_eq!(d.replacement.as_deref(), Some(want), "{typed}: {d:?}");
+    }
+    for typed in ["MSc", "BSc", "IDs", "PCs", "MHz", "GHz", "MEd", "USb"] {
+        let d = eng.evaluate_word(typed, &ctx);
+        assert_ne!(d.kind, DecisionKind::AutoCorrect, "{typed}: {d:?}");
+    }
+}

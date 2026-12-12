@@ -181,6 +181,53 @@ impl CorrectionEngine {
 
     /// Whether the previous word is English (or there is none and the rest of the sentence is
     /// unknown): `ovre` after `jumped` is a slip of `over`.
+    /// `THe` -> `The` for a known word. A three-letter word is fixed only when it is a common
+    /// English word (`THe`, `ARe`, `BUt`): rarer short ones are often written that way on purpose
+    /// (`MSc`, `BSc`, `IDs`, `MHz`).
+    fn double_capital_fix(
+        &self,
+        raw_token: &str,
+        lead: &str,
+        token: &str,
+        trail: &str,
+        lower: &str,
+    ) -> Option<CorrectionDecision> {
+        if !self.policy.improvements.double_capitalization
+            || crate::case_preserve::detect_case_pattern(token)
+                != crate::types::CasePattern::DoubleCap
+        {
+            return None;
+        }
+        let letters = token.chars().filter(|c| c.is_alphabetic()).count();
+        let known = match &self.external_packs {
+            Some(p) if letters <= 3 => p
+                .english_frequency(lower)
+                .is_some_and(|f| f >= COMMON_ENGLISH),
+            Some(p) => matches!(
+                p.validity(lower),
+                PackValidity::Strong | PackValidity::Weak { noisy: false, .. }
+            ),
+            None => false,
+        } || (letters > 3 && self.dictionary.is_valid_word(lower));
+        if !known {
+            return None;
+        }
+        let mut chars = token.chars();
+        let first = chars.next()?;
+        let fixed: String = std::iter::once(first)
+            .chain(chars.flat_map(char::to_lowercase))
+            .collect();
+        Some(CorrectionDecision::auto_correct(
+            raw_token,
+            format!("{lead}{fixed}{trail}"),
+            0.96,
+            MatchSource::LanguageImprovement,
+            Some("imp:double_cap".to_string()),
+            "Fixed accidental double capitalization on a known word.",
+            Vec::new(),
+        ))
+    }
+
     fn after_english(&self, ctx: &WordContext) -> bool {
         let Some(prev) = ctx.previous_word.as_deref() else {
             return false;
@@ -503,6 +550,11 @@ impl CorrectionEngine {
                 IgnoreReason::UserAcceptedWord,
                 format!("'{}' is in your accepted user vocabulary.", token),
             );
+        }
+        // Shift held a moment too long (`THe`, `STart`): only the case changes, so this is safe for
+        // every known word, including ones only a language pack knows and homographs (`the`).
+        if let Some(decision) = self.double_capital_fix(raw_token, lead, token, trail, &lower) {
+            return decision;
         }
         // Cross-lingual homograph guards in mounted language packs block built-in/pack/fuzzy rewrites
         if let Some(packs) = &self.external_packs {
