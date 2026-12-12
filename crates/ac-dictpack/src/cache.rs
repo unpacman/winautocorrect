@@ -675,18 +675,36 @@ impl MultiPackManager {
             if (guard[lang].is_protect_only() && !lang.starts_with("en")) || !include(lang) {
                 continue;
             }
-            let Ok(mut shards) = guard[lang].vocab_shards_for_fuzzy(len, max_dist, first) else {
+            let Ok(shards) = guard[lang].vocab_shards_for_fuzzy(len, max_dist, first) else {
                 continue;
             };
-            if second.is_some() {
-                if let Ok(more) = guard[lang].vocab_shards_for_fuzzy(len, max_dist, second) {
-                    shards.extend(more);
-                }
-            }
             for shard in shards {
                 if let DecodedShard::Vocab(words) = &*shard {
                     let room = MAX_EXTRA_FUZZY_CANDIDATES.saturating_sub(out.len());
                     out.extend(words.iter().take(room).cloned());
+                }
+            }
+            // From the second letter's shards only words that start with the two letters swapped
+            // (and have the same length) are taken, so the candidate list stays as small as before.
+            let (Some(a), Some(b)) = (first, second) else {
+                continue;
+            };
+            let Ok(more) = guard[lang].vocab_shards_for_fuzzy(len, 0, second) else {
+                continue;
+            };
+            for shard in more {
+                if let DecodedShard::Vocab(words) = &*shard {
+                    out.extend(
+                        words
+                            .iter()
+                            .filter(|(w, _)| {
+                                let mut c = w.chars();
+                                c.next() == Some(b) && c.next() == Some(a)
+                            })
+                            .take(MAX_EXTRA_FUZZY_CANDIDATES.saturating_sub(out.len()))
+                            .cloned()
+                            .collect::<Vec<_>>(),
+                    );
                 }
             }
         }
